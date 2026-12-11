@@ -316,6 +316,48 @@
       z-index: 18;
     }
     #damage-flash.show { opacity: 1; transition: opacity 0.05s ease; }
+    /* 護盾 HUD、靜音按鈕與浮動訊息（參考 v3） */
+    .score-box.shield { border-color: rgba(52, 211, 153, 0.6); display: none; }
+    .score-box.shield.active {
+      display: block;
+      animation: pulse-border 1.2s infinite alternate;
+    }
+    .score-box.shield .score-value { color: #34d399; font-size: 20px; }
+    @keyframes pulse-border {
+      from { box-shadow: 0 0 8px rgba(52, 211, 153, 0.3); }
+      to { box-shadow: 0 0 18px rgba(52, 211, 153, 0.8); }
+    }
+    #sound-toggle {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e2e8f0;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-size: 20px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #sound-toggle:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
+    #sound-toggle.muted { opacity: 0.55; border-color: rgba(148, 163, 184, 0.3); }
+    #floating-msg {
+      position: absolute;
+      top: 110px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      font-weight: 800;
+      pointer-events: none;
+      z-index: 12;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+      white-space: nowrap;
+    }
+    #floating-msg.show { opacity: 1; transform: translate(-50%, -10px); }
     /* 暱稱輸入與排行榜卡片 */
     .nickname-row {
       display: flex;
@@ -434,12 +476,18 @@
       <div class="score-label">生命</div>
       <div class="score-value" id="hp-display">❤️❤️❤️❤️❤️</div>
     </div>
+    <div class="score-box shield" id="shield-box">
+      <div class="score-label">能量護盾</div>
+      <div class="score-value" id="shield-status">啟動中</div>
+    </div>
     <div class="score-box">
       <div class="score-label">最高紀錄</div>
       <div class="score-value" id="high-score">0</div>
     </div>
+    <button id="sound-toggle" title="切換音效（M）">🔊</button>
   </div>
   <div id="damage-flash"></div>
+  <div id="floating-msg"></div>
 
   <div id="overlay">
     <h1 id="overlay-title">槺榔障礙跑酷賽</h1>
@@ -454,7 +502,8 @@
         <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的萬聖節障礙物，挑戰最高分！</p>
         <div class="controls-hint">
           <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
-          <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span></div>
+          <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，<span class="key">M</span> 靜音</div>
+          <div>能量護盾：拾取綠色光環，12 秒內撞碎障礙物 +100 分</div>
           <div>手機：點擊下方按鈕（左／跳／右）</div>
         </div>
         <div class="learn-selects">
@@ -541,6 +590,133 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
+    // Web Audio API 合成音效引擎（無需外部音檔，移植自參考 v3）
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      playMove() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+      playShieldActivate() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        [330, 440, 659.25].forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f * 0.8, now + idx * 0.04);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.4, now + idx * 0.04 + 0.35);
+          gain.gain.setValueAtTime(0.11, now + idx * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.38);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.4);
+        });
+      }
+      playShieldSmash() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const oscGain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.32);
+        oscGain.gain.setValueAtTime(0.22, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(oscGain);
+        oscGain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+        this.playNoiseBurst(0.25, 1400, 0.18);
+      }
+      playShieldExpire() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.25);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.27);
+      }
+      playExplosion() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.65);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.7);
+        this.playNoiseBurst(0.6, 650, 0.28);
+      }
+      playNoiseBurst(duration, filterFreq, volume) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        filter.frequency.exponentialRampToValueAtTime(100, now + duration);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+    }
+    const sound = new SoundEngine();
+
     // 遊戲參數設定
     const LANE_WIDTH = 3.2;
     const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
@@ -552,6 +728,13 @@
     let isPlaying = false;
     let score = 0;
     let runSeconds = 0; // 本局存活秒數（答題暫停時不計），供排行榜同分排序
+    // 鏡頭震動與頓幀：撞擊瞬間的 0.15 秒隨機微幅位移 + 30 毫秒畫面凍結
+    let shakeTimer = 0, shakeDuration = 0.15, shakeStrength = 0.3, hitstopTimer = 0;
+    function triggerImpact(strength = 0.28) {
+      shakeTimer = shakeDuration = 0.15;
+      shakeStrength = strength;
+      hitstopTimer = Math.max(hitstopTimer, 0.03);
+    }
     let highScore = Number(localStorage.getItem('space_runner_high_score') || 0);
     let currentLane = 1; // 0: 左, 1: 中, 2: 右
     let gameSpeed = INITIAL_SPEED;
@@ -588,6 +771,10 @@
     const quizFeedbackEl = document.getElementById('quiz-feedback');
     const btnQuizSubmitEl = document.getElementById('btn-quiz-submit');
     const quizToastEl = document.getElementById('quiz-toast');
+    const shieldBoxEl = document.getElementById('shield-box');
+    const shieldStatusEl = document.getElementById('shield-status');
+    const floatingMsgEl = document.getElementById('floating-msg');
+    const soundToggleBtn = document.getElementById('sound-toggle');
     const nicknameInputEl = document.getElementById('nickname-input');
     const leaderboardListEl = document.getElementById('leaderboard-list');
 
@@ -646,6 +833,26 @@
       });
     }
     renderLeaderboard();
+
+    // 靜音切換（按鈕或 M 鍵）與浮動訊息提示
+    function toggleSoundUI() {
+      const isMuted = sound.toggleMute();
+      if (soundToggleBtn) {
+        soundToggleBtn.textContent = isMuted ? '🔇' : '🔊';
+        soundToggleBtn.classList.toggle('muted', isMuted);
+      }
+    }
+    soundToggleBtn?.addEventListener('click', toggleSoundUI);
+
+    let msgTimeout = null;
+    function showFloatingMessage(text, color = '#facc15') {
+      if (!floatingMsgEl) return;
+      floatingMsgEl.textContent = text;
+      floatingMsgEl.style.color = color;
+      floatingMsgEl.classList.add('show');
+      clearTimeout(msgTimeout);
+      msgTimeout = setTimeout(() => floatingMsgEl.classList.remove('show'), 900);
+    }
 
     // 排行榜同步至 SQL 伺服器（node server.js）；連不上時保留 localStorage 紀錄
     async function syncLeaderboardFromServer() {
@@ -1180,7 +1387,7 @@
         city ? 0xe5e7eb : forest ? 0x6d9e4a : desert ? 0xb45309 : 0xffb7d5,
         city ? 0x7c8798 : forest ? 0xb3bd8f : desert ? 0xcaa26a : 0xb3a6e0
       );
-      if (stars) stars.visible = currentTrack === 'sky';
+      if (stars) stars.visible = true;
       desertDecor.visible = desert;
       forestDecor.visible = forest;
       cityDecor.visible = city;
@@ -1385,6 +1592,19 @@
     playerGroup.position.set(0, 0, 2);
     scene.add(playerGroup);
 
+    // 能量護盾球罩（半透明綠色，啟動時包覆騎士）
+    const shieldDomeMat = new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.5,
+      transparent: true,
+      opacity: 0.32,
+    });
+    const shieldDome = new THREE.Mesh(new THREE.SphereGeometry(1.55, 24, 24), shieldDomeMat);
+    shieldDome.position.y = 0.95;
+    shieldDome.visible = false;
+    playerGroup.add(shieldDome);
+
     // 視角切換：third = 第三人稱（預設，每次開啟皆為第三人稱）、first = 第一人稱（遊戲中按 V 也可切換）
     let currentView = 'third';
     // 第一人稱攝影機平滑跟隨用的暫存座標（避免視角突然翻轉）
@@ -1401,7 +1621,19 @@
       viewSelectEl.addEventListener('change', () => applyView(viewSelectEl.value));
     }
 
-    // 5. 建立背景星空粒子
+    // 5. 建立背景星空粒子（圓形柔邊小圓點貼圖，避免預設方點）
+    function makeRoundDotTexture() {
+      const c = document.createElement('canvas');
+      c.width = c.height = 64;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.4, 'rgba(255,255,255,0.9)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
     function createStars() {
       const starCount = 600;
       const positions = new Float32Array(starCount * 3);
@@ -1412,12 +1644,19 @@
       }
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.35 });
+      const starMat = new THREE.PointsMaterial({
+        color: 0xe2e8f0,
+        size: 0.5,
+        map: makeRoundDotTexture(),
+        transparent: true,
+        depthWrite: false,
+        alphaTest: 0.01,
+      });
       stars = new THREE.Points(starGeo, starMat);
       trackGroup.add(stars);
     }
     createStars();
-    if (stars) stars.visible = currentTrack === 'sky'; // 沙漠／森林賽道不顯示星空
+    if (stars) stars.visible = true; // 所有賽道天空皆顯示圓形星點
 
     // 6. 障礙物生成系統（隨機抽取 Halloween 模型）
     const OBSTACLE_MODEL_FILES = [
@@ -1464,6 +1703,25 @@
       );
     });
 
+    // 物件池：障礙物回收重複利用，避免每次生成都 clone 新 Mesh 觸發 GC
+    const obstaclePool = new Map(); // tplIdx -> 可重用的障礙物 holder
+    function obtainObstacle(tplIdx) {
+      const pool = obstaclePool.get(tplIdx);
+      if (pool && pool.length) {
+        const mesh = pool.pop();
+        mesh.visible = true;
+        return mesh;
+      }
+      return obstacleTemplates[tplIdx].clone(true);
+    }
+    function releaseObstacle(obs) {
+      trackGroup.remove(obs.mesh);
+      obs.mesh.visible = false;
+      if (!obstaclePool.has(obs.tplIdx)) obstaclePool.set(obs.tplIdx, []);
+      const pool = obstaclePool.get(obs.tplIdx);
+      if (pool.length < 4) pool.push(obs.mesh);
+    }
+
     function spawnObstacle() {
       if (obstacleTemplates.length === 0) return;
 
@@ -1475,17 +1733,26 @@
         const randIdx = Math.floor(Math.random() * availableLanes.length);
         const laneIndex = availableLanes.splice(randIdx, 1)[0];
 
-        const template =
-          obstacleTemplates[Math.floor(Math.random() * obstacleTemplates.length)];
-        const mesh = template.clone(true);
+        const tplIdx = Math.floor(Math.random() * obstacleTemplates.length);
+        const mesh = obtainObstacle(tplIdx);
         mesh.position.set(LANES[laneIndex], 0, -95);
         mesh.rotation.y = (Math.random() - 0.5) * 0.3; // 朝向玩家的變化
         trackGroup.add(mesh);
 
         obstacles.push({
           mesh,
-          lane: laneIndex
+          lane: laneIndex,
+          tplIdx
         });
+      }
+
+      // 安全車道偶爾生成能量護盾道具（無護盾時約 18% 機率）
+      if (availableLanes.length > 0 && !hasShield && Math.random() < 0.18) {
+        const safeLane = availableLanes[Math.floor(Math.random() * availableLanes.length)];
+        const shieldMesh = new THREE.Mesh(shieldPickupGeo, shieldPickupMat);
+        shieldMesh.position.set(LANES[safeLane], 1.0, -95);
+        trackGroup.add(shieldMesh);
+        shieldItems.push({ mesh: shieldMesh });
       }
     }
 
@@ -1746,19 +2013,29 @@
     }
     updateHpHUD();
 
+    // 粒子物件池：預先建立固定數量，爆發時取用、壽命結束歸還（不再 new/dispose 材質）
+    const particlePool = [];
+    const PARTICLE_POOL_SIZE = 84;
+    for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+      const mesh = new THREE.Mesh(slimeParticleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      mesh.visible = false;
+      trackGroup.add(mesh);
+      particlePool.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 0.9 });
+    }
+
     function burstParticles(pos, color) {
-      const mat = new THREE.MeshBasicMaterial({ color });
       for (let i = 0; i < 14; i++) {
-        const mesh = new THREE.Mesh(slimeParticleGeo, mat);
-        mesh.position.copy(pos);
-        trackGroup.add(mesh);
-        particles.push({
-          mesh,
-          mat,
-          vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 6 + 2, (Math.random() - 0.5) * 6),
-          life: 0.55 + Math.random() * 0.35,
-          maxLife: 0.9,
-        });
+        const p = particlePool.pop();
+        if (!p) break; // 池已耗盡，本次爆發粒子減少（不額外建立新物件）
+        p.mesh.material.color.set(color);
+        p.mesh.visible = true;
+        p.mesh.position.copy(pos);
+        p.mesh.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        p.mesh.scale.setScalar(1);
+        p.vel.set((Math.random() - 0.5) * 6, Math.random() * 6 + 2, (Math.random() - 0.5) * 6);
+        p.life = 0.55 + Math.random() * 0.35;
+        p.maxLife = 0.9;
+        particles.push(p);
       }
     }
 
@@ -1856,9 +2133,9 @@
         const k = Math.max(0, p.life / p.maxLife);
         p.mesh.scale.setScalar(k);
         if (p.life <= 0) {
-          trackGroup.remove(p.mesh);
-          p.mat.dispose();
+          p.mesh.visible = false; // 歸還物件池重複利用
           particles.splice(i, 1);
+          particlePool.push(p);
         }
       }
 
@@ -1920,15 +2197,53 @@
       }
     }
 
+    // 6e. 能量護盾道具（綠色光環；拾取後 12 秒內撞到障礙物會撞碎它並 +100 分，護盾隨之消耗）
+    const SHIELD_DURATION = 12;
+    const shieldPickupGeo = new THREE.TorusGeometry(0.65, 0.2, 12, 24);
+    const shieldPickupMat = new THREE.MeshStandardMaterial({
+      color: 0x34d399,
+      emissive: 0x059669,
+      emissiveIntensity: 0.7,
+      metalness: 0.5,
+      roughness: 0.2,
+    });
+    let shieldItems = [];
+    let hasShield = false;
+    let shieldTimer = 0;
+
+    function activateShield() {
+      hasShield = true;
+      shieldTimer = SHIELD_DURATION;
+      shieldDome.visible = true;
+      if (shieldBoxEl) shieldBoxEl.classList.add('active');
+      if (shieldStatusEl) shieldStatusEl.textContent = `${SHIELD_DURATION.toFixed(1)}s`;
+      sound.playShieldActivate();
+      showFloatingMessage('獲得能量護盾！', '#34d399');
+    }
+
+    function deactivateShield(playExpireSound = false) {
+      if (hasShield && playExpireSound) sound.playShieldExpire();
+      hasShield = false;
+      shieldTimer = 0;
+      shieldDome.visible = false;
+      if (shieldBoxEl) shieldBoxEl.classList.remove('active');
+    }
+
     // 7. 玩家控制
     function moveLeft() {
       if (!isPlaying || quizActive) return;
-      if (currentLane > 0) currentLane--;
+      if (currentLane > 0) {
+        currentLane--;
+        sound.playMove();
+      }
     }
 
     function moveRight() {
       if (!isPlaying || quizActive) return;
-      if (currentLane < 2) currentLane++;
+      if (currentLane < 2) {
+        currentLane++;
+        sound.playMove();
+      }
     }
 
     function jump() {
@@ -1948,6 +2263,8 @@
       } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault(); // 避免 Space 觸發已聚焦的按鈕或捲動頁面
         jump();
+      } else if (e.key === 'm' || e.key === 'M') {
+        toggleSoundUI();
       } else if (e.key === 'v' || e.key === 'V') {
         applyView(currentView === 'first' ? 'third' : 'first');
       } else if (e.key === 'Enter' && !isPlaying) {
@@ -1961,13 +2278,19 @@
 
     // 8. 遊戲流程控制
     function startGame() {
+      sound.init();
       // 清除舊障礙物與水晶
-      obstacles.forEach(obs => trackGroup.remove(obs.mesh));
+      obstacles.forEach(obs => releaseObstacle(obs));
       obstacles = [];
       items.forEach(item => trackGroup.remove(item.group));
       items = [];
       slimes.forEach(s => trackGroup.remove(s.group));
       slimes = [];
+      particles.forEach((p) => { p.mesh.visible = false; particlePool.push(p); });
+      particles = [];
+      shieldItems.forEach(s => trackGroup.remove(s.mesh));
+      shieldItems = [];
+      deactivateShield(false);
 
       score = 0;
       runSeconds = 0;
@@ -2001,6 +2324,9 @@
 
     function endGame() {
       isPlaying = false;
+      deactivateShield(false);
+      sound.playExplosion();
+      triggerImpact(0.5); // 爆炸鏡頭震動（較強）+ 頓幀
       isJumping = false;
       playerVelocityY = 0;
       playerGroup.position.y = 0;
@@ -2052,11 +2378,30 @@
         return;
       }
 
+      // 頓幀：撞擊瞬間凍結約 30 毫秒（仍呼叫 getDelta，震動計時隨之暫停）
+      if (hitstopTimer > 0) {
+        hitstopTimer -= delta;
+        renderer.render(scene, camera);
+        return;
+      }
+
       if (isPlaying) {
         // 隨時間提升速度與分數
         gameSpeed = Math.min(MAX_SPEED, gameSpeed + SPEED_INCREMENT * delta);
         score += gameSpeed * delta * 0.5;
         runSeconds += delta; // 存活秒數（答題暫停時不計）
+
+        // 護盾倒數（歸零時失效並播放降頻提示）
+        if (hasShield) {
+          shieldTimer -= delta;
+          if (shieldStatusEl) shieldStatusEl.textContent = `${Math.max(0, shieldTimer).toFixed(1)}s`;
+          shieldDome.rotation.y += 1.5 * delta;
+          shieldDomeMat.opacity = 0.25 + Math.sin(clock.elapsedTime * 8) * 0.1;
+          if (shieldTimer <= 0) {
+            deactivateShield(true);
+            showFloatingMessage('能量護盾已耗盡', '#94a3b8');
+          }
+        }
         scoreEl.textContent = Math.floor(score);
 
         // 平滑移動飛船到目標車道並加入傾斜動畫
@@ -2110,13 +2455,26 @@
           obstacleBox.expandByScalar(-0.1);
 
           if (playerBox.intersectsBox(obstacleBox)) {
+            if (hasShield) {
+              // 護盾撞碎障礙物：不失敗、+100 分，護盾隨之消耗
+              deactivateShield(false);
+              score += 100;
+              scoreEl.textContent = Math.floor(score);
+              sound.playShieldSmash();
+              triggerImpact(0.28); // 鏡頭震動 + 頓幀
+              burstParticles(obs.mesh.position, 0xf59e0b);
+              showFloatingMessage('護盾撞碎障礙 +100！', '#34d399');
+              releaseObstacle(obs);
+              obstacles.splice(i, 1);
+              continue;
+            }
             endGame();
             break;
           }
 
           // 移除超出畫面的障礙物
           if (obs.mesh.position.z > 12) {
-            trackGroup.remove(obs.mesh);
+            releaseObstacle(obs);
             obstacles.splice(i, 1);
           }
         }
@@ -2165,6 +2523,28 @@
 
       // 玩家模型動畫
       if (playerMixer) playerMixer.update(delta);
+
+      // 護盾道更新：前進旋轉，碰到即拾取（+80 分並啟動護盾）
+      for (let i = shieldItems.length - 1; i >= 0; i--) {
+        const item = shieldItems[i];
+        item.mesh.position.z += gameSpeed * delta;
+        item.mesh.rotation.y += 2.8 * delta;
+        obstacleBox.setFromObject(item.mesh);
+        obstacleBox.expandByScalar(0.15);
+        if (playerBox.intersectsBox(obstacleBox)) {
+          score += 80;
+          scoreEl.textContent = Math.floor(score);
+          activateShield();
+          burstParticles(item.mesh.position, 0x34d399);
+          trackGroup.remove(item.mesh);
+          shieldItems.splice(i, 1);
+          continue;
+        }
+        if (item.mesh.position.z > 12) {
+          trackGroup.remove(item.mesh);
+          shieldItems.splice(i, 1);
+        }
+      }
 
       // 史萊姆生成、巡邏跳動、碰撞（踩扁／扣血）
       if (isPlaying) updateSlimes(delta);
@@ -2256,6 +2636,14 @@
         playerGroup.visible = invulnTimer > 0 ? Math.floor(clock.elapsedTime * 12) % 2 === 0 : true;
         camera.position.set(0, 4.5, 8.5);
         camera.lookAt(0, 1, -10);
+      }
+
+      // 鏡頭震動：剩餘時間內隨機微幅位移（頓幀期間不衰減，恢復後繼續）
+      if (shakeTimer > 0) {
+        shakeTimer -= delta;
+        const s = shakeStrength * Math.max(0, shakeTimer / shakeDuration);
+        camera.position.x += (Math.random() - 0.5) * 2 * s;
+        camera.position.y += (Math.random() - 0.5) * 2 * s;
       }
 
       renderer.render(scene, camera);
