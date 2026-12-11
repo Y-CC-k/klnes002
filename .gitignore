@@ -1,0 +1,6 @@
+# 執行期產生的排行榜資料庫（server.js 啟動時自動依 leaderboard.sql 重建）
+leaderboard.db
+leaderboard.db-journal
+leaderboard.db-wal
+node_modules/
+*.log

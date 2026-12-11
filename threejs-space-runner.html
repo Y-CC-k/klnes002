@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>槺榔障礙跑酷賽 (Three.js)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+    body {
+      overflow: hidden;
+      background-color: #050510;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #ffffff;
+    }
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #hud {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .score-box {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 12px 24px;
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    .score-label {
+      font-size: 12px;
+      color: #94a3b8;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .score-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 5, 16, 0.8);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start; /* 初始卡片置頂：開場內容靠上方 */
+      align-items: center;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    #overlay.hidden {
+      display: none;
+    }
+    h1 {
+      font-size: 42px;
+      margin-bottom: 34px; /* 標題與下方卡片保持距離 */
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    p.subtitle {
+      font-size: 16px;
+      color: #cbd5e1;
+      max-width: 420px;
+      line-height: 1.6;
+      margin-bottom: 28px;
+    }
+    .controls-hint {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 32px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .key {
+      display: inline-block;
+      padding: 4px 10px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 600;
+      margin: 0 4px;
+    }
+    button#start-btn {
+      padding: 14px 40px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    button#start-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.8);
+    }
+    #final-score-panel {
+      display: none;
+      margin-bottom: 24px;
+    }
+    #final-score-panel.visible {
+      display: block;
+    }
+    .final-score-num {
+      font-size: 48px;
+      font-weight: 800;
+      color: #f43f5e;
+    }
+    /* Mobile touch controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 30px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 30px;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .touch-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      color: #fff;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      touch-action: manipulation;
+    }
+    .touch-btn:active {
+      background: rgba(56, 189, 248, 0.4);
+    }
+    @media (min-width: 769px) {
+      #touch-controls {
+        display: none;
+      }
+    }
+    /* 年級／週次選擇 */
+    .learn-selects {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .learn-selects select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      background-color: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      color-scheme: dark;
+      font-size: 14px;
+    }
+    .learn-selects select option {
+      background-color: #1e293b;
+      color: #fff;
+    }
+    /* 水晶學習卡 */
+    #quiz-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 5, 16, 0.65);
+      backdrop-filter: blur(4px);
+      z-index: 30;
+      padding: 20px;
+    }
+    #quiz-overlay.hidden {
+      display: none;
+    }
+    .quiz-panel {
+      width: min(420px, 100%);
+      background: rgba(15, 23, 42, 0.97);
+      border: 2px solid rgba(103, 232, 249, 0.75);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 0 30px rgba(103, 232, 249, 0.35);
+    }
+    .quiz-badge {
+      color: #67e8f9;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    #quiz-chinese {
+      font-size: 34px;
+      font-weight: 800;
+      margin: 4px 0;
+    }
+    #quiz-meta {
+      color: #94a3b8;
+      font-size: 14px;
+    }
+    #quiz-sentence {
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin: 10px 0 16px;
+    }
+    .quiz-audio-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+    .quiz-audio-btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(103, 232, 249, 0.5);
+      background: rgba(103, 232, 249, 0.12);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #quiz-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 18px;
+      text-align: center;
+    }
+    #quiz-feedback {
+      min-height: 22px;
+      margin: 10px 0;
+      font-weight: 700;
+    }
+    #quiz-feedback.ok { color: #34d399; }
+    #quiz-feedback.no { color: #f87171; }
+    #btn-quiz-submit {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #67e8f9, #38bdf8);
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-score-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+    /* 答題結果提示（送出後繼續探險時顯示） */
+    #quiz-toast {
+      position: absolute;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      background: rgba(15, 23, 42, 0.92);
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    #quiz-toast.visible { opacity: 1; }
+    #quiz-toast.ok { border: 1px solid rgba(52, 211, 153, 0.8); color: #34d399; }
+    #quiz-toast.no { border: 1px solid rgba(248, 113, 113, 0.8); color: #f87171; }
+    /* 受傷紅光閃爍與生命顯示 */
+    #hp-display {
+      font-size: 19px;
+      padding-top: 6px;
+      letter-spacing: 1px;
+    }
+    #damage-flash {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 55%, rgba(244, 63, 94, 0.45) 100%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 18;
+    }
+    #damage-flash.show { opacity: 1; transition: opacity 0.05s ease; }
+    /* 暱稱輸入與排行榜卡片 */
+    .nickname-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    #nickname-input {
+      width: 180px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 14px;
+      text-align: center;
+    }
+    .leaderboard-card, .info-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    .leaderboard-card {
+      flex: 1;
+      text-align: left;
+    }
+    .info-card {
+      flex: 1;
+      text-align: center;
+    }
+    .info-card .nickname-row { margin-bottom: 0; }
+    .info-card .subtitle { margin-left: auto; margin-right: auto; }
+    .card-title {
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+    }
+    .start-cards {
+      display: flex;
+      gap: 18px;
+      width: min(920px, 96vw);
+      align-items: stretch; /* 左右方卡等高 */
+      justify-content: center;
+      margin-bottom: 44px; /* 卡片與開始遊戲按鈕保持距離 */
+    }
+    @media (max-width: 860px) {
+      .start-cards {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+    .leaderboard-title {
+      text-align: center;
+      font-weight: 700;
+      color: #38bdf8;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    .leaderboard-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .leaderboard-row.me {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .lb-rank {
+      width: 26px;
+      text-align: center;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+    .lb-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lb-score {
+      font-weight: 700;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+    .lb-seconds {
+      color: #94a3b8;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .lb-empty {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 13px;
+      padding: 6px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="hud">
+    <div class="score-box">
+      <div class="score-label">目前分數</div>
+      <div class="score-value" id="score">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">生命</div>
+      <div class="score-value" id="hp-display">❤️❤️❤️❤️❤️</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">最高紀錄</div>
+      <div class="score-value" id="high-score">0</div>
+    </div>
+  </div>
+  <div id="damage-flash"></div>
+
+  <div id="overlay">
+    <h1 id="overlay-title">槺榔障礙跑酷賽</h1>
+    <div id="final-score-panel">
+      <div class="score-label">最終得分</div>
+      <div class="final-score-num" id="final-score">0</div>
+    </div>
+    <div class="start-cards">
+      <!-- 左側：遊戲說明卡 -->
+      <div class="info-card">
+        <div class="card-title">📖 遊戲說明</div>
+        <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的萬聖節障礙物，挑戰最高分！</p>
+        <div class="controls-hint">
+          <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
+          <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span></div>
+          <div>手機：點擊下方按鈕（左／跳／右）</div>
+        </div>
+        <div class="learn-selects">
+          <label>視角
+            <select id="view-select">
+              <option value="third">第三人稱</option>
+              <option value="first">第一人稱</option>
+            </select>
+          </label>
+          <label>賽道
+            <select id="track-select">
+              <option value="sky">天空賽道</option>
+              <option value="desert">沙漠賽道</option>
+          <option value="forest">森林賽道</option>
+          <option value="city">城市街道賽道</option>
+            </select>
+          </label>
+          <label>年級
+            <select id="grade-select">
+              <option value="3">三年級</option>
+              <option value="4">四年級</option>
+              <option value="5">五年級</option>
+              <option value="6">六年級</option>
+            </select>
+          </label>
+          <label>週次 <select id="week-select"></select></label>
+          <span id="learn-status"></span>
+        </div>
+        <div class="nickname-row">
+          <label for="nickname-input">暱稱</label>
+          <input id="nickname-input" type="text" maxlength="12" placeholder="輸入你的暱稱" autocomplete="off">
+        </div>
+      </div>
+      <!-- 右側：排行榜卡 -->
+      <div class="leaderboard-card">
+        <div class="leaderboard-title">🏆 排行榜 Top 10</div>
+        <div id="leaderboard-list">
+          <div class="lb-empty">尚無紀錄，快來挑戰！</div>
+        </div>
+      </div>
+    </div>
+    <button id="start-btn">開始遊戲</button>
+  </div>
+
+  <!-- 水晶學習卡：碰到水晶時暫停全部活動，顯示中文與例句，填入單字後送出 -->
+  <div id="quiz-overlay" class="hidden">
+    <div class="quiz-panel">
+      <div class="quiz-badge">💎 水晶學習卡</div>
+      <div id="quiz-chinese">—</div>
+      <div id="quiz-meta"></div>
+      <div id="quiz-sentence">—</div>
+      <div class="quiz-audio-row">
+        <button class="quiz-audio-btn" id="btn-quiz-word-audio" type="button">🔊 單字發音</button>
+        <button class="quiz-audio-btn" id="btn-quiz-sentence-audio" type="button">🔊 句子發音</button>
+      </div>
+      <input id="quiz-input" type="text" maxlength="40" placeholder="輸入英文單字" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <div id="quiz-feedback"></div>
+      <button id="btn-quiz-submit" type="button">送出答案</button>
+      <div class="quiz-score-note">答對 +10 分 · 答錯 −2 分 · 答題時所有活動暫停</div>
+    </div>
+  </div>
+  <div id="quiz-toast"></div>
+
+  <div id="touch-controls">
+    <button class="touch-btn" id="btn-left">◀</button>
+    <button class="touch-btn" id="btn-jump">⬆</button>
+    <button class="touch-btn" id="btn-right">▶</button>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 透過 CDN 載入 Three.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+    // 遊戲參數設定
+    const LANE_WIDTH = 3.2;
+    const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
+    const INITIAL_SPEED = 26;
+    const MAX_SPEED = 65;
+    const SPEED_INCREMENT = 0.8;
+
+    // 狀態變數
+    let isPlaying = false;
+    let score = 0;
+    let runSeconds = 0; // 本局存活秒數（答題暫停時不計），供排行榜同分排序
+    let highScore = Number(localStorage.getItem('space_runner_high_score') || 0);
+    let currentLane = 1; // 0: 左, 1: 中, 2: 右
+    let gameSpeed = INITIAL_SPEED;
+    let spawnTimer = 0;
+    let obstacles = [];
+    let stars = null;
+    let isJumping = false;
+    let playerVelocityY = 0;
+    const JUMP_VELOCITY = 12; // 跳躍初速
+    const GRAVITY = 30; // 重力加速度（最高點約 2.4 單位，剛好越過障礙物）
+
+    // DOM 元素
+    const canvas = document.getElementById('game-canvas');
+    const scoreEl = document.getElementById('score');
+    const highScoreEl = document.getElementById('high-score');
+    const hpDisplayEl = document.getElementById('hp-display');
+    const damageFlashEl = document.getElementById('damage-flash');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const finalScorePanel = document.getElementById('final-score-panel');
+    const finalScoreEl = document.getElementById('final-score');
+    const startBtn = document.getElementById('start-btn');
+    const trackSelectEl = document.getElementById('track-select');
+    const viewSelectEl = document.getElementById('view-select');
+    const gradeSelectEl = document.getElementById('grade-select');
+    const weekSelectEl = document.getElementById('week-select');
+    const learnStatusEl = document.getElementById('learn-status');
+    const quizOverlayEl = document.getElementById('quiz-overlay');
+    const quizChineseEl = document.getElementById('quiz-chinese');
+    const quizMetaEl = document.getElementById('quiz-meta');
+    const quizSentenceEl = document.getElementById('quiz-sentence');
+    const quizInputEl = document.getElementById('quiz-input');
+    const quizFeedbackEl = document.getElementById('quiz-feedback');
+    const btnQuizSubmitEl = document.getElementById('btn-quiz-submit');
+    const quizToastEl = document.getElementById('quiz-toast');
+    const nicknameInputEl = document.getElementById('nickname-input');
+    const leaderboardListEl = document.getElementById('leaderboard-list');
+
+    highScoreEl.textContent = Math.floor(highScore);
+
+    // 排行榜（前 10 名，存於 localStorage）與暱稱
+    const LEADERBOARD_KEY = 'space_runner_leaderboard';
+    // 排序：先比總分，同分時存活秒數較多者優先
+    function compareLeaderboard(a, b) {
+      return (b.score - a.score) || ((b.seconds || 0) - (a.seconds || 0));
+    }
+    function loadLeaderboard() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || '[]');
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .filter((r) => r && r.name && Number.isFinite(r.score))
+          .map((r) => ({ ...r, seconds: Number.isFinite(r.seconds) ? Math.floor(r.seconds) : 0 }))
+          .sort(compareLeaderboard)
+          .slice(0, 10);
+      } catch (e) { return []; }
+    }
+    function saveLeaderboardRecord(name, scoreValue, secondsValue = 0) {
+      const records = loadLeaderboard();
+      records.push({ name: name || '小騎士', score: Math.floor(scoreValue), seconds: Math.max(0, Math.floor(secondsValue)), date: new Date().toISOString() });
+      records.sort(compareLeaderboard);
+      const top = records.slice(0, 10);
+      try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(top)); } catch (e) {}
+      return top;
+    }
+    function currentNickname() {
+      return ((nicknameInputEl && nicknameInputEl.value) || '').trim().slice(0, 12) || '小騎士';
+    }
+    function renderLeaderboard() {
+      if (!leaderboardListEl) return;
+      const records = loadLeaderboard();
+      const myName = currentNickname();
+      if (!records.length) {
+        leaderboardListEl.innerHTML = '<div class="lb-empty">尚無紀錄，快來挑戰！</div>';
+        return;
+      }
+      const medals = ['🥇', '🥈', '🥉'];
+      leaderboardListEl.innerHTML = records.map((r, i) => {
+        const rank = medals[i] || `${i + 1}`;
+        const me = r.name === myName ? ' me' : '';
+        return `<div class="leaderboard-row${me}"><span class="lb-rank">${rank}</span><span class="lb-name"></span><span class="lb-seconds">${Math.floor(r.seconds || 0)} 秒 ／</span><span class="lb-score">${Math.floor(r.score)}</span></div>`;
+      }).join('');
+      // 暱稱為使用者輸入，以 textContent 填寫避免 HTML 注入
+      leaderboardListEl.querySelectorAll('.lb-name').forEach((el, i) => { el.textContent = records[i].name; });
+    }
+    if (nicknameInputEl) {
+      try { nicknameInputEl.value = localStorage.getItem('spaceRunnerNickname') || ''; } catch (e) {}
+      nicknameInputEl.addEventListener('input', () => {
+        try { localStorage.setItem('spaceRunnerNickname', currentNickname()); } catch (e) {}
+        renderLeaderboard();
+      });
+    }
+    renderLeaderboard();
+
+    // 排行榜同步至 SQL 伺服器（node server.js）；連不上時保留 localStorage 紀錄
+    async function syncLeaderboardFromServer() {
+      try {
+        const res = await fetch('http://localhost:8765/api/leaderboard');
+        if (!res.ok) return;
+        const records = await res.json();
+        if (Array.isArray(records) && records.length) {
+          try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(records.slice(0, 10))); } catch (e) {}
+          renderLeaderboard();
+        }
+      } catch (e) { /* 離線或 file:// 模式：沿用 localStorage */ }
+    }
+    async function pushLeaderboardRecord(name, scoreValue, secondsValue) {
+      try {
+        await fetch('http://localhost:8765/api/leaderboard', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name || '小騎士',
+            score: Math.floor(scoreValue),
+            seconds: Math.max(0, Math.floor(secondsValue || 0)),
+          }),
+        });
+        await syncLeaderboardFromServer();
+      } catch (e) { /* 伺服器未啟動時只存 localStorage */ }
+    }
+    syncLeaderboardFromServer();
+
+    // 1. 初始化場景、攝影機與渲染器
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050510);
+    scene.fog = new THREE.FogExp2(0x050510, 0.018);
+    // 彎道感：賽道相關物件都掛在 trackGroup，在主迴圈讓它繞原點緩慢左右擺角
+    const trackGroup = new THREE.Group();
+    scene.add(trackGroup);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 150);
+    camera.position.set(0, 4.5, 8.5);
+    camera.lookAt(0, 1, -10);
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    // 2. 燈光配置
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.5);
+    dirLight.position.set(5, 12, 8);
+    scene.add(dirLight);
+
+    const backLight = new THREE.PointLight(0x818cf8, 2, 20);
+    backLight.position.set(0, 3, 6);
+    scene.add(backLight);
+
+    // 3. 建立賽道與網格地板（天空賽道：馬卡龍粉彩；沙漠賽道：見下方 applyTrackTheme）
+    // 路面底色：霧紫灰，讓粉彩線條在深色太空背景中跳出
+    const roadBaseMat = new THREE.MeshStandardMaterial({ color: 0x39304f, roughness: 1, metalness: 0 });
+    const roadBase = new THREE.Mesh(
+      new THREE.PlaneGeometry(LANE_WIDTH * 3.3, 160),
+      roadBaseMat
+    );
+    roadBase.rotation.x = -Math.PI / 2;
+    roadBase.position.set(0, -0.02, -60);
+    trackGroup.add(roadBase);
+
+    let gridHelper = new THREE.GridHelper(160, 80, 0xffb7d5, 0xb3a6e0);
+    gridHelper.position.z = -60;
+    trackGroup.add(gridHelper);
+
+    // 跑道邊界光條：左粉紅、右天空藍（沙漠改為落日橘／陽光黃）
+    const railGeo = new THREE.BoxGeometry(0.15, 0.15, 160);
+    const leftRailMat = new THREE.MeshBasicMaterial({ color: 0xff9ec7 });
+    const leftRail = new THREE.Mesh(railGeo, leftRailMat);
+    leftRail.position.set(-LANE_WIDTH * 1.6, 0.08, -60);
+    const rightRailMat = new THREE.MeshBasicMaterial({ color: 0x8fd8f2 });
+    const rightRail = new THREE.Mesh(railGeo, rightRailMat);
+    rightRail.position.set(LANE_WIDTH * 1.6, 0.08, -60);
+    trackGroup.add(leftRail, rightRail);
+
+    // 車道分隔線：左鵝黃、右薄荷綠（沙漠改為赤陶／橄欖綠）
+    const dividerGeo = new THREE.BoxGeometry(0.12, 0.08, 160);
+    const leftDividerMat = new THREE.MeshBasicMaterial({ color: 0xffd98e });
+    const leftDivider = new THREE.Mesh(dividerGeo, leftDividerMat);
+    leftDivider.position.set(-LANE_WIDTH / 2, 0.06, -60);
+    const rightDividerMat = new THREE.MeshBasicMaterial({ color: 0x9fe8c0 });
+    const rightDivider = new THREE.Mesh(dividerGeo, rightDividerMat);
+    rightDivider.position.set(LANE_WIDTH / 2, 0.06, -60);
+    trackGroup.add(leftDivider, rightDivider);
+
+    // 沙漠路景模板：沙丘、金字塔、仙人掌、岩石，隨路面向玩家流動並循環回收
+    const desertDecor = new THREE.Group();
+    const desertItems = [];
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xdcb978, roughness: 1 });
+    const pyramidMat = new THREE.MeshStandardMaterial({ color: 0xcfa15c, roughness: 1, flatShading: true });
+    const cactusMat = new THREE.MeshStandardMaterial({ color: 0x5da864, roughness: 0.9 });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x9a7b5f, roughness: 1, flatShading: true });
+
+    function makeDesertTemplate(type) {
+      const g = new THREE.Group();
+      if (type === 0) { // 沙丘
+        const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), sandMat);
+        dune.scale.set(7, 1.6, 3.5);
+        dune.position.y = -0.5;
+        g.add(dune);
+      } else if (type === 1) { // 金字塔
+        const pyramid = new THREE.Mesh(new THREE.ConeGeometry(3, 4, 4), pyramidMat);
+        pyramid.rotation.y = Math.PI / 4;
+        pyramid.position.y = 2;
+        g.add(pyramid);
+      } else if (type === 2) { // 仙人掌
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 2.4, 10), cactusMat);
+        trunk.position.y = 1.2;
+        g.add(trunk);
+        [-1, 1].forEach((side) => {
+          const armH = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 8), cactusMat);
+          armH.rotation.z = Math.PI / 2;
+          armH.position.set(side * 0.55, 1.45, 0);
+          g.add(armH);
+          const armV = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1, 8), cactusMat);
+          armV.position.set(side * 0.85, 1.85, 0);
+          g.add(armV);
+        });
+      } else { // 岩石
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rockMat);
+        rock.scale.set(1.5, 0.95, 1.15);
+        rock.position.y = 0.55;
+        g.add(rock);
+      }
+      return g;
+    }
+    const desertTemplates = [0, 1, 2, 3].map(makeDesertTemplate);
+    for (let i = 0; i < 26; i++) {
+      const item = desertTemplates[Math.floor(Math.random() * desertTemplates.length)].clone(true);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      item.position.set(side * (9 + Math.random() * 24), 0, 10 - Math.random() * 150);
+      item.rotation.y = Math.random() * Math.PI * 2;
+      item.scale.setScalar(0.7 + Math.random() * 1.1);
+      desertDecor.add(item);
+      desertItems.push(item);
+    }
+    // 遠方太陽
+    const desertSun = new THREE.Mesh(
+      new THREE.SphereGeometry(6, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xffdf8a, fog: false })
+    );
+    desertSun.position.set(-28, 24, -125);
+    desertDecor.add(desertSun);
+    trackGroup.add(desertDecor);
+
+    // 森林賽道路景群組（樹木模型在下方 gltfLoader 區段載入後填入）
+    const forestDecor = new THREE.Group();
+    trackGroup.add(forestDecor);
+
+    // 城市街道賽道路景群組（suburban 建築模型在下方載入後填入）
+    const cityDecor = new THREE.Group();
+    trackGroup.add(cityDecor);
+
+    // 賽道主題切換：sky = 天空賽道（預設）、desert = 沙漠賽道、forest = 森林賽道、city = 城市街道賽道
+    let currentTrack = 'sky';
+    try {
+      const savedTrack = localStorage.getItem('spaceRunnerTrack');
+      if (savedTrack === 'desert' || savedTrack === 'sky' || savedTrack === 'forest' || savedTrack === 'city') currentTrack = savedTrack;
+    } catch (e) {}
+
+    function setGridColors(centerColor, gridColor) {
+      const z = gridHelper.position.z;
+      trackGroup.remove(gridHelper);
+      gridHelper.geometry.dispose();
+      gridHelper.material.dispose();
+      gridHelper = new THREE.GridHelper(160, 80, centerColor, gridColor);
+      gridHelper.position.z = z;
+      trackGroup.add(gridHelper);
+    }
+
+    function applyTrackTheme(theme) {
+      currentTrack = theme === 'desert' || theme === 'forest' || theme === 'city' ? theme : 'sky';
+      try { localStorage.setItem('spaceRunnerTrack', currentTrack); } catch (e) {}
+      if (trackSelectEl) trackSelectEl.value = currentTrack;
+      const desert = currentTrack === 'desert';
+      const forest = currentTrack === 'forest';
+      const city = currentTrack === 'city';
+
+      scene.background.set(city ? 0x93a7c4 : forest ? 0xa9c68f : desert ? 0xf2c078 : 0x050510);
+      scene.fog.color.set(city ? 0xa7b8cc : forest ? 0xb7d2a3 : desert ? 0xeec27f : 0x050510);
+      scene.fog.density = city ? 0.012 : forest ? 0.013 : desert ? 0.011 : 0.018;
+      ambientLight.color.set(city ? 0xdbeafe : forest ? 0xe8f5d8 : desert ? 0xffe6bf : 0xffffff);
+      ambientLight.intensity = city ? 0.7 : forest ? 0.75 : desert ? 0.85 : 0.6;
+      dirLight.color.set(city ? 0xffd9b0 : forest ? 0xe6ffb8 : desert ? 0xffd9a0 : 0x38bdf8);
+      dirLight.intensity = city ? 1.9 : forest ? 1.8 : desert ? 2.1 : 1.5;
+      backLight.intensity = currentTrack === 'sky' ? 2 : 0.4;
+      roadBaseMat.color.set(city ? 0x46505c : forest ? 0x8f7d5a : desert ? 0xdcb978 : 0x39304f);
+      leftRailMat.color.set(city ? 0x9aa7b8 : forest ? 0xffa94d : desert ? 0xff8a5c : 0xff9ec7);
+      rightRailMat.color.set(city ? 0xf1f5f9 : forest ? 0xffd98e : desert ? 0xffe08a : 0x8fd8f2);
+      leftDividerMat.color.set(city ? 0xf8fafc : forest ? 0x7fb069 : desert ? 0xc2703e : 0xffd98e);
+      rightDividerMat.color.set(city ? 0xfacc15 : forest ? 0xe3c878 : desert ? 0xa9bd6a : 0x9fe8c0);
+      setGridColors(
+        city ? 0xe5e7eb : forest ? 0x6d9e4a : desert ? 0xb45309 : 0xffb7d5,
+        city ? 0x7c8798 : forest ? 0xb3bd8f : desert ? 0xcaa26a : 0xb3a6e0
+      );
+      if (stars) stars.visible = currentTrack === 'sky';
+      desertDecor.visible = desert;
+      forestDecor.visible = forest;
+      cityDecor.visible = city;
+    }
+    if (trackSelectEl) {
+      trackSelectEl.addEventListener('change', () => applyTrackTheme(trackSelectEl.value));
+    }
+    applyTrackTheme(currentTrack);
+
+    // 4. 建立玩家模型（b.glb）
+    const playerGroup = new THREE.Group();
+    let playerMixer = null;
+    let playerActions = {};
+
+    function playPlayerAnimation(name, loop = THREE.LoopRepeat) {
+      let action = playerActions[name] || playerActions['idle'];
+      if (!action || !playerMixer) return;
+      Object.values(playerActions).forEach((a) => a.stop());
+      action.reset();
+      action.setLoop(loop, Infinity);
+      action.clampWhenFinished = loop !== THREE.LoopRepeat;
+      action.play();
+    }
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder); // b.glb 使用 Meshopt 壓縮
+    gltfLoader.load(
+      'b.glb',
+      (gltf) => {
+        const model = gltf.scene;
+
+        // 以模型實際邊界調整大小，讓模型高度一致
+        const initBox = new THREE.Box3().setFromObject(model);
+        const initSize = initBox.getSize(new THREE.Vector3());
+        const targetHeight = 1.8;
+        if (initSize.y > 0) model.scale.setScalar(targetHeight / initSize.y);
+
+        // glTF 角色通常面向 +Z，轉向 -Z（跑道前方）
+        model.rotation.y = Math.PI;
+
+        // 加入 playerGroup 前先量測並置中、貼地，避免群組變換影響計算
+        const box = new THREE.Box3().setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        model.position.set(-center.x, -box.min.y, -center.z);
+
+        playerGroup.add(model);
+
+        playerMixer = new THREE.AnimationMixer(model);
+        gltf.animations.forEach((clip) => {
+          playerActions[clip.name] = playerMixer.clipAction(clip);
+        });
+        playPlayerAnimation('sprint');
+      },
+      undefined,
+      (error) => console.error('無法載入 b.glb：', error)
+    );
+
+    // 森林賽道樹木（trees 資料夾，高度與槺榔大冒險來源設定一致；4.glb 為露營場景不採用）
+    const TREE_FILES = [
+      { f: 'trees/2.glb', h: 10 },
+      { f: 'trees/3.glb', h: 3.5 },
+      { f: 'trees/5.glb', h: 10 },
+      { f: 'trees/6.glb', h: 13 },
+      { f: 'trees/7.glb', h: 14 },
+    ];
+    const forestTemplates = [];
+    const forestItems = [];
+    let forestLoaded = 0;
+
+    function spawnForestTrees() {
+      for (let i = 0; i < 30; i++) {
+        const item = forestTemplates[Math.floor(Math.random() * forestTemplates.length)].clone(true);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        item.position.set(side * (8 + Math.random() * 20), 0, 12 - Math.random() * 150);
+        item.rotation.y = Math.random() * Math.PI * 2;
+        item.scale.setScalar(0.85 + Math.random() * 0.45);
+        forestDecor.add(item);
+        forestItems.push(item);
+      }
+    }
+    function forestSettled() {
+      forestLoaded++;
+      if (forestLoaded === TREE_FILES.length && forestTemplates.length && forestItems.length === 0) {
+        spawnForestTrees();
+      }
+    }
+
+    TREE_FILES.forEach((def) => {
+      gltfLoader.load(
+        def.f,
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          // 依高度表縮放（寬深另以 13 為上限，與來源 normalizeProp 一致）
+          const scale = Math.min(
+            def.h / (size.y || 1),
+            13 / (size.x || 1),
+            13 / (size.z || 1)
+          );
+          model.scale.setScalar(scale);
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -scaledBox.min.y, -center.z);
+          const holder = new THREE.Group();
+          holder.add(model);
+          forestTemplates.push(holder);
+          forestSettled();
+        },
+        undefined,
+        (error) => {
+          console.error(`無法載入樹木模型 ${def.f}：`, error);
+          forestSettled();
+        }
+      );
+    });
+
+    // 城市街道賽道建物（suburban 資料夾：a–u 型建築 + 行道樹，共用 Textures/colormap.png）
+    const CITY_FILES = Array.from({ length: 21 }, (_, i) => ({
+      f: `suburban/building-type-${String.fromCharCode(97 + i)}.glb`,
+      h: 9 + ((i * 37) % 7), // 高度 9~15 隨機感（固定表避免每次不同）
+    })).concat([
+      { f: 'suburban/tree-large.glb', h: 7 },
+      { f: 'suburban/tree-small.glb', h: 4.5 },
+    ]);
+    const cityTemplates = [];
+    const cityItems = [];
+    let cityLoaded = 0;
+
+    function spawnCityItems() {
+      for (let i = 0; i < 26; i++) {
+        const template = cityTemplates[Math.floor(Math.random() * cityTemplates.length)];
+        const item = template.clone(true);
+        const side = Math.random() < 0.5 ? -1 : 1;
+        const s = 0.85 + Math.random() * 0.4;
+        item.scale.setScalar(s);
+        // 依建物深度退到車道外：路緣 5.3 + 建物朝向道路的半深 + 人行道間隙
+        const halfDepth = ((template.userData && template.userData.halfZ) || 3) * s;
+        item.position.set(side * (5.3 + halfDepth + 1.8 + Math.random() * 4), 0, 12 - Math.random() * 155);
+        // 建築正面朝向道路（左側朝 +X、右側朝 -X），些微隨機偏角
+        item.rotation.y = (side < 0 ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 0.15;
+        cityDecor.add(item);
+        cityItems.push(item);
+      }
+    }
+    function citySettled() {
+      cityLoaded++;
+      if (cityLoaded === CITY_FILES.length && cityTemplates.length && cityItems.length === 0) {
+        spawnCityItems();
+      }
+    }
+
+    CITY_FILES.forEach((def) => {
+      gltfLoader.load(
+        def.f,
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const scale = Math.min(
+            def.h / (size.y || 1),
+            12 / (size.x || 1),
+            12 / (size.z || 1)
+          );
+          model.scale.setScalar(scale);
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -scaledBox.min.y, -center.z);
+          const holder = new THREE.Group();
+          holder.add(model);
+          const scaledSize = scaledBox.getSize(new THREE.Vector3());
+          holder.userData.halfX = scaledSize.x / 2;
+          holder.userData.halfZ = scaledSize.z / 2;
+          cityTemplates.push(holder);
+          citySettled();
+        },
+        undefined,
+        (error) => {
+          console.error(`無法載入建築模型 ${def.f}：`, error);
+          citySettled();
+        }
+      );
+    });
+
+    playerGroup.position.set(0, 0, 2);
+    scene.add(playerGroup);
+
+    // 視角切換：third = 第三人稱（預設，每次開啟皆為第三人稱）、first = 第一人稱（遊戲中按 V 也可切換）
+    let currentView = 'third';
+    // 第一人稱攝影機平滑跟隨用的暫存座標（避免視角突然翻轉）
+    let fpCamX = 0, fpCamY = 1.6, fpLookX = 0;
+    function applyView(view) {
+      currentView = view === 'first' ? 'first' : 'third';
+      if (viewSelectEl) viewSelectEl.value = currentView;
+      fpCamX = playerGroup.position.x;
+      fpCamY = playerGroup.position.y + 1.6;
+      fpLookX = playerGroup.position.x * 0.6;
+    }
+    if (viewSelectEl) {
+      viewSelectEl.value = currentView;
+      viewSelectEl.addEventListener('change', () => applyView(viewSelectEl.value));
+    }
+
+    // 5. 建立背景星空粒子
+    function createStars() {
+      const starCount = 600;
+      const positions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 120;
+        positions[i * 3 + 1] = Math.random() * 50 + 2;
+        positions[i * 3 + 2] = -Math.random() * 140 + 10;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.35 });
+      stars = new THREE.Points(starGeo, starMat);
+      trackGroup.add(stars);
+    }
+    createStars();
+    if (stars) stars.visible = currentTrack === 'sky'; // 沙漠／森林賽道不顯示星空
+
+    // 6. 障礙物生成系統（隨機抽取 Halloween 模型）
+    const OBSTACLE_MODEL_FILES = [
+      'Coffin.glb',
+      'Grave.glb',
+      'Gravestone-lrEHKjTy29.glb',
+      'Jackolantern.glb',
+      'Pumpkin Orange Jacko.glb',
+      'Skull.glb',
+      'Ribcage.glb',
+      'Skull Candle.glb',
+      'Shrine.glb',
+      'Bench-cp2QnHh7bf.glb',
+    ];
+    const obstacleTemplates = [];
+
+    OBSTACLE_MODEL_FILES.forEach((file) => {
+      gltfLoader.load(
+        `obstacles/${file}`,
+        (gltf) => {
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+
+          // 縮放進車道目標範圍（寬 2.2 × 高 1.8 × 深 2.2），保持模型比例
+          const scale = Math.min(
+            2.2 / (size.x || 1),
+            1.8 / (size.y || 1),
+            2.2 / (size.z || 1)
+          );
+          model.scale.setScalar(scale);
+
+          // 置中並貼地，外包一層群組讓之後 clone 定位車道時不遺失內部偏移
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+          model.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+
+          const holder = new THREE.Group();
+          holder.add(model);
+          obstacleTemplates.push(holder);
+        },
+        undefined,
+        (error) => console.error(`無法載入障礙物模型 ${file}：`, error)
+      );
+    });
+
+    function spawnObstacle() {
+      if (obstacleTemplates.length === 0) return;
+
+      // 隨機選擇 1 到 2 條車道生成障礙物，確保至少留一條生路
+      const availableLanes = [0, 1, 2];
+      const count = Math.random() < 0.45 && gameSpeed > 32 ? 2 : 1;
+
+      for (let i = 0; i < count; i++) {
+        const randIdx = Math.floor(Math.random() * availableLanes.length);
+        const laneIndex = availableLanes.splice(randIdx, 1)[0];
+
+        const template =
+          obstacleTemplates[Math.floor(Math.random() * obstacleTemplates.length)];
+        const mesh = template.clone(true);
+        mesh.position.set(LANES[laneIndex], 0, -95);
+        mesh.rotation.y = (Math.random() - 0.5) * 0.3; // 朝向玩家的變化
+        trackGroup.add(mesh);
+
+        obstacles.push({
+          mesh,
+          lane: laneIndex
+        });
+      }
+    }
+
+    // 6b. 水晶收集品（程式即時生成，無外部模型檔案）
+    const crystalGeo = new THREE.OctahedronGeometry(0.72);
+    crystalGeo.scale(1, 1.6, 1); // Y 軸拉伸 1.6 倍
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0x67e8f9,
+      emissive: 0x0e7490,
+      emissiveIntensity: 1.3,
+      roughness: 0.25,
+      metalness: 0.1,
+      flatShading: true
+    });
+    const crystalBaseGeo = new THREE.TorusGeometry(0.95, 0.09, 12, 32);
+    crystalBaseGeo.rotateX(Math.PI / 2); // 平放在地面
+    const crystalBaseMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24,
+      emissive: 0xb45309,
+      emissiveIntensity: 0.9,
+      roughness: 0.35,
+      metalness: 0.6
+    });
+    let items = [];
+    const CRYSTAL_COUNT = 10;
+    const QUIZ_CORRECT_SCORE = 10; // 答對加分（水晶本身不再加分）
+    const QUIZ_WRONG_SCORE = -2; // 答錯扣分（不低於 0）
+    let crystalsRemaining = 0; // 本局還差幾顆才收集滿 10 顆（吃到才扣，沒吃到會再出現）
+    let crystalTimer = 0;
+    let nextCrystalDelay = 2; // 下一顆出現前的隨機等待秒數
+
+    // 在前方生成距離（z = -95）找一條空車道，避開附近的水晶與障礙物
+    function findOpenPoint() {
+      const lanes = [...LANES].sort(() => Math.random() - 0.5);
+      const z = -95;
+      for (const x of lanes) {
+        const clearOfItems = items.every(
+          (item) =>
+            Math.hypot(item.group.position.x - x, item.group.position.z - z) > 8
+        );
+        const clearOfObstacles = obstacles.every(
+          (obs) => Math.hypot(obs.mesh.position.x - x, obs.mesh.position.z - z) > 8
+        );
+        if (clearOfItems && clearOfObstacles) return { x, z };
+      }
+      return null;
+    }
+
+    // 每局開始先備妥 10 顆水晶，實際出現時間在遊戲中隨機決定
+    function spawnItems() {
+      crystalsRemaining = CRYSTAL_COUNT;
+      crystalTimer = 0;
+      nextCrystalDelay = 1 + Math.random() * 2; // 第一顆在 1~3 秒後出現
+    }
+
+    // 生成一顆水晶；前方無空車道時回傳 false，稍後再試
+    function spawnCrystal() {
+      const point = findOpenPoint();
+      if (!point) return false;
+
+      const group = new THREE.Group();
+
+      const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+      crystal.position.y = 1.35;
+
+      const base = new THREE.Mesh(crystalBaseGeo, crystalBaseMat);
+      base.position.y = 0.09;
+
+      group.add(crystal, base);
+      group.position.set(point.x, 0, point.z);
+      trackGroup.add(group);
+
+      items.push({ group, crystal, phase: Math.random() * Math.PI * 2 });
+      // 注意：這裡不扣額度，吃到水晶時才扣；沒吃到的會在之後再出現
+      return true;
+    }
+
+    // 6c. 學習活動（document/gradeN.json：年級 + 週次單字）
+    // 碰到水晶 -> 跳出小卡並暫停全部活動；答對 +10、答錯 −2，送出後直接繼續並顯示結果提示
+    let learnGrade = 3, learnWeek = 1;
+    try { learnGrade = Math.min(6, Math.max(3, parseInt(localStorage.getItem('spaceRunnerGrade') || '3', 10) || 3)); } catch (e) {}
+    try { learnWeek = Math.max(1, parseInt(localStorage.getItem('spaceRunnerWeek') || '1', 10) || 1); } catch (e) {}
+    let learnData = {}; // grade -> parsed json
+    let quizActive = false, quizCurrent = null, lastQuizWord = '', quizToastTimer = null;
+
+    function normalizeAnswer(s) {
+      return String(s || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim().replace(/\s+/g, ' ');
+    }
+    function currentLearnWords() {
+      const g = learnData[learnGrade];
+      if (!g || !Array.isArray(g.weeks)) return [];
+      const w = g.weeks.find((x) => x.week === learnWeek);
+      return w && Array.isArray(w.content) ? w.content.filter((it) => it && it.word && it.chinese) : [];
+    }
+    function updateLearnStatus() {
+      if (!learnStatusEl) return;
+      const g = learnData[learnGrade];
+      const name = (g && g.gradeName) || ({ 3: '三年級', 4: '四年級', 5: '五年級', 6: '六年級' }[learnGrade] || learnGrade + '年級');
+      const n = currentLearnWords().length;
+      learnStatusEl.textContent = g ? `📚 ${name} 第 ${learnWeek} 週 · ${n} 個單字（碰到水晶時答題）` : `📚 ${name} 第 ${learnWeek} 週 · 單字載入中...`;
+    }
+    function populateWeekSelect() {
+      if (!weekSelectEl) return;
+      const g = learnData[learnGrade];
+      const total = g && Array.isArray(g.weeks) && g.weeks.length ? g.weeks.length : 36;
+      if (learnWeek > total) learnWeek = total;
+      weekSelectEl.innerHTML = '';
+      for (let w = 1; w <= total; w++) {
+        const opt = document.createElement('option');
+        opt.value = String(w);
+        opt.textContent = '第 ' + w + ' 週';
+        weekSelectEl.appendChild(opt);
+      }
+      weekSelectEl.value = String(learnWeek);
+    }
+    async function loadLearnGrade(g) {
+      if (learnData[g]) { if (g === learnGrade) { populateWeekSelect(); updateLearnStatus(); } return true; }
+      try {
+        const res = await fetch(`document/grade${g}.json`, { credentials: 'same-origin' });
+        if (!res.ok) throw new Error('grade json ' + res.status);
+        learnData[g] = await res.json();
+      } catch (e) { console.warn('學習單字載入失敗:', e); return false; }
+      if (g === learnGrade) { populateWeekSelect(); updateLearnStatus(); }
+      return true;
+    }
+    if (gradeSelectEl && weekSelectEl) {
+      gradeSelectEl.value = String(learnGrade);
+      populateWeekSelect();
+      gradeSelectEl.addEventListener('change', () => {
+        learnGrade = Math.min(6, Math.max(3, parseInt(gradeSelectEl.value, 10) || 3));
+        try { localStorage.setItem('spaceRunnerGrade', String(learnGrade)); } catch (e) {}
+        loadLearnGrade(learnGrade);
+        updateLearnStatus();
+      });
+      weekSelectEl.addEventListener('change', () => {
+        learnWeek = Math.max(1, parseInt(weekSelectEl.value, 10) || 1);
+        try { localStorage.setItem('spaceRunnerWeek', String(learnWeek)); } catch (e) {}
+        updateLearnStatus();
+      });
+      updateLearnStatus();
+      loadLearnGrade(learnGrade);
+    }
+    function speakEnglish(text) {
+      if (!text) return;
+      try {
+        if (!('speechSynthesis' in window)) { quizFeedbackEl.textContent = '此瀏覽器不支援語音發音'; return; }
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = 0.85;
+        const v = window.speechSynthesis.getVoices().find((x) => (x.lang || '').toLowerCase().startsWith('en'));
+        if (v) u.voice = v;
+        window.speechSynthesis.speak(u);
+      } catch (e) { console.warn('發音失敗:', e); }
+    }
+    function pickQuizWord() {
+      const pool = currentLearnWords();
+      if (!pool.length) return null;
+      let pick = pool[Math.floor(Math.random() * pool.length)];
+      for (let i = 0; i < 5 && pool.length > 1 && normalizeAnswer(pick.word) === lastQuizWord; i++) {
+        pick = pool[Math.floor(Math.random() * pool.length)];
+      }
+      lastQuizWord = normalizeAnswer(pick.word);
+      return pick;
+    }
+    function openQuiz() {
+      if (quizActive || !isPlaying) return false;
+      const entry = pickQuizWord();
+      if (!entry) { console.warn('學習單字尚未載入'); return false; }
+      quizCurrent = entry;
+      quizActive = true; // animate 迴圈見到 quizActive 即暫停（含計時與星空流動）
+      quizChineseEl.textContent = entry.chinese;
+      quizMetaEl.textContent = [entry.phonetic, entry.pos].filter(Boolean).join('  ');
+      quizSentenceEl.textContent = entry.sentence || '';
+      quizInputEl.value = '';
+      quizInputEl.disabled = false;
+      quizFeedbackEl.textContent = '';
+      quizFeedbackEl.className = '';
+      quizOverlayEl.classList.remove('hidden');
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+      setTimeout(() => { try { quizInputEl.focus(); } catch (e) {} }, 60);
+      return true;
+    }
+    function hideQuiz() {
+      quizActive = false;
+      quizCurrent = null;
+      quizOverlayEl.classList.add('hidden');
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    function showQuizToast(ok, expected) {
+      quizToastEl.textContent = ok
+        ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分 · 單字：${expected}`
+        : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分 · 正確單字：${expected}`;
+      quizToastEl.className = `visible ${ok ? 'ok' : 'no'}`;
+      clearTimeout(quizToastTimer);
+      quizToastTimer = setTimeout(() => { quizToastEl.className = ''; }, 2600);
+    }
+    function submitQuiz() {
+      if (!quizActive || !quizCurrent) return;
+      const val = quizInputEl.value.trim();
+      if (!val) {
+        quizFeedbackEl.textContent = '請先輸入英文單字！';
+        quizFeedbackEl.className = 'no';
+        quizInputEl.focus();
+        return;
+      }
+      const expected = normalizeAnswer(quizCurrent.word);
+      const ok = normalizeAnswer(val) === expected;
+      score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
+      scoreEl.textContent = Math.floor(score);
+      quizFeedbackEl.textContent = ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`;
+      quizFeedbackEl.className = ok ? 'ok' : 'no';
+      hideQuiz(); // 送出後直接繼續探險，結果以提示條顯示
+      showQuizToast(ok, expected);
+    }
+    document.getElementById('btn-quiz-word-audio')?.addEventListener('click', () => { if (quizCurrent) speakEnglish(quizCurrent.word); });
+    document.getElementById('btn-quiz-sentence-audio')?.addEventListener('click', () => { if (quizCurrent) speakEnglish(quizCurrent.sentence || ''); });
+    btnQuizSubmitEl?.addEventListener('click', submitQuiz);
+    quizInputEl?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); submitQuiz(); }
+    });
+
+    // 6d. 史萊姆（程式即時生成，無外部模型檔；移植自槺榔大冒險並依跑酷玩法調整）
+    // 本遊戲無倒數計時：擊破獎勵改為分數（綠10、紅20、紫30、金50）；擊破改為跳過史萊姆（空格跳躍，在空中越過即擊破）
+    const SLIME_VARIANTS = [
+      { name: '綠', color: 0x4ade80, emissive: 0x14532d, seconds: 3, points: 10, speedMul: 0.9, weight: 40 },
+      { name: '紅', color: 0xe04545, emissive: 0x7f1d1d, seconds: 5, points: 20, speedMul: 1.0, weight: 30 },
+      { name: '紫', color: 0xa855f7, emissive: 0x581c87, seconds: 8, points: 30, speedMul: 1.15, weight: 20 },
+      { name: '金', color: 0xfacc15, emissive: 0x854d0e, seconds: 12, points: 50, speedMul: 1.3, weight: 10 },
+    ];
+    SLIME_VARIANTS.forEach((v) => {
+      v.mat = new THREE.MeshStandardMaterial({ color: v.color, emissive: v.emissive, emissiveIntensity: 0.35, roughness: 0.55 });
+    });
+    function pickSlimeVariant() {
+      let r = Math.random() * 100;
+      for (const v of SLIME_VARIANTS) { if ((r -= v.weight) <= 0) return v; }
+      return SLIME_VARIANTS[0];
+    }
+    const slimeBodyGeo = new THREE.SphereGeometry(0.85, 18, 14);
+    const slimeEyeGeo = new THREE.SphereGeometry(0.16, 8, 8);
+    const slimePupilGeo = new THREE.SphereGeometry(0.08, 8, 8);
+    const slimeEyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const slimePupilMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+    const slimeParticleGeo = new THREE.TetrahedronGeometry(0.16);
+
+    const MAX_HP = 5;
+    let hp = MAX_HP;
+    let invulnTimer = 0; // 受傷無敵幀剩餘秒數
+    let damageFlashTimer = null;
+    let slimes = [];
+    let particles = [];
+    let slimesToSpawn = 0;
+    let slimeTimer = 0;
+    let nextSlimeDelay = 4;
+
+    function updateHpHUD() {
+      if (hpDisplayEl) hpDisplayEl.textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, MAX_HP - hp));
+    }
+    updateHpHUD();
+
+    function burstParticles(pos, color) {
+      const mat = new THREE.MeshBasicMaterial({ color });
+      for (let i = 0; i < 14; i++) {
+        const mesh = new THREE.Mesh(slimeParticleGeo, mat);
+        mesh.position.copy(pos);
+        trackGroup.add(mesh);
+        particles.push({
+          mesh,
+          mat,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 6 + 2, (Math.random() - 0.5) * 6),
+          life: 0.55 + Math.random() * 0.35,
+          maxLife: 0.9,
+        });
+      }
+    }
+
+    function spawnSlime() {
+      const lanes = [...LANES].sort(() => Math.random() - 0.5);
+      const z = -95;
+      for (const x of lanes) {
+        const clear = (p) => Math.hypot(p.x - x, p.z - z) > 7;
+        const ok =
+          obstacles.every((o) => clear(o.mesh.position)) &&
+          items.every((it) => clear(it.group.position)) &&
+          slimes.every((s) => clear(s.group.position));
+        if (!ok) continue;
+
+        const variant = pickSlimeVariant();
+        const group = new THREE.Group();
+        const inner = new THREE.Group();
+        const body = new THREE.Mesh(slimeBodyGeo, variant.mat);
+        body.scale.set(1, 0.78, 1);
+        body.position.y = 0.62;
+        inner.add(body);
+        [-0.3, 0.3].forEach((ex) => {
+          const eye = new THREE.Mesh(slimeEyeGeo, slimeEyeMat);
+          eye.position.set(ex, 0.82, 0.68);
+          inner.add(eye);
+          const pupil = new THREE.Mesh(slimePupilGeo, slimePupilMat);
+          pupil.position.set(ex, 0.82, 0.82);
+          inner.add(pupil);
+        });
+        group.add(inner);
+        group.position.set(x, 0, z);
+        trackGroup.add(group);
+        slimes.push({
+          group,
+          inner,
+          body,
+          variant,
+          targetX: LANES[Math.floor(Math.random() * LANES.length)],
+          speed: (2.6 + Math.random() * 1.4) * variant.speedMul, // 橫向巡邏等速（單位/秒）
+          phase: Math.random() * 6,
+          hopT: Math.random() * 6,
+          dead: false,
+        });
+        slimesToSpawn--;
+        return true;
+      }
+      return false;
+    }
+
+    function killSlime(s) {
+      s.dead = true;
+      const gain = s.variant.points; // 無倒數計時：依顏色給分（綠10、紅20、紫30、金50）
+      score += gain;
+      scoreEl.textContent = Math.floor(score);
+      burstParticles(new THREE.Vector3(s.group.position.x, 0.9, s.group.position.z), s.variant.color);
+      trackGroup.remove(s.group);
+    }
+
+    function damagePlayer(s) {
+      hp--;
+      invulnTimer = 1.5;
+      updateHpHUD();
+      // 擊退：往遠離史萊姆的方向推 1.4 單位（夾在路道範圍內）
+      const dir = playerGroup.position.x >= s.group.position.x ? 1 : -1;
+      playerGroup.position.x = THREE.MathUtils.clamp(playerGroup.position.x + dir * 1.4, -LANE_WIDTH, LANE_WIDTH);
+      // 紅光閃爍
+      if (damageFlashEl) {
+        damageFlashEl.classList.add('show');
+        clearTimeout(damageFlashTimer);
+        damageFlashTimer = setTimeout(() => damageFlashEl.classList.remove('show'), 220);
+      }
+      if (hp <= 0) endGame();
+    }
+
+    function updateSlimes(delta) {
+      if (invulnTimer > 0) invulnTimer -= delta;
+
+      // 史萊姆隨機時間逐隻出現（每局共 8 隻）
+      if (slimesToSpawn > 0) {
+        slimeTimer += delta;
+        if (slimeTimer >= nextSlimeDelay) {
+          slimeTimer = 0;
+          nextSlimeDelay = spawnSlime() ? 4 + Math.random() * 4 : 0.5;
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= delta;
+        p.vel.y -= 18 * delta;
+        p.mesh.position.addScaledVector(p.vel, delta);
+        if (p.mesh.position.y < 0.1) { p.mesh.position.y = 0.1; p.vel.y *= -0.4; }
+        p.mesh.rotation.x += delta * 6;
+        p.mesh.rotation.y += delta * 7;
+        const k = Math.max(0, p.life / p.maxLife);
+        p.mesh.scale.setScalar(k);
+        if (p.life <= 0) {
+          trackGroup.remove(p.mesh);
+          p.mat.dispose();
+          particles.splice(i, 1);
+        }
+      }
+
+      for (let i = slimes.length - 1; i >= 0; i--) {
+        const s = slimes[i];
+        s.group.position.z += gameSpeed * delta; // 隨世界前進
+
+        // 橫向巡邏：等速前往隨機目標車道，到達後再選下一個
+        const dx = s.targetX - s.group.position.x;
+        const step = s.speed * delta;
+        if (Math.abs(dx) <= step) {
+          s.group.position.x = s.targetX;
+          s.targetX = LANES[Math.floor(Math.random() * LANES.length)];
+        } else {
+          s.group.position.x += Math.sign(dx) * step;
+        }
+
+        // 跳躍感 + 身體壓扁動畫，並朝移動方向轉向
+        s.hopT += delta * (3 + s.speed * 1.6);
+        const hopSin = Math.sin(s.hopT + s.phase);
+        s.inner.position.y = Math.abs(hopSin) * 0.32;
+        s.body.scale.y = 0.78 * (1 + hopSin * 0.12);
+        const desiredRot = dx > 0.05 ? Math.PI / 2 : dx < -0.05 ? -Math.PI / 2 : 0;
+        s.inner.rotation.y += (desiredRot - s.inner.rotation.y) * Math.min(1, 6 * delta);
+
+        // 碰撞：跳過史萊姆即擊破（消失＋同色粒子，不重生、不增生）；踩到也擊破；其餘碰到扣血
+        obstacleBox.setFromObject(s.group);
+        obstacleBox.expandByScalar(-0.08);
+        const jumpedOver =
+          isJumping &&
+          playerGroup.position.y > 0.8 &&
+          Math.abs(s.group.position.x - playerGroup.position.x) < 1.5 &&
+          Math.abs(s.group.position.z - playerGroup.position.z) < 1.3;
+        if (jumpedOver && !playerBox.intersectsBox(obstacleBox)) {
+          killSlime(s);
+          slimes.splice(i, 1);
+          continue;
+        }
+        if (playerBox.intersectsBox(obstacleBox)) {
+          const stomping = isJumping && playerVelocityY < 0 && playerGroup.position.y > 0.45;
+          if (stomping) {
+            killSlime(s);
+            slimes.splice(i, 1);
+            playerVelocityY = 9; // 踩扁後彈起
+            isJumping = true;
+            playPlayerAnimation('jump', THREE.LoopOnce);
+            continue;
+          }
+          if (invulnTimer <= 0) {
+            damagePlayer(s);
+            if (!isPlaying) break; // 生命歸零已結束遊戲
+          }
+        }
+
+        if (s.group.position.z > 12) {
+          trackGroup.remove(s.group);
+          slimes.splice(i, 1);
+        }
+      }
+    }
+
+    // 7. 玩家控制
+    function moveLeft() {
+      if (!isPlaying || quizActive) return;
+      if (currentLane > 0) currentLane--;
+    }
+
+    function moveRight() {
+      if (!isPlaying || quizActive) return;
+      if (currentLane < 2) currentLane++;
+    }
+
+    function jump() {
+      if (!isPlaying || quizActive || isJumping) return;
+      isJumping = true;
+      playerVelocityY = JUMP_VELOCITY;
+      playPlayerAnimation('jump', THREE.LoopOnce);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      // 答題中或在輸入框／選單中打字時，不觸發遊戲控制
+      if (quizActive || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        moveLeft();
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        moveRight();
+      } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault(); // 避免 Space 觸發已聚焦的按鈕或捲動頁面
+        jump();
+      } else if (e.key === 'v' || e.key === 'V') {
+        applyView(currentView === 'first' ? 'third' : 'first');
+      } else if (e.key === 'Enter' && !isPlaying) {
+        startGame();
+      }
+    });
+
+    document.getElementById('btn-left').addEventListener('click', moveLeft);
+    document.getElementById('btn-jump').addEventListener('click', jump);
+    document.getElementById('btn-right').addEventListener('click', moveRight);
+
+    // 8. 遊戲流程控制
+    function startGame() {
+      // 清除舊障礙物與水晶
+      obstacles.forEach(obs => trackGroup.remove(obs.mesh));
+      obstacles = [];
+      items.forEach(item => trackGroup.remove(item.group));
+      items = [];
+      slimes.forEach(s => trackGroup.remove(s.group));
+      slimes = [];
+
+      score = 0;
+      runSeconds = 0;
+      currentLane = 1;
+      gameSpeed = INITIAL_SPEED;
+      spawnTimer = 0;
+      playerGroup.position.x = 0;
+      playerGroup.position.y = 0;
+      playerGroup.rotation.x = 0;
+      playerGroup.rotation.y = 0;
+      playerGroup.rotation.z = 0;
+      isJumping = false;
+      playerVelocityY = 0;
+      spawnItems(); // 每局在路道上方隨機生成 10 顆水晶
+      slimesToSpawn = 8; // 史萊姆改為隨機時間逐隻出現（每局共 8 隻）
+      slimeTimer = 0;
+      nextSlimeDelay = 3 + Math.random() * 2;
+      hp = MAX_HP;
+      invulnTimer = 0;
+      updateHpHUD();
+      if (damageFlashEl) damageFlashEl.classList.remove('show');
+      hideQuiz();
+      quizToastEl.className = '';
+      playPlayerAnimation('sprint');
+      startBtn.blur(); // 避免之後按 Space 又觸發「開始遊戲」按鈕
+
+      scoreEl.textContent = '0';
+      overlay.classList.add('hidden');
+      isPlaying = true;
+    }
+
+    function endGame() {
+      isPlaying = false;
+      isJumping = false;
+      playerVelocityY = 0;
+      playerGroup.position.y = 0;
+      playerGroup.rotation.x = 0;
+      playPlayerAnimation('die', THREE.LoopOnce);
+      const finalInt = Math.floor(score);
+      if (finalInt > highScore) {
+        highScore = finalInt;
+        localStorage.setItem('space_runner_high_score', highScore);
+        highScoreEl.textContent = highScore;
+      }
+
+      // 本局成績寫入排行榜（前 10 名），並重新渲染卡片
+      if (finalInt > 0) {
+        saveLeaderboardRecord(currentNickname(), finalInt, runSeconds);
+        pushLeaderboardRecord(currentNickname(), finalInt, runSeconds); // 同步寫入 SQL
+      }
+      renderLeaderboard();
+
+      overlayTitle.textContent = '騎士倒下了！遊戲結束';
+      overlayDesc.textContent = '再試一次，看看你這次能突破多遠的星際距離！';
+      finalScoreEl.textContent = finalInt;
+      finalScorePanel.classList.add('visible');
+      startBtn.textContent = '再玩一次';
+      overlay.classList.remove('hidden');
+    }
+
+    startBtn.addEventListener('click', startGame);
+
+    // 視窗縮放自適應
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // 9. 主遊戲迴圈
+    const clock = new THREE.Clock();
+    const playerBox = new THREE.Box3();
+    const obstacleBox = new THREE.Box3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const delta = Math.min(clock.getDelta(), 0.1);
+
+      // 學習卡開啟時暫停全部活動（仍呼叫 getDelta 避免恢復時跳幀）
+      if (quizActive) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (isPlaying) {
+        // 隨時間提升速度與分數
+        gameSpeed = Math.min(MAX_SPEED, gameSpeed + SPEED_INCREMENT * delta);
+        score += gameSpeed * delta * 0.5;
+        runSeconds += delta; // 存活秒數（答題暫停時不計）
+        scoreEl.textContent = Math.floor(score);
+
+        // 平滑移動飛船到目標車道並加入傾斜動畫
+        const targetX = LANES[currentLane];
+        const diffX = targetX - playerGroup.position.x;
+        playerGroup.position.x += diffX * 14 * delta;
+        playerGroup.rotation.z = -diffX * 0.28;
+
+        // 跳躍物理：重力拋物線，高度足以越過障礙物
+        if (isJumping) {
+          playerVelocityY -= GRAVITY * delta;
+          playerGroup.position.y += playerVelocityY * delta;
+          playerGroup.rotation.x = THREE.MathUtils.clamp(
+            -playerVelocityY * 0.02,
+            -0.35,
+            0.35
+          );
+          if (playerGroup.position.y <= 0) {
+            playerGroup.position.y = 0;
+            playerGroup.rotation.x = 0;
+            playerVelocityY = 0;
+            isJumping = false;
+            playPlayerAnimation('sprint');
+          }
+        }
+
+        // 地板網格捲動效果
+        gridHelper.position.z += gameSpeed * delta;
+        if (gridHelper.position.z > -58) {
+          gridHelper.position.z = -60;
+        }
+
+        // 生成障礙物
+        spawnTimer += delta;
+        const spawnInterval = Math.max(0.45, 1.35 - (gameSpeed - INITIAL_SPEED) * 0.02);
+        if (spawnTimer >= spawnInterval) {
+          spawnObstacle();
+          spawnTimer = 0;
+        }
+
+        // 更新障礙物位置與碰撞偵測
+        playerBox.setFromObject(playerGroup);
+        // 稍微縮小碰撞箱提升操作手感
+        playerBox.expandByScalar(-0.18);
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          obs.mesh.position.z += gameSpeed * delta;
+
+          obstacleBox.setFromObject(obs.mesh);
+          obstacleBox.expandByScalar(-0.1);
+
+          if (playerBox.intersectsBox(obstacleBox)) {
+            endGame();
+            break;
+          }
+
+          // 移除超出畫面的障礙物
+          if (obs.mesh.position.z > 12) {
+            trackGroup.remove(obs.mesh);
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // 水晶在隨機時間逐顆出現，直到收集滿 CRYSTAL_COUNT 顆才不再出現
+        if (crystalsRemaining > 0) {
+          crystalTimer += delta;
+          if (crystalTimer >= nextCrystalDelay) {
+            crystalTimer = 0;
+            nextCrystalDelay = spawnCrystal()
+              ? 2 + Math.random() * 3 // 成功後隔 2~5 秒再出下一顆
+              : 0.5; // 前方無空車道，0.5 秒後再試
+          }
+        }
+
+        // 更新水晶：往玩家前進、持續旋轉上下浮動，碰到即收集
+        if (isPlaying) {
+          for (let i = items.length - 1; i >= 0; i--) {
+            const item = items[i];
+            item.group.position.z += gameSpeed * delta;
+            item.crystal.rotation.y += 2.2 * delta;
+            item.crystal.position.y =
+              1.35 + Math.sin(clock.elapsedTime * 2 + item.phase) * 0.25;
+
+            obstacleBox.setFromObject(item.group);
+            obstacleBox.expandByScalar(0.1); // 稍放大拾取範圍
+            if (playerBox.intersectsBox(obstacleBox)) {
+              crystalsRemaining--; // 吃到才扣額度，滿 10 顆後停止生成
+              trackGroup.remove(item.group);
+              items.splice(i, 1);
+              openQuiz(); // 跳出學習卡並暫停；水晶本身不加分，分數只來自答題
+              continue;
+            }
+
+            // 移除超出畫面的水晶
+            if (item.group.position.z > 12) {
+              trackGroup.remove(item.group);
+              items.splice(i, 1);
+            }
+          }
+        }
+      } else {
+        // 待機畫面緩慢旋轉展示飛船
+        playerGroup.rotation.y = Math.sin(clock.elapsedTime * 1.2) * 0.25;
+      }
+
+      // 玩家模型動畫
+      if (playerMixer) playerMixer.update(delta);
+
+      // 史萊姆生成、巡邏跳動、碰撞（踩扁／扣血）
+      if (isPlaying) updateSlimes(delta);
+
+      // 沙漠／森林／城市路景隨路面向玩家流動，超出後回收到遠方
+      const decorList =
+        currentTrack === 'desert'
+          ? desertItems
+          : currentTrack === 'forest'
+            ? forestItems
+            : currentTrack === 'city'
+              ? cityItems
+              : null;
+      if (decorList) {
+        const decorSpeed = isPlaying ? gameSpeed : 6;
+        for (const item of decorList) {
+          item.position.z += decorSpeed * delta;
+          if (item.position.z > 18) {
+            item.position.z -= 160;
+            const newSide = Math.random() < 0.5 ? -1 : 1;
+            if (currentTrack === 'city') {
+              // 建物回收後仍退在車道外，並維持面向道路
+              const halfDepth = ((item.userData && item.userData.halfZ) || 3) * item.scale.x;
+              item.position.x = newSide * (5.3 + halfDepth + 1.8 + Math.random() * 4);
+              item.rotation.y =
+                (newSide < 0 ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 0.15;
+            } else {
+              item.position.x = newSide * (9 + Math.random() * 20);
+              item.rotation.y = Math.random() * Math.PI * 2;
+            }
+          }
+        }
+      }
+
+      // 星空持續向前流動
+      if (stars) {
+        const pos = stars.geometry.attributes.position.array;
+        const starSpeed = isPlaying ? gameSpeed * 0.6 : 6;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 2] += starSpeed * delta;
+          if (pos[i + 2] > 12) {
+            pos[i + 2] = -130;
+          }
+        }
+        stars.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 彎道感：賽道世界繞原點緩慢左右擺角（遠方彎移較大、靠近玩家時回正）
+      trackGroup.rotation.y = Math.sin(clock.elapsedTime * 0.35) * 0.07;
+
+      // 視角攝影機：第一人稱時平滑跟隨玩家位置（含跳躍高度），不加側傾避免翻轉感
+      if (currentView === 'first') {
+        playerGroup.visible = false;
+        fpCamX += (playerGroup.position.x - fpCamX) * Math.min(1, 4 * delta);
+        fpCamY += ((playerGroup.position.y + 1.6) - fpCamY) * Math.min(1, 10 * delta);
+        fpLookX += ((playerGroup.position.x * 0.6) - fpLookX) * Math.min(1, 3.5 * delta);
+        camera.position.set(fpCamX, fpCamY, playerGroup.position.z + 0.5);
+        camera.lookAt(fpLookX, playerGroup.position.y + 1.4, playerGroup.position.z - 10);
+      } else {
+        // 無敵幀期間閃爍模型
+        playerGroup.visible = invulnTimer > 0 ? Math.floor(clock.elapsedTime * 12) % 2 === 0 : true;
+        camera.position.set(0, 4.5, 8.5);
+        camera.lookAt(0, 1, -10);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
