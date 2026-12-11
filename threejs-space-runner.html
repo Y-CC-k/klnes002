@@ -286,6 +286,138 @@
     }
     #quiz-feedback.ok { color: #34d399; }
     #quiz-feedback.no { color: #f87171; }
+    /* 聽力題卡（加強週，仿 ENG_01 題型呈現） */
+    #quiz-display {
+      min-height: 118px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px dashed rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 14px;
+    }
+    #quiz-display img.letter, #quiz-display img.pic {
+      height: 104px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .quiz-big-pair {
+      font-family: "Arial Rounded MT Bold", Arial, sans-serif;
+      font-size: 3.4rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.06em;
+      line-height: 1;
+    }
+    .quiz-listen-only { text-align: center; color: #94a3b8; }
+    .quiz-listen-only .quiz-ear { font-size: 44px; line-height: 1; }
+    .quiz-listen-only p { margin: 6px 0 0; font-weight: 700; color: #e2e8f0; }
+    .quiz-word-flex {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .quiz-word-pattern {
+      font-family: Arial, sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.04em;
+    }
+    .quiz-blank {
+      display: inline-block;
+      min-width: 52px;
+      text-align: center;
+      color: #f87171;
+      border-bottom: 5px solid #f87171;
+      margin-right: 2px;
+    }
+    .quiz-blank.filled { color: #34d399; border-color: #34d399; }
+    .quiz-text-display {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #f8fafc;
+      text-align: center;
+      white-space: pre-line;
+      line-height: 1.5;
+    }
+    .quiz-dialogue-text {
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      text-align: left;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    .quiz-images-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .quiz-images-row img {
+      height: 104px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    .quiz-display-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+    .quiz-option.has-img {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 8px;
+    }
+    .quiz-opt-img {
+      height: 92px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+    #btn-quiz-play-audio {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: #f59e0b;
+      border: 2px solid #c97b1d;
+      color: #3a2403;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-bottom: 14px;
+    }
+    #btn-quiz-play-audio:hover { background: #ffb954; }
+    #quiz-options { display: flex; gap: 10px; margin-bottom: 14px; }
+    .quiz-option {
+      flex: 1;
+      min-width: 64px;
+      padding: 13px 8px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      border-radius: 14px;
+      border: 2.5px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      cursor: pointer;
+      min-height: 60px;
+    }
+    .quiz-option:hover { border-color: #67e8f9; }
+    .quiz-option.selected { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
     #btn-quiz-submit {
       width: 100%;
       padding: 12px;
@@ -414,6 +546,110 @@
       100% { transform: scale(1) translateY(0); opacity: 1; }
     }
     #overlay > * { flex-shrink: 0; }
+    /* 獎狀獨立視窗 */
+    #award-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 20px 20px;
+      background: rgba(5, 5, 16, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 45;
+      overflow-y: auto;
+    }
+    #btn-award-restart {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #btn-award-restart:hover { filter: brightness(1.15); }
+    #btn-award-close {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 18px;
+      cursor: pointer;
+      z-index: 2;
+    }
+    #btn-award-close:hover { color: #fff; }
+    /* 五種獎狀版式（依階級切換） */
+    .award-card.tier-cadet { border-width: 2px; }
+    .award-card.tier-cadet .medal-emblem { width: 80px; height: 80px; }
+    .award-card.tier-silver {
+      border-width: 3px;
+      background: linear-gradient(160deg, #1e293b, #0f172a 55%, #263244);
+    }
+    .award-card.tier-silver .certificate-inner { border: 3px double rgba(203, 213, 225, 0.55); }
+    .award-card.tier-gold {
+      border-width: 4px;
+      background: linear-gradient(160deg, #241a08, #141021 60%, #2a1e40);
+    }
+    .award-card.tier-gold .certificate-inner { border: 2px dashed rgba(251, 191, 36, 0.65); }
+    .award-card.tier-gold::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #fbbf24;
+      transform: rotate(45deg);
+      top: 12px;
+      right: 12px;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.8);
+    }
+    .award-card.tier-gold .certificate-inner::before {
+      content: "";
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: #fbbf24;
+      transform: rotate(45deg);
+      bottom: 10px;
+      left: 10px;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.8);
+    }
+    .award-card.tier-platinum {
+      border-width: 3px;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 3px, rgba(56, 189, 248, 0.05) 3px 4px),
+        linear-gradient(160deg, #0b1e3a, #0a1128 60%, #12294d);
+    }
+    .award-card.tier-platinum .certificate-inner {
+      border-color: rgba(56, 189, 248, 0.5);
+      box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.15);
+    }
+    .award-card.tier-legendary {
+      border-width: 3px;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(244, 114, 182, 0.28), transparent 52%),
+        radial-gradient(circle at 85% 100%, rgba(56, 189, 248, 0.24), transparent 55%),
+        radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.14) 1.5px, transparent 2px),
+        radial-gradient(circle at 30% 65%, rgba(255, 255, 255, 0.12) 1.5px, transparent 2px),
+        linear-gradient(165deg, #1a1033, #090e20 60%, #231243);
+    }
+    .award-card.tier-legendary::before {
+      background-size: 200% 100%;
+      animation: holoShift 3s linear infinite;
+    }
+    @keyframes holoShift { to { background-position: 200% 0; } }
+    .award-card.tier-legendary .certificate-inner {
+      border: 2px solid transparent;
+      background:
+        linear-gradient(#0d1526, #0d1526) padding-box,
+        linear-gradient(135deg, #f472b6, #c084fc, #38bdf8) border-box;
+    }
+    .award-card.tier-legendary .medal-emblem { width: 116px; height: 116px; }
     .award-card::before {
       content: "";
       position: absolute;
@@ -498,6 +734,13 @@
       font-weight: 800;
       color: #f8fafc;
       margin-bottom: 2px;
+    }
+    .cert-stars {
+      font-size: 20px;
+      letter-spacing: 4px;
+      color: var(--tier-accent, #fbbf24);
+      margin: 2px 0 4px;
+      text-shadow: 0 0 10px var(--tier-glow, rgba(251, 191, 36, 0.45));
     }
     .rank-name {
       font-size: 24px;
@@ -702,44 +945,6 @@
       <div class="score-label">最終得分</div>
       <div class="final-score-num" id="final-score">0</div>
     </div>
-    <!-- 結束獎狀與獎牌卡片（參考 v6，依本遊戲分數尺度調整階級門檻） -->
-    <div class="award-card" id="award-panel">
-      <div class="certificate-inner">
-        <div class="cert-header">
-          <span class="cert-org">槺榔英文單字跑酷賽 · 學習認證</span>
-          <span class="cert-serial" id="cert-serial">NO. KR-000000</span>
-        </div>
-        <div class="medal-showcase">
-          <div class="medal-emblem" id="medal-svg-box"></div>
-          <div class="new-record-ribbon" id="new-record-badge">★ 刷新歷史紀錄</div>
-          <div class="cert-title">榮譽獎狀</div>
-          <div class="cert-nickname" id="cert-nickname">小騎士</div>
-          <div class="rank-name" id="award-rank-name">見習領航員</div>
-          <div class="rank-desc" id="award-rank-desc">完成首次跑酷挑戰，累積寶貴的閃避與答題經驗。</div>
-        </div>
-        <div class="stats-cards">
-          <div class="stat-mini-card">
-            <div class="stat-mini-label">最終總分</div>
-            <div class="stat-mini-val highlight" id="cert-score">0</div>
-          </div>
-          <div class="stat-mini-card">
-            <div class="stat-mini-label">學習水晶</div>
-            <div class="stat-mini-val" id="cert-crystals">0</div>
-          </div>
-          <div class="stat-mini-card">
-            <div class="stat-mini-label">存活秒數</div>
-            <div class="stat-mini-val" id="cert-seconds">0 秒</div>
-          </div>
-        </div>
-        <div class="cert-footer">
-          <div>
-            <div>頒發日期：<span id="cert-date">2026-01-01</span></div>
-            <div>歷史最高：<span id="cert-best-score">0</span> PTS</div>
-          </div>
-          <div class="cert-stamp" id="cert-stamp">CADET WINGS</div>
-        </div>
-      </div>
-    </div>
     <div class="start-cards">
       <!-- 左側：遊戲說明卡 -->
       <div class="info-card">
@@ -776,6 +981,7 @@
                 <option value="4">四年級</option>
                 <option value="5">五年級</option>
                 <option value="6">六年級</option>
+                <option value="7">成長</option>
               </select>
             </label>
             <label>週次 <select id="week-select"></select></label>
@@ -811,7 +1017,10 @@
       <div id="quiz-chinese">—</div>
       <div id="quiz-meta"></div>
       <div id="quiz-sentence">—</div>
-      <div class="quiz-audio-row">
+      <div id="quiz-display" style="display:none"></div>
+      <button id="btn-quiz-play-audio" type="button" style="display:none">🔊 播放題目音檔</button>
+      <div id="quiz-options" style="display:none"></div>
+      <div class="quiz-audio-row" id="quiz-audio-row">
         <button class="quiz-audio-btn" id="btn-quiz-word-audio" type="button">🔊 單字發音</button>
         <button class="quiz-audio-btn" id="btn-quiz-sentence-audio" type="button">🔊 句子發音</button>
       </div>
@@ -822,6 +1031,50 @@
     </div>
   </div>
   <div id="quiz-toast"></div>
+
+  <!-- 獎狀獨立視窗（遊戲結束時浮現於最上層） -->
+  <div id="award-overlay" style="display:none">
+    <div class="award-card" id="award-panel">
+      <button id="btn-award-close" type="button" title="關閉">✕</button>
+      <div class="certificate-inner">
+        <div class="cert-header">
+          <span class="cert-org">槺榔英文單字跑酷賽 · 學習認證</span>
+          <span class="cert-serial" id="cert-serial">NO. KR-000000</span>
+        </div>
+        <div class="medal-showcase">
+          <div class="medal-emblem" id="medal-svg-box"></div>
+          <div class="new-record-ribbon" id="new-record-badge">★ 刷新歷史紀錄</div>
+          <div class="cert-title">榮譽獎狀</div>
+          <div class="cert-nickname" id="cert-nickname">小騎士</div>
+          <div class="rank-name" id="award-rank-name">見習領航員</div>
+          <div class="cert-stars" id="cert-stars">★☆☆☆☆</div>
+          <div class="rank-desc" id="award-rank-desc">完成首次跑酷挑戰，累積寶貴的閃避與答題經驗。</div>
+        </div>
+        <div class="stats-cards">
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">最終總分</div>
+            <div class="stat-mini-val highlight" id="cert-score">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">學習水晶</div>
+            <div class="stat-mini-val" id="cert-crystals">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">存活秒數</div>
+            <div class="stat-mini-val" id="cert-seconds">0 秒</div>
+          </div>
+        </div>
+        <div class="cert-footer">
+          <div>
+            <div>頒發日期：<span id="cert-date">2026-01-01</span></div>
+            <div>歷史最高：<span id="cert-best-score">0</span> PTS</div>
+          </div>
+          <div class="cert-stamp" id="cert-stamp">CADET WINGS</div>
+        </div>
+      </div>
+      <button id="btn-award-restart" type="button">再玩一次</button>
+    </div>
+  </div>
 
   <div id="touch-controls">
     <button class="touch-btn" id="btn-left">◀</button>
@@ -1050,6 +1303,7 @@
     const overlayDesc = document.getElementById('overlay-desc');
     const finalScorePanel = document.getElementById('final-score-panel');
     const awardPanelEl = document.getElementById('award-panel');
+    const awardOverlayEl = document.getElementById('award-overlay');
     const finalScoreEl = document.getElementById('final-score');
     const startBtn = document.getElementById('start-btn');
     const trackSelectEl = document.getElementById('track-select');
@@ -1064,6 +1318,10 @@
     const quizSentenceEl = document.getElementById('quiz-sentence');
     const quizInputEl = document.getElementById('quiz-input');
     const quizFeedbackEl = document.getElementById('quiz-feedback');
+    const quizDisplayEl = document.getElementById('quiz-display');
+    const quizOptionsEl = document.getElementById('quiz-options');
+    const quizAudioRowEl = document.getElementById('quiz-audio-row');
+    const btnQuizPlayAudioEl = document.getElementById('btn-quiz-play-audio');
     const btnQuizSubmitEl = document.getElementById('btn-quiz-submit');
     const quizToastEl = document.getElementById('quiz-toast');
     const shieldBoxEl = document.getElementById('shield-box');
@@ -2180,7 +2438,7 @@
         return { mesh: group, hitboxMesh: bar };
       }
       const beam = new THREE.Mesh(highBeamGeo, highBeamMat);
-      beam.position.y = 1.95;
+      beam.position.y = 2.25; // 底部約 1.55：站立（高 1.8）會撞到，俯衝壓低（高約 1.04）可鑽過
       group.add(beam);
       [-1.35, 1.35].forEach((px) => {
         const pillar = new THREE.Mesh(pillarGeo, postMat);
@@ -2365,10 +2623,15 @@
     // 6c. 學習活動（document/gradeN.json：年級 + 週次單字）
     // 碰到水晶 -> 跳出小卡並暫停全部活動；答對 +10、答錯 −2，送出後直接繼續並顯示結果提示
     let learnGrade = 3, learnWeek = 1;
-    try { learnGrade = Math.min(6, Math.max(3, parseInt(localStorage.getItem('spaceRunnerGrade') || '3', 10) || 3)); } catch (e) {}
+    try { learnGrade = Math.min(7, Math.max(3, parseInt(localStorage.getItem('spaceRunnerGrade') || '3', 10) || 3)); } catch (e) {}
     try { learnWeek = Math.max(1, parseInt(localStorage.getItem('spaceRunnerWeek') || '1', 10) || 1); } catch (e) {}
     let learnData = {}; // grade -> parsed json
     let quizActive = false, quizCurrent = null, lastQuizWord = '', quizToastTimer = null;
+    let pendingQuizAnswer = null;
+    const quizAudio = new Audio();
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
 
     function normalizeAnswer(s) {
       return String(s || '').toLowerCase().replace(/\s*\(.*?\)\s*/g, '').trim().replace(/\s+/g, ' ');
@@ -2377,26 +2640,40 @@
       const g = learnData[learnGrade];
       if (!g || !Array.isArray(g.weeks)) return [];
       const w = g.weeks.find((x) => x.week === learnWeek);
-      return w && Array.isArray(w.content) ? w.content.filter((it) => it && it.word && it.chinese) : [];
+      return w && Array.isArray(w.content)
+        ? w.content.filter((it) => it && ((it.word && it.chinese) || it.quizType))
+        : [];
     }
     function updateLearnStatus() {
       if (!learnStatusEl) return;
       const g = learnData[learnGrade];
-      const name = (g && g.gradeName) || ({ 3: '三年級', 4: '四年級', 5: '五年級', 6: '六年級' }[learnGrade] || learnGrade + '年級');
+      const name = (g && g.gradeName) || ({ 3: '三年級', 4: '四年級', 5: '五年級', 6: '六年級', 7: '成長' }[learnGrade] || learnGrade + '年級');
       const n = currentLearnWords().length;
-      learnStatusEl.textContent = g ? `📚 ${name} 第 ${learnWeek} 週 · ${n} 個單字（碰到水晶時答題）` : `📚 ${name} 第 ${learnWeek} 週 · 單字載入中...`;
+      const weekEntry = g && Array.isArray(g.weeks) ? g.weeks.find((x) => x.week === learnWeek) : null;
+      const weekText = (weekEntry && weekEntry.weekLabel) || `第 ${learnWeek} 週`;
+      learnStatusEl.textContent = g ? `📚 ${name} ${weekText} · ${n} 個單字（碰到水晶時答題）` : `📚 ${name} 第 ${learnWeek} 週 · 單字載入中...`;
     }
     function populateWeekSelect() {
       if (!weekSelectEl) return;
       const g = learnData[learnGrade];
-      const total = g && Array.isArray(g.weeks) && g.weeks.length ? g.weeks.length : 36;
-      if (learnWeek > total) learnWeek = total;
       weekSelectEl.innerHTML = '';
-      for (let w = 1; w <= total; w++) {
-        const opt = document.createElement('option');
-        opt.value = String(w);
-        opt.textContent = '第 ' + w + ' 週';
-        weekSelectEl.appendChild(opt);
+      if (g && Array.isArray(g.weeks) && g.weeks.length) {
+        const weeks = [...g.weeks].sort((a, b) => a.week - b.week);
+        if (!weeks.some((w) => w.week === learnWeek)) learnWeek = weeks[0].week;
+        weeks.forEach((w) => {
+          const opt = document.createElement('option');
+          opt.value = String(w.week);
+          opt.textContent = w.weekLabel || '第 ' + w.week + ' 週';
+          weekSelectEl.appendChild(opt);
+        });
+      } else {
+        if (learnWeek > 36) learnWeek = 36;
+        for (let w = 1; w <= 36; w++) {
+          const opt = document.createElement('option');
+          opt.value = String(w);
+          opt.textContent = '第 ' + w + ' 週';
+          weekSelectEl.appendChild(opt);
+        }
       }
       weekSelectEl.value = String(learnWeek);
     }
@@ -2414,7 +2691,7 @@
       gradeSelectEl.value = String(learnGrade);
       populateWeekSelect();
       gradeSelectEl.addEventListener('change', () => {
-        learnGrade = Math.min(6, Math.max(3, parseInt(gradeSelectEl.value, 10) || 3));
+        learnGrade = Math.min(7, Math.max(3, parseInt(gradeSelectEl.value, 10) || 3));
         try { localStorage.setItem('spaceRunnerGrade', String(learnGrade)); } catch (e) {}
         loadLearnGrade(learnGrade);
         updateLearnStatus();
@@ -2450,28 +2727,206 @@
       lastQuizWord = normalizeAnswer(pick.word);
       return pick;
     }
+    // 聽力題型顯示（仿 ENG_01：字母圖 / 大字母組合 / 字詞配圖 / 純聽音）
+    function buildEngDisplay(entry) {
+      if (!quizDisplayEl) return;
+      quizDisplayEl.innerHTML = '';
+      const d = entry.display || {};
+      if (d.kind === 'letter-image' && d.image) {
+        const img = document.createElement('img');
+        img.className = 'letter';
+        img.src = d.image;
+        img.alt = d.imageAlt || '';
+        quizDisplayEl.appendChild(img);
+      } else if (d.kind === 'letter-text') {
+        const div = document.createElement('div');
+        div.className = 'quiz-big-pair';
+        div.textContent = d.text || '';
+        quizDisplayEl.appendChild(div);
+      } else if (d.kind === 'word-picture') {
+        const flex = document.createElement('div');
+        flex.className = 'quiz-word-flex';
+        const pat = document.createElement('div');
+        pat.className = 'quiz-word-pattern';
+        const blank = document.createElement('span');
+        blank.className = 'quiz-blank';
+        blank.id = 'quiz-blank';
+        blank.innerHTML = '&nbsp;';
+        const rest = document.createElement('span');
+        rest.textContent = String(d.wordPattern || '').replace(/^_+/, '');
+        pat.append(blank, rest);
+        flex.appendChild(pat);
+        if (d.image) {
+          const img = document.createElement('img');
+          img.className = 'pic';
+          img.src = d.image;
+          img.alt = d.imageAlt || '';
+          flex.appendChild(img);
+        }
+        quizDisplayEl.appendChild(flex);
+      } else if (d.kind === 'picture' && d.image) {
+        const img = document.createElement('img');
+        img.className = 'pic';
+        img.src = d.image;
+        img.alt = d.imageAlt || '題目圖片';
+        quizDisplayEl.appendChild(img);
+      } else if (d.kind === 'text') {
+        const div = document.createElement('div');
+        div.className = 'quiz-text-display';
+        div.textContent = d.text || '';
+        quizDisplayEl.appendChild(div);
+      } else if (d.kind === 'pattern') {
+        const div = document.createElement('div');
+        div.className = 'quiz-word-pattern';
+        const parts = String(d.text || '').split(/(_+)/);
+        parts.forEach((part) => {
+          if (/^_+$/.test(part)) {
+            const blank = document.createElement('span');
+            blank.className = 'quiz-blank';
+            blank.id = 'quiz-blank';
+            blank.innerHTML = '&nbsp;';
+            div.appendChild(blank);
+          } else if (part) {
+            div.appendChild(document.createTextNode(part));
+          }
+        });
+        quizDisplayEl.appendChild(div);
+      } else if (d.kind === 'images') {
+        const row = document.createElement('div');
+        row.className = 'quiz-images-row';
+        (d.images || []).forEach((src) => {
+          const img = document.createElement('img');
+          img.src = src;
+          img.alt = '題目字母圖';
+          row.appendChild(img);
+        });
+        quizDisplayEl.appendChild(row);
+      } else if (d.kind === 'picture-text' || d.kind === 'text-picture') {
+        const stack = document.createElement('div');
+        stack.className = 'quiz-display-stack';
+        const textDiv = document.createElement('div');
+        textDiv.className = d.kind === 'picture-text' ? 'quiz-dialogue-text' : 'quiz-text-display';
+        textDiv.textContent = d.text || '';
+        stack.appendChild(textDiv);
+        if (d.image) {
+          const img = document.createElement('img');
+          img.className = 'pic';
+          img.src = d.image;
+          img.alt = d.imageAlt || '題目圖片';
+          stack.appendChild(img);
+        }
+        quizDisplayEl.appendChild(stack);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'quiz-listen-only';
+        const ear = document.createElement('div');
+        ear.className = 'quiz-ear';
+        ear.textContent = '👂';
+        const p = document.createElement('p');
+        p.textContent = d.hint || '聽發音，選出正確的字母';
+        wrap.append(ear, p);
+        quizDisplayEl.appendChild(wrap);
+      }
+    }
+
+    function selectQuizOption(btn, value) {
+      pendingQuizAnswer = value;
+      quizOptionsEl?.querySelectorAll('.quiz-option').forEach((b) => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const blank = document.getElementById('quiz-blank');
+      if (blank) {
+        blank.textContent = value;
+        blank.classList.add('filled');
+      }
+    }
+
+    function buildEngOptions(entry) {
+      if (!quizOptionsEl) return;
+      quizOptionsEl.innerHTML = '';
+      quizOptionsEl.style.pointerEvents = '';
+      (entry.options || []).forEach((opt) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'quiz-option' + (opt.image ? ' has-img' : '');
+        if (opt.image) {
+          const img = document.createElement('img');
+          img.className = 'quiz-opt-img';
+          img.src = opt.image;
+          img.alt = opt.label || '';
+          btn.appendChild(img);
+        }
+        if (opt.label) {
+          const span = document.createElement('span');
+          span.textContent = opt.label;
+          btn.appendChild(span);
+        }
+        btn.addEventListener('click', () => selectQuizOption(btn, opt.value));
+        quizOptionsEl.appendChild(btn);
+      });
+    }
+
     function openQuiz() {
       if (quizActive || !isPlaying) return false;
       const entry = pickQuizWord();
       if (!entry) { console.warn('學習單字尚未載入'); return false; }
       quizCurrent = entry;
       quizActive = true; // animate 迴圈見到 quizActive 即暫停（含計時與星空流動）
-      quizChineseEl.textContent = entry.chinese;
-      quizMetaEl.textContent = [entry.phonetic, entry.pos].filter(Boolean).join('  ');
-      quizSentenceEl.textContent = entry.sentence || '';
-      quizInputEl.value = '';
-      quizInputEl.disabled = false;
+      const isEng = !!entry.quizType;
+      // 一般單字題與聽力題（加強週）切換顯示區
+      quizChineseEl.style.display = isEng ? 'none' : '';
+      quizMetaEl.style.display = isEng ? 'none' : '';
+      quizSentenceEl.style.display = isEng ? 'none' : '';
+      if (quizAudioRowEl) quizAudioRowEl.style.display = isEng ? 'none' : '';
+      const isWrite = isEng && !!entry.writeInput;
+      quizInputEl.style.display = isEng && !isWrite ? 'none' : '';
+      if (quizDisplayEl) quizDisplayEl.style.display = isEng ? '' : 'none';
+      if (btnQuizPlayAudioEl) btnQuizPlayAudioEl.style.display = isEng && entry.audio ? '' : 'none';
+      if (quizOptionsEl) quizOptionsEl.style.display = isEng && !isWrite ? '' : 'none';
+
+      if (isEng) {
+        pendingQuizAnswer = null;
+        buildEngDisplay(entry);
+        buildEngOptions(entry);
+        if (isWrite) {
+          quizInputEl.value = '';
+          quizInputEl.disabled = false;
+          quizInputEl.placeholder = entry.writeInput.placeholder || '輸入答案';
+        }
+        quizAudio.pause();
+        if (btnQuizPlayAudioEl) btnQuizPlayAudioEl.textContent = '🔊 播放題目音檔';
+      } else {
+        quizChineseEl.textContent = entry.chinese;
+        quizMetaEl.textContent = [entry.phonetic, entry.pos].filter(Boolean).join('  ');
+        quizSentenceEl.textContent = entry.sentence || '';
+        quizInputEl.value = '';
+        quizInputEl.disabled = false;
+        quizInputEl.placeholder = '輸入英文單字';
+      }
       quizFeedbackEl.textContent = '';
       quizFeedbackEl.className = '';
       quizOverlayEl.classList.remove('hidden');
       try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
-      setTimeout(() => { try { quizInputEl.focus(); } catch (e) {} }, 60);
+      if (!isEng || isWrite) setTimeout(() => { try { quizInputEl.focus(); } catch (e) {} }, 60);
       return true;
     }
+    let quizFeedbackPending = null;
+    function finishQuizFeedback() {
+      if (!quizFeedbackPending) return;
+      const { ok, expected, timer } = quizFeedbackPending;
+      quizFeedbackPending = null;
+      clearTimeout(timer);
+      hideQuiz(); // 送出後直接繼續探險，結果以提示條顯示
+      showQuizToast(ok, expected);
+    }
     function hideQuiz() {
+      if (quizFeedbackPending) {
+        clearTimeout(quizFeedbackPending.timer);
+        quizFeedbackPending = null;
+      }
       quizActive = false;
       quizCurrent = null;
       quizOverlayEl.classList.add('hidden');
+      quizAudio.pause();
       try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
     }
     function showQuizToast(ok, expected) {
@@ -2484,6 +2939,32 @@
     }
     function submitQuiz() {
       if (!quizActive || !quizCurrent) return;
+      if (quizCurrent.quizType) {
+        // 聽力題（加強週）：以點選的選項作答
+        const submitted = quizCurrent.writeInput ? quizInputEl.value.trim() : pendingQuizAnswer;
+        if (!submitted) {
+          quizFeedbackEl.textContent = quizCurrent.writeInput ? '請先輸入答案！' : '請先選擇答案！';
+          quizFeedbackEl.className = 'no';
+          return;
+        }
+        const expected = normalizeAnswer(quizCurrent.answer);
+        const ok = normalizeAnswer(submitted) === expected;
+        score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
+        scoreEl.textContent = Math.floor(score);
+        quizFeedbackEl.innerHTML =
+          `<b>${ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`}</b><br>` +
+          `正確答案：<b>${escapeHtml(quizCurrent.answer)}</b><br>` +
+          escapeHtml(quizCurrent.explanationZh || quizCurrent.explanation || '');
+        quizFeedbackEl.className = ok ? 'ok' : 'no';
+        if (quizOptionsEl) quizOptionsEl.style.pointerEvents = 'none';
+        quizAudio.pause();
+        quizFeedbackPending = {
+          ok,
+          expected,
+          timer: setTimeout(finishQuizFeedback, 1600), // 詳解顯示片刻後繼續（空白鍵可立即繼續）
+        };
+        return;
+      }
       const val = quizInputEl.value.trim();
       if (!val) {
         quizFeedbackEl.textContent = '請先輸入英文單字！';
@@ -2504,7 +2985,24 @@
     document.getElementById('btn-quiz-sentence-audio')?.addEventListener('click', () => { if (quizCurrent) speakEnglish(quizCurrent.sentence || ''); });
     btnQuizSubmitEl?.addEventListener('click', submitQuiz);
     quizInputEl?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); submitQuiz(); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); submitQuiz(); } // 空白鍵也可代替 Enter 送出
+    });
+
+    // 聽力題題目音檔播放（ENG_01/audio/*.mp3）
+    quizAudio.onended = () => {
+      if (btnQuizPlayAudioEl) btnQuizPlayAudioEl.textContent = '🔊 播放題目音檔';
+    };
+    btnQuizPlayAudioEl?.addEventListener('click', () => {
+      if (!quizCurrent || !quizCurrent.audio) return;
+      const targetSrc = new URL(quizCurrent.audio, location.href).href;
+      if (quizAudio.src !== targetSrc) quizAudio.src = targetSrc;
+      if (quizAudio.paused) {
+        quizAudio.play().catch(() => {});
+        btnQuizPlayAudioEl.textContent = '⏸ 暫停題目音檔';
+      } else {
+        quizAudio.pause();
+        btnQuizPlayAudioEl.textContent = '🔊 播放題目音檔';
+      }
     });
 
     // 6d. 史萊姆（程式即時生成，無外部模型檔；移植自槺榔大冒險並依跑酷玩法調整）
@@ -2802,8 +3300,15 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      // 答題中或在輸入框／選單中打字時，不觸發遊戲控制
-      if (quizActive || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      // 答題中或在輸入框／選單中打字時，不觸發遊戲控制（詳解顯示時空白鍵可立即繼續）
+      if (quizActive) {
+        if (e.key === ' ' && quizFeedbackPending) {
+          e.preventDefault();
+          finishQuizFeedback();
+        }
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         moveLeft();
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
@@ -2895,6 +3400,7 @@
       hideQuiz();
       quizToastEl.className = '';
       if (awardPanelEl) awardPanelEl.style.display = 'none';
+      if (awardOverlayEl) awardOverlayEl.style.display = 'none';
       playPlayerAnimation('sprint');
       startBtn.blur(); // 避免之後按 Space 又觸發「開始遊戲」按鈕
 
@@ -2906,35 +3412,35 @@
     // 獎章與獎狀階級定義（參考 v6；門檻依本遊戲分數尺度調整）
     const AWARD_TIERS = [
       {
-        minScore: 1500, name: '星河傳奇統帥', stamp: 'LEGENDARY ACE',
+        minScore: 1500, cls: 'tier-legendary', name: '星河傳奇統帥', stamp: 'LEGENDARY ACE',
         desc: '超越極限的傳奇騎士，在劇烈彎道與障礙陣列中如履平地。',
         border: '#f472b6', accent: '#f472b6', glow: 'rgba(244, 114, 182, 0.55)',
         gradient: 'linear-gradient(135deg, #f472b6, #c084fc, #38bdf8)',
         primaryColor: '#f472b6', secondaryColor: '#38bdf8', ribbonColor: '#8b5cf6',
       },
       {
-        minScore: 900, name: '超光速王牌指揮官', stamp: 'PLATINUM COMMANDER',
+        minScore: 900, cls: 'tier-platinum', name: '超光速王牌指揮官', stamp: 'PLATINUM COMMANDER',
         desc: '具備頂尖空間感與閃電反應力，征服高密度障礙陣列的菁英騎士。',
         border: '#38bdf8', accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.5)',
         gradient: 'linear-gradient(135deg, #38bdf8, #818cf8, #e0f2fe)',
         primaryColor: '#38bdf8', secondaryColor: '#818cf8', ribbonColor: '#0284c7',
       },
       {
-        minScore: 500, name: '星際黃金領航員', stamp: 'GOLD NAVIGATOR',
+        minScore: 500, cls: 'tier-gold', name: '星際黃金領航員', stamp: 'GOLD NAVIGATOR',
         desc: '精準掌握曲道偏折與跳躍俯衝時機，在賽道上寫下耀眼戰績。',
         border: '#fbbf24', accent: '#fbbf24', glow: 'rgba(251, 191, 36, 0.45)',
         gradient: 'linear-gradient(135deg, #fde047, #f59e0b, #d97706)',
         primaryColor: '#fbbf24', secondaryColor: '#d97706', ribbonColor: '#b45309',
       },
       {
-        minScore: 250, name: '軌道白銀先鋒', stamp: 'SILVER VANGUARD',
+        minScore: 250, cls: 'tier-silver', name: '軌道白銀先鋒', stamp: 'SILVER VANGUARD',
         desc: '順利適應動態曲道視覺干擾，穩定推進並完成中距離挑戰。',
         border: '#cbd5e1', accent: '#e2e8f0', glow: 'rgba(203, 213, 225, 0.4)',
         gradient: 'linear-gradient(135deg, #f8fafc, #94a3b8, #cbd5e1)',
         primaryColor: '#e2e8f0', secondaryColor: '#64748b', ribbonColor: '#475569',
       },
       {
-        minScore: 0, name: '英文單字見習飛行員', stamp: 'CADET WINGS',
+        minScore: 0, cls: 'tier-cadet', name: '英文單字見習飛行員', stamp: 'CADET WINGS',
         desc: '完成首次挑戰，累積寶貴的閃避、跳躍俯衝與英文單字經驗。',
         border: '#d97706', accent: '#f59e0b', glow: 'rgba(217, 119, 6, 0.38)',
         gradient: 'linear-gradient(135deg, #f59e0b, #b45309, #78350f)',
@@ -2969,6 +3475,7 @@
     function showAward(finalInt, isNewRecord) {
       if (!awardPanelEl) return;
       const tier = AWARD_TIERS.find((t) => finalInt >= t.minScore) || AWARD_TIERS[AWARD_TIERS.length - 1];
+      awardPanelEl.className = `award-card ${tier.cls || ''}`; // 五種獎狀版式
       awardPanelEl.style.setProperty('--tier-border', tier.border);
       awardPanelEl.style.setProperty('--tier-accent', tier.accent);
       awardPanelEl.style.setProperty('--tier-glow', tier.glow);
@@ -2982,6 +3489,11 @@
       if (rankNameEl) rankNameEl.textContent = tier.name;
       const rankDescEl = document.getElementById('award-rank-desc');
       if (rankDescEl) rankDescEl.textContent = tier.desc;
+      const starsEl = document.getElementById('cert-stars');
+      if (starsEl) {
+        const starCount = 5 - AWARD_TIERS.indexOf(tier); // 見習1星 → 傳奇5星，類推
+        starsEl.textContent = '★'.repeat(starCount) + '☆'.repeat(5 - starCount);
+      }
       const stampEl = document.getElementById('cert-stamp');
       if (stampEl) stampEl.textContent = tier.stamp;
 
@@ -3005,6 +3517,16 @@
       if (ribbon) ribbon.style.display = isNewRecord ? 'inline-block' : 'none';
 
       awardPanelEl.style.display = 'block';
+      if (awardOverlayEl) awardOverlayEl.style.display = 'flex'; // 獎狀獨立視窗浮現
+    }
+
+    // 獎狀日期初始值設為今天（正式頒發時 showAward 會以當下日期覆寫）
+    {
+      const _now = new Date();
+      const _dateEl = document.getElementById('cert-date');
+      if (_dateEl) {
+        _dateEl.textContent = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}-${String(_now.getDate()).padStart(2, '0')}`;
+      }
     }
 
     function endGame() {
@@ -3044,6 +3566,13 @@
     }
 
     startBtn.addEventListener('click', startGame);
+    document.getElementById('btn-award-restart')?.addEventListener('click', () => {
+      if (awardOverlayEl) awardOverlayEl.style.display = 'none';
+      startGame();
+    });
+    document.getElementById('btn-award-close')?.addEventListener('click', () => {
+      if (awardOverlayEl) awardOverlayEl.style.display = 'none';
+    });
 
     // 視窗縮放自適應
     window.addEventListener('resize', () => {
