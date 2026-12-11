@@ -393,6 +393,177 @@
       z-index: 11;
       white-space: nowrap;
     }
+    /* 遊戲結束：榮譽獎狀與獎牌卡片（參考 v6） */
+    .award-card {
+      display: none;
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto 18px;
+      background: linear-gradient(165deg, #101935 0%, #090e20 60%, #131c3d 100%);
+      border: 2px solid var(--tier-border, #38bdf8);
+      border-radius: 24px;
+      padding: 26px 24px 24px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 40px var(--tier-glow, rgba(56, 189, 248, 0.3));
+      flex-shrink: 0; /* 開場容器高度不足時不壓扁卡片，改為可捲動 */
+      animation: cardPop 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes cardPop {
+      0% { transform: scale(0.88) translateY(18px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    #overlay > * { flex-shrink: 0; }
+    .award-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: var(--tier-gradient, linear-gradient(90deg, #38bdf8, #818cf8));
+    }
+    .certificate-inner {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 20px 18px;
+      background: radial-gradient(circle at top, rgba(255, 255, 255, 0.05) 0%, transparent 70%);
+      position: relative;
+    }
+    .cert-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+      padding-bottom: 10px;
+    }
+    .cert-org {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      color: #94a3b8;
+    }
+    .cert-serial {
+      font-size: 10px;
+      font-family: monospace;
+      color: #64748b;
+    }
+    .medal-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 6px 0 16px;
+      position: relative;
+    }
+    .medal-emblem {
+      width: 96px;
+      height: 96px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 8px 18px var(--tier-glow, rgba(56, 189, 248, 0.45)));
+      animation: medalFloat 3s ease-in-out infinite;
+    }
+    @keyframes medalFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .medal-emblem svg { width: 100%; height: 100%; }
+    .new-record-ribbon {
+      position: absolute;
+      top: -4px;
+      right: -18px;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.5);
+      transform: rotate(8deg);
+      display: none;
+    }
+    .cert-title {
+      font-size: 12px;
+      letter-spacing: 3px;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .cert-nickname {
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 2px;
+    }
+    .rank-name {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      background: var(--tier-gradient, linear-gradient(90deg, #38bdf8, #a5f3fc));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+    .rank-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      text-align: center;
+      max-width: 320px;
+      line-height: 1.4;
+    }
+    .stats-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 16px 0;
+    }
+    .stat-mini-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-mini-label {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .stat-mini-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+    .stat-mini-val.highlight { color: var(--tier-accent, #38bdf8); }
+    .cert-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 11px;
+      color: #64748b;
+      text-align: left;
+    }
+    .cert-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border: 1px solid var(--tier-border, #38bdf8);
+      border-radius: 6px;
+      color: var(--tier-accent, #38bdf8);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
     /* 暱稱輸入與排行榜卡片 */
     .nickname-row {
       display: flex;
@@ -530,6 +701,44 @@
     <div id="final-score-panel">
       <div class="score-label">最終得分</div>
       <div class="final-score-num" id="final-score">0</div>
+    </div>
+    <!-- 結束獎狀與獎牌卡片（參考 v6，依本遊戲分數尺度調整階級門檻） -->
+    <div class="award-card" id="award-panel">
+      <div class="certificate-inner">
+        <div class="cert-header">
+          <span class="cert-org">槺榔英文單字跑酷賽 · 學習認證</span>
+          <span class="cert-serial" id="cert-serial">NO. KR-000000</span>
+        </div>
+        <div class="medal-showcase">
+          <div class="medal-emblem" id="medal-svg-box"></div>
+          <div class="new-record-ribbon" id="new-record-badge">★ 刷新歷史紀錄</div>
+          <div class="cert-title">榮譽獎狀</div>
+          <div class="cert-nickname" id="cert-nickname">小騎士</div>
+          <div class="rank-name" id="award-rank-name">見習領航員</div>
+          <div class="rank-desc" id="award-rank-desc">完成首次跑酷挑戰，累積寶貴的閃避與答題經驗。</div>
+        </div>
+        <div class="stats-cards">
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">最終總分</div>
+            <div class="stat-mini-val highlight" id="cert-score">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">學習水晶</div>
+            <div class="stat-mini-val" id="cert-crystals">0</div>
+          </div>
+          <div class="stat-mini-card">
+            <div class="stat-mini-label">存活秒數</div>
+            <div class="stat-mini-val" id="cert-seconds">0 秒</div>
+          </div>
+        </div>
+        <div class="cert-footer">
+          <div>
+            <div>頒發日期：<span id="cert-date">2026-01-01</span></div>
+            <div>歷史最高：<span id="cert-best-score">0</span> PTS</div>
+          </div>
+          <div class="cert-stamp" id="cert-stamp">CADET WINGS</div>
+        </div>
+      </div>
     </div>
     <div class="start-cards">
       <!-- 左側：遊戲說明卡 -->
@@ -840,6 +1049,7 @@
     const overlayTitle = document.getElementById('overlay-title');
     const overlayDesc = document.getElementById('overlay-desc');
     const finalScorePanel = document.getElementById('final-score-panel');
+    const awardPanelEl = document.getElementById('award-panel');
     const finalScoreEl = document.getElementById('final-score');
     const startBtn = document.getElementById('start-btn');
     const trackSelectEl = document.getElementById('track-select');
@@ -2102,6 +2312,7 @@
     const QUIZ_CORRECT_SCORE = 10; // 答對加分（水晶本身不再加分）
     const QUIZ_WRONG_SCORE = -2; // 答錯扣分（不低於 0）
     let crystalsRemaining = 0; // 本局還差幾顆才收集滿 10 顆（吃到才扣，沒吃到會再出現）
+    let learningCrystalsCollected = 0; // 本局已吃到的學習水晶數（獎狀統計用）
     let crystalTimer = 0;
     let nextCrystalDelay = 2; // 下一顆出現前的隨機等待秒數
 
@@ -2659,6 +2870,7 @@
 
       score = 0;
       runSeconds = 0;
+      learningCrystalsCollected = 0;
       currentLane = 1;
       gameSpeed = INITIAL_SPEED;
       spawnTimer = 0;
@@ -2682,12 +2894,117 @@
       if (damageFlashEl) damageFlashEl.classList.remove('show');
       hideQuiz();
       quizToastEl.className = '';
+      if (awardPanelEl) awardPanelEl.style.display = 'none';
       playPlayerAnimation('sprint');
       startBtn.blur(); // 避免之後按 Space 又觸發「開始遊戲」按鈕
 
       scoreEl.textContent = '0';
       overlay.classList.add('hidden');
       isPlaying = true;
+    }
+
+    // 獎章與獎狀階級定義（參考 v6；門檻依本遊戲分數尺度調整）
+    const AWARD_TIERS = [
+      {
+        minScore: 1500, name: '星河傳奇統帥', stamp: 'LEGENDARY ACE',
+        desc: '超越極限的傳奇騎士，在劇烈彎道與障礙陣列中如履平地。',
+        border: '#f472b6', accent: '#f472b6', glow: 'rgba(244, 114, 182, 0.55)',
+        gradient: 'linear-gradient(135deg, #f472b6, #c084fc, #38bdf8)',
+        primaryColor: '#f472b6', secondaryColor: '#38bdf8', ribbonColor: '#8b5cf6',
+      },
+      {
+        minScore: 900, name: '超光速王牌指揮官', stamp: 'PLATINUM COMMANDER',
+        desc: '具備頂尖空間感與閃電反應力，征服高密度障礙陣列的菁英騎士。',
+        border: '#38bdf8', accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.5)',
+        gradient: 'linear-gradient(135deg, #38bdf8, #818cf8, #e0f2fe)',
+        primaryColor: '#38bdf8', secondaryColor: '#818cf8', ribbonColor: '#0284c7',
+      },
+      {
+        minScore: 500, name: '星際黃金領航員', stamp: 'GOLD NAVIGATOR',
+        desc: '精準掌握曲道偏折與跳躍俯衝時機，在賽道上寫下耀眼戰績。',
+        border: '#fbbf24', accent: '#fbbf24', glow: 'rgba(251, 191, 36, 0.45)',
+        gradient: 'linear-gradient(135deg, #fde047, #f59e0b, #d97706)',
+        primaryColor: '#fbbf24', secondaryColor: '#d97706', ribbonColor: '#b45309',
+      },
+      {
+        minScore: 250, name: '軌道白銀先鋒', stamp: 'SILVER VANGUARD',
+        desc: '順利適應動態曲道視覺干擾，穩定推進並完成中距離挑戰。',
+        border: '#cbd5e1', accent: '#e2e8f0', glow: 'rgba(203, 213, 225, 0.4)',
+        gradient: 'linear-gradient(135deg, #f8fafc, #94a3b8, #cbd5e1)',
+        primaryColor: '#e2e8f0', secondaryColor: '#64748b', ribbonColor: '#475569',
+      },
+      {
+        minScore: 0, name: '英文單字見習飛行員', stamp: 'CADET WINGS',
+        desc: '完成首次挑戰，累積寶貴的閃避、跳躍俯衝與英文單字經驗。',
+        border: '#d97706', accent: '#f59e0b', glow: 'rgba(217, 119, 6, 0.38)',
+        gradient: 'linear-gradient(135deg, #f59e0b, #b45309, #78350f)',
+        primaryColor: '#d97706', secondaryColor: '#92400e', ribbonColor: '#78350f',
+      },
+    ];
+
+    function createMedalSVG(tier) {
+      return `
+        <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="medalGrad" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${tier.primaryColor}"/>
+              <stop offset="100%" stop-color="${tier.secondaryColor}"/>
+            </linearGradient>
+            <linearGradient id="ribbonGrad" x1="40" y1="0" x2="80" y2="45" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="${tier.ribbonColor}"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <path d="M40 8 L54 44 L44 48 L28 12 Z" fill="url(#ribbonGrad)" stroke="${tier.primaryColor}" stroke-width="1.2"/>
+          <path d="M80 8 L66 44 L76 48 L92 12 Z" fill="url(#ribbonGrad)" stroke="${tier.primaryColor}" stroke-width="1.2"/>
+          <circle cx="60" cy="70" r="38" fill="#0f172a" stroke="url(#medalGrad)" stroke-width="4"/>
+          <circle cx="60" cy="70" r="31" fill="none" stroke="${tier.primaryColor}" stroke-width="1.2" stroke-dasharray="4 3"/>
+          <circle cx="60" cy="70" r="24" fill="url(#medalGrad)" fill-opacity="0.22"/>
+          <polygon points="60,48 66,64 82,66 69,76 73,91 60,82 47,91 51,76 38,66 54,64" fill="url(#medalGrad)"/>
+          <circle cx="60" cy="70" r="5" fill="#ffffff"/>
+        </svg>
+      `;
+    }
+
+    function showAward(finalInt, isNewRecord) {
+      if (!awardPanelEl) return;
+      const tier = AWARD_TIERS.find((t) => finalInt >= t.minScore) || AWARD_TIERS[AWARD_TIERS.length - 1];
+      awardPanelEl.style.setProperty('--tier-border', tier.border);
+      awardPanelEl.style.setProperty('--tier-accent', tier.accent);
+      awardPanelEl.style.setProperty('--tier-glow', tier.glow);
+      awardPanelEl.style.setProperty('--tier-gradient', tier.gradient);
+
+      const medalBox = document.getElementById('medal-svg-box');
+      if (medalBox) medalBox.innerHTML = createMedalSVG(tier);
+      const nickEl = document.getElementById('cert-nickname');
+      if (nickEl) nickEl.textContent = currentNickname();
+      const rankNameEl = document.getElementById('award-rank-name');
+      if (rankNameEl) rankNameEl.textContent = tier.name;
+      const rankDescEl = document.getElementById('award-rank-desc');
+      if (rankDescEl) rankDescEl.textContent = tier.desc;
+      const stampEl = document.getElementById('cert-stamp');
+      if (stampEl) stampEl.textContent = tier.stamp;
+
+      const scoreEl2 = document.getElementById('cert-score');
+      if (scoreEl2) scoreEl2.textContent = finalInt.toLocaleString();
+      const crystalsEl = document.getElementById('cert-crystals');
+      if (crystalsEl) crystalsEl.textContent = learningCrystalsCollected;
+      const secondsEl = document.getElementById('cert-seconds');
+      if (secondsEl) secondsEl.textContent = `${Math.floor(runSeconds)} 秒`;
+      const bestEl = document.getElementById('cert-best-score');
+      if (bestEl) bestEl.textContent = Math.floor(highScore).toLocaleString();
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const dateEl = document.getElementById('cert-date');
+      if (dateEl) dateEl.textContent = dateStr;
+      const serialEl = document.getElementById('cert-serial');
+      if (serialEl) serialEl.textContent = `NO. KR-${Math.floor(100000 + Math.random() * 900000)}`;
+
+      const ribbon = document.getElementById('new-record-badge');
+      if (ribbon) ribbon.style.display = isNewRecord ? 'inline-block' : 'none';
+
+      awardPanelEl.style.display = 'block';
     }
 
     function endGame() {
@@ -2702,10 +3019,12 @@
       playerGroup.rotation.x = 0;
       playPlayerAnimation('die', THREE.LoopOnce);
       const finalInt = Math.floor(score);
+      let isNewRecord = false;
       if (finalInt > highScore) {
         highScore = finalInt;
         localStorage.setItem('space_runner_high_score', highScore);
         highScoreEl.textContent = highScore;
+        isNewRecord = true;
       }
 
       // 本局成績寫入排行榜（前 10 名），並重新渲染卡片
@@ -2719,6 +3038,7 @@
       overlayDesc.textContent = '再試一次，看看你這次能突破多遠的星際距離！';
       finalScoreEl.textContent = finalInt;
       finalScorePanel.classList.add('visible');
+      showAward(finalInt, isNewRecord); // 獎狀卡片（獎牌＋階級＋統計）
       startBtn.textContent = '再玩一次';
       overlay.classList.remove('hidden');
     }
@@ -2909,6 +3229,7 @@
             obstacleBox.expandByScalar(0.1); // 稍放大拾取範圍
             if (playerBox.intersectsBox(obstacleBox)) {
               crystalsRemaining--; // 吃到才扣額度，滿 10 顆後停止生成
+              learningCrystalsCollected++;
               trackGroup.remove(item.group);
               items.splice(i, 1);
               openQuiz(); // 跳出學習卡並暫停；水晶本身不加分，分數只來自答題
