@@ -746,46 +746,377 @@
     const cactusMat = new THREE.MeshStandardMaterial({ color: 0x5da864, roughness: 0.9 });
     const rockMat = new THREE.MeshStandardMaterial({ color: 0x9a7b5f, roughness: 1, flatShading: true });
 
-    function makeDesertTemplate(type) {
+    // 以下造型參考沙漠卡通生成器參考頁（金字塔、沙丘、仙人掌與載具）
+    function createToonMat(color, roughness = 0.8) {
+      return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.05, flatShading: true });
+    }
+
+    function makeDunesTemplate() {
       const g = new THREE.Group();
-      if (type === 0) { // 沙丘
-        const dune = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), sandMat);
-        dune.scale.set(7, 1.6, 3.5);
-        dune.position.y = -0.5;
+      const mats = [createToonMat(0xf9d89c, 0.88), createToonMat(0xf4c27a, 0.9), createToonMat(0xe5a95c, 0.92)];
+      [
+        { x: -1.6, z: -1.2, rx: 3.8, ry: 1.35, rz: 2.8, rotY: 0.4, m: 0 },
+        { x: 0.6, z: 0.8, rx: 4.2, ry: 1.55, rz: 3.1, rotY: -0.3, m: 1 },
+        { x: 1.8, z: -0.4, rx: 3.0, ry: 1.1, rz: 2.4, rotY: 0.8, m: 2 },
+      ].forEach((dc) => {
+        const dune = new THREE.Mesh(
+          new THREE.SphereGeometry(1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+          mats[dc.m]
+        );
+        dune.scale.set(dc.rx, dc.ry, dc.rz);
+        dune.position.set(dc.x, -0.06, dc.z);
+        dune.rotation.y = dc.rotY;
         g.add(dune);
-      } else if (type === 1) { // 金字塔
-        const pyramid = new THREE.Mesh(new THREE.ConeGeometry(3, 4, 4), pyramidMat);
-        pyramid.rotation.y = Math.PI / 4;
-        pyramid.position.y = 2;
-        g.add(pyramid);
-      } else if (type === 2) { // 仙人掌
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 2.4, 10), cactusMat);
-        trunk.position.y = 1.2;
-        g.add(trunk);
-        [-1, 1].forEach((side) => {
-          const armH = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.7, 8), cactusMat);
-          armH.rotation.z = Math.PI / 2;
-          armH.position.set(side * 0.55, 1.45, 0);
-          g.add(armH);
-          const armV = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 1, 8), cactusMat);
-          armV.position.set(side * 0.85, 1.85, 0);
-          g.add(armV);
-        });
-      } else { // 岩石
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rockMat);
-        rock.scale.set(1.5, 0.95, 1.15);
-        rock.position.y = 0.55;
-        g.add(rock);
-      }
+      });
       return g;
     }
-    const desertTemplates = [0, 1, 2, 3].map(makeDesertTemplate);
+
+    function makePyramidTemplate() {
+      const g = new THREE.Group();
+      const size = 3.4;
+      const height = 3.6;
+      const bodyMat = createToonMat(0xe8b059, 0.85);
+      const stepMat = createToonMat(0xd49a42, 0.88);
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.3, metalness: 0.45, flatShading: true });
+
+      for (let i = 0; i < 3; i++) {
+        const s = size * (1.12 - i * 0.04);
+        const step = new THREE.Mesh(new THREE.BoxGeometry(s, 0.18, s), stepMat);
+        step.position.y = 0.09 + i * 0.16;
+        g.add(step);
+      }
+      const radius = size * 0.707;
+      const mainCone = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 4), bodyMat);
+      mainCone.position.y = 0.45 + height / 2;
+      mainCone.rotation.y = Math.PI / 4;
+      g.add(mainCone);
+      const capH = height * 0.18;
+      const goldCap = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.18, capH, 4), goldMat);
+      goldCap.position.y = 0.45 + height - capH / 2 + 0.02;
+      goldCap.rotation.y = Math.PI / 4;
+      g.add(goldCap);
+
+      const portalW = size * 0.28;
+      const portalH = height * 0.24;
+      const portal = new THREE.Mesh(new THREE.BoxGeometry(portalW, portalH, size * 0.25), stepMat);
+      portal.position.set(0, 0.45 + portalH / 2, size * 0.42);
+      g.add(portal);
+      const darkDoor = new THREE.Mesh(new THREE.BoxGeometry(portalW * 0.45, portalH * 0.65, 0.1), createToonMat(0x3e2723));
+      darkDoor.position.set(0, 0.45 + portalH * 0.35, size * 0.54);
+      g.add(darkDoor);
+
+      // 旁邊一座小金字塔
+      const subStep = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.18, 1.9), stepMat);
+      subStep.position.set(3.1, 0.09, -1.3);
+      g.add(subStep);
+      const subCone = new THREE.Mesh(new THREE.ConeGeometry(1.25, 1.7, 4), bodyMat);
+      subCone.position.set(3.1, 0.18 + 1.7 / 2, -1.3);
+      subCone.rotation.y = Math.PI / 4;
+      g.add(subCone);
+      return g;
+    }
+
+    function makeCactusTemplate(style) {
+      const cactus = new THREE.Group();
+      const greenMain = createToonMat(0x558b2f);
+      const greenLight = createToonMat(0x7cb342);
+      const flowerMat = createToonMat(0xff4081);
+      const yellowFlowerMat = createToonMat(0xffd600);
+
+      if (style === 'saguaro') {
+        const h = 1.4 + Math.random() * 0.6;
+        const mainStem = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, h, 8), greenMain);
+        mainStem.position.y = h / 2;
+        cactus.add(mainStem);
+        const topCap = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), greenMain);
+        topCap.position.y = h;
+        cactus.add(topCap);
+        const flower = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), flowerMat);
+        flower.position.y = h + 0.18;
+        cactus.add(flower);
+        const armLh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.35, 7), greenLight);
+        armLh.rotation.z = Math.PI / 2;
+        armLh.position.set(-0.22, h * 0.52, 0);
+        cactus.add(armLh);
+        const armLv = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.55, 7), greenLight);
+        armLv.position.set(-0.38, h * 0.52 + 0.25, 0);
+        cactus.add(armLv);
+        const armRh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.32, 7), greenLight);
+        armRh.rotation.z = Math.PI / 2;
+        armRh.position.set(0.2, h * 0.38, 0);
+        cactus.add(armRh);
+        const armRv = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.48, 7), greenLight);
+        armRv.position.set(0.35, h * 0.38 + 0.22, 0);
+        cactus.add(armRv);
+      } else if (style === 'barrel') {
+        [
+          { x: 0, z: 0, r: 0.34, mat: greenMain },
+          { x: 0.32, z: 0.18, r: 0.22, mat: greenLight },
+          { x: -0.28, z: 0.22, r: 0.2, mat: greenLight },
+          { x: 0.1, z: -0.3, r: 0.18, mat: greenMain },
+        ].forEach((b) => {
+          const sphere = new THREE.Mesh(new THREE.DodecahedronGeometry(b.r, 1), b.mat);
+          sphere.scale.set(1, 0.88, 1);
+          sphere.position.set(b.x, b.r * 0.72, b.z);
+          cactus.add(sphere);
+          const bloom = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 5), yellowFlowerMat);
+          bloom.position.set(b.x, b.r * 1.5, b.z);
+          cactus.add(bloom);
+        });
+      } else {
+        const pad1 = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.55, 8), greenMain);
+        pad1.scale.set(1, 1, 0.35);
+        pad1.position.y = 0.28;
+        cactus.add(pad1);
+        const pad2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.2, 0.45, 8), greenLight);
+        pad2.scale.set(1, 1, 0.35);
+        pad2.position.set(-0.22, 0.65, 0.04);
+        pad2.rotation.z = 0.35;
+        cactus.add(pad2);
+        const pad3 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.42, 8), greenLight);
+        pad3.scale.set(1, 1, 0.35);
+        pad3.position.set(0.24, 0.62, -0.03);
+        pad3.rotation.z = -0.38;
+        cactus.add(pad3);
+        const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), flowerMat);
+        fruit.position.set(-0.28, 0.88, 0.04);
+        cactus.add(fruit);
+      }
+      return cactus;
+    }
+
+    function makeRockTemplate() {
+      const g = new THREE.Group();
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1, 0), rockMat);
+      rock.scale.set(1.5, 0.95, 1.15);
+      rock.position.y = 0.55;
+      g.add(rock);
+      return g;
+    }
+
+    // 沙漠載具：駱駝、飛毯、篷車、沙船
+    function createCamel() {
+      const group = new THREE.Group();
+      const furMat = createToonMat(0xd4a373);
+      const darkFurMat = createToonMat(0xa98467);
+      const blanketMat = createToonMat(0xc0392b);
+      const trimMat = createToonMat(0xf1c40f);
+      const woodMat = createToonMat(0x6d4c41);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.58, 1.15), furMat);
+      body.position.y = 0.95;
+      group.add(body);
+      const hump = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), darkFurMat);
+      hump.scale.set(0.85, 1.1, 1.1);
+      hump.position.set(0, 1.35, -0.05);
+      group.add(hump);
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.32, 0.72), blanketMat);
+      blanket.position.set(0, 1.12, -0.05);
+      group.add(blanket);
+      const border = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.08, 0.75), trimMat);
+      border.position.set(0, 0.98, -0.05);
+      group.add(border);
+      [-0.48, 0.48].forEach((cx) => {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.42), woodMat);
+        crate.position.set(cx, 1.05, -0.05);
+        group.add(crate);
+      });
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.26), furMat);
+      neck.position.set(0, 1.32, 0.62);
+      neck.rotation.x = 0.32;
+      group.add(neck);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.44), furMat);
+      head.position.set(0, 1.65, 0.82);
+      group.add(head);
+      [-0.15, 0.15].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.06, 0.06), createToonMat(0x222222));
+        eye.position.set(ex, 1.69, 0.88);
+        group.add(eye);
+        const ear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), darkFurMat);
+        ear.position.set(ex * 0.9, 1.82, 0.68);
+        group.add(ear);
+      });
+      [
+        { x: -0.22, z: 0.42 }, { x: 0.22, z: 0.42 },
+        { x: -0.22, z: -0.42 }, { x: 0.22, z: -0.42 },
+      ].forEach((lc) => {
+        const legPivot = new THREE.Group();
+        legPivot.name = 'vehLeg';
+        legPivot.position.set(lc.x, 0.72, lc.z);
+        const legMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.72, 0.15), furMat);
+        legMesh.position.y = -0.36;
+        legPivot.add(legMesh);
+        group.add(legPivot);
+      });
+      return group;
+    }
+
+    function createMagicCarpet() {
+      const group = new THREE.Group();
+      const rugMat = createToonMat(0x8e44ad);
+      const borderMat = createToonMat(0xf1c40f);
+      const innerMat = createToonMat(0xe74c3c);
+      const pillowMat = createToonMat(0x1abc9c);
+      const segCount = 6;
+      const segLen = 0.34;
+      for (let i = 0; i < segCount; i++) {
+        const segGroup = new THREE.Group();
+        segGroup.name = 'vehSeg';
+        segGroup.position.z = (i - (segCount - 1) / 2) * segLen;
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.06, segLen + 0.02), borderMat);
+        segGroup.add(base);
+        const main = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.07, segLen + 0.02), rugMat);
+        segGroup.add(main);
+        if (i >= 1 && i <= 4) {
+          const pattern = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, segLen + 0.01), innerMat);
+          segGroup.add(pattern);
+        }
+        group.add(segGroup);
+      }
+      [[-0.68, -0.95], [0.68, -0.95], [-0.68, 0.95], [0.68, 0.95]].forEach(([tx, tz]) => {
+        const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.25, 5), borderMat);
+        tassel.position.set(tx, -0.05, tz);
+        tassel.rotation.x = tz > 0 ? -0.4 : 0.4;
+        group.add(tassel);
+      });
+      const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.16, 8), pillowMat);
+      pillow.position.set(0, 0.1, -0.15);
+      group.add(pillow);
+      const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), borderMat);
+      lamp.scale.set(1.4, 0.8, 0.8);
+      lamp.position.set(0.25, 0.12, 0.35);
+      group.add(lamp);
+      return group;
+    }
+
+    function createDesertWagon() {
+      const group = new THREE.Group();
+      const woodMat = createToonMat(0x795548);
+      const darkWoodMat = createToonMat(0x4e342e);
+      const clothMat1 = createToonMat(0xfff3e0);
+      const clothMat2 = createToonMat(0xe67e22);
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.38, 1.85), woodMat);
+      bed.position.y = 0.55;
+      group.add(bed);
+      const canopySegments = 5;
+      const canopyLen = 1.75 / canopySegments;
+      for (let i = 0; i < canopySegments; i++) {
+        const arch = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.58, 0.58, canopyLen, 10, 1, false, 0, Math.PI),
+          i % 2 === 0 ? clothMat1 : clothMat2
+        );
+        arch.rotation.z = Math.PI / 2;
+        arch.rotation.y = Math.PI / 2;
+        arch.position.set(0, 0.74, -0.875 + canopyLen / 2 + i * canopyLen);
+        group.add(arch);
+      }
+      [-0.25, 0.25].forEach((sx) => {
+        const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.9), darkWoodMat);
+        shaft.position.set(sx, 0.45, 1.3);
+        shaft.rotation.x = 0.15;
+        group.add(shaft);
+      });
+      [
+        { x: -0.66, y: 0.38, z: 0.55, r: 0.38 },
+        { x: 0.66, y: 0.38, z: 0.55, r: 0.38 },
+        { x: -0.66, y: 0.44, z: -0.58, r: 0.44 },
+        { x: 0.66, y: 0.44, z: -0.58, r: 0.44 },
+      ].forEach((wc) => {
+        const wheelGroup = new THREE.Group();
+        wheelGroup.name = 'vehWheel';
+        wheelGroup.position.set(wc.x, wc.y, wc.z);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(wc.r, wc.r, 0.1, 12), darkWoodMat);
+        rim.rotation.z = Math.PI / 2;
+        wheelGroup.add(rim);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(wc.r * 0.55, wc.r * 0.55, 0.12, 8), woodMat);
+        hub.rotation.z = Math.PI / 2;
+        wheelGroup.add(hub);
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.14, wc.r * 1.8, 0.06), darkWoodMat);
+        wheelGroup.add(spoke);
+        group.add(wheelGroup);
+      });
+      return group;
+    }
+
+    function createSandSkiff() {
+      const group = new THREE.Group();
+      const hullMat = createToonMat(0xd35400);
+      const deckMat = createToonMat(0xf5cba7);
+      const woodMat = createToonMat(0x5d4037);
+      const sailMat = createToonMat(0xfdfefe);
+      const stripeMat = createToonMat(0x2980b9);
+      const hull = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.1, 6), hullMat);
+      hull.rotation.x = Math.PI / 2;
+      hull.scale.set(1.0, 1.0, 0.48);
+      hull.position.set(0, 0.35, 0.1);
+      group.add(hull);
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 1.35), deckMat);
+      deck.position.set(0, 0.48, -0.05);
+      group.add(deck);
+      [-0.45, 0.45].forEach((rx) => {
+        const runner = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.85), woodMat);
+        runner.position.set(rx, 0.05, 0);
+        group.add(runner);
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.12), woodMat);
+        strut.position.set(rx * 0.85, 0.2, 0);
+        strut.rotation.z = rx > 0 ? 0.3 : -0.3;
+        group.add(strut);
+      });
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 2.1, 6), woodMat);
+      mast.position.set(0, 1.4, 0.15);
+      group.add(mast);
+      const sailGroup = new THREE.Group();
+      sailGroup.name = 'vehSail';
+      sailGroup.position.set(0, 1.45, 0.1);
+      const sailMain = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.65, 4), sailMat);
+      sailMain.scale.set(0.18, 1.0, 1.0);
+      sailMain.position.set(0, 0, -0.32);
+      sailGroup.add(sailMain);
+      const sailBand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.85), stripeMat);
+      sailBand.position.set(0, -0.25, -0.35);
+      sailGroup.add(sailBand);
+      group.add(sailGroup);
+      return group;
+    }
+
+    const desertTemplates = [
+      makeDunesTemplate(),
+      makePyramidTemplate(),
+      makeCactusTemplate('saguaro'),
+      makeCactusTemplate('barrel'),
+      makeCactusTemplate('prickly'),
+      makeRockTemplate(),
+    ];
     for (let i = 0; i < 26; i++) {
       const item = desertTemplates[Math.floor(Math.random() * desertTemplates.length)].clone(true);
       const side = Math.random() < 0.5 ? -1 : 1;
       item.position.set(side * (9 + Math.random() * 24), 0, 10 - Math.random() * 150);
       item.rotation.y = Math.random() * Math.PI * 2;
       item.scale.setScalar(0.7 + Math.random() * 1.1);
+      desertDecor.add(item);
+      desertItems.push(item);
+    }
+
+    // 沙漠載具路景（駱駝／飛毯／篷車／沙船，面向玩家方向，各型輪流取用）
+    const desertVehicleTemplates = [createCamel(), createMagicCarpet(), createDesertWagon(), createSandSkiff()];
+    const DESERT_VEHICLE_TYPES = ['camel', 'carpet', 'wagon', 'skiff'];
+    desertVehicleTemplates.forEach((t, idx) => { t.userData.vehicleType = DESERT_VEHICLE_TYPES[idx]; });
+    for (let i = 0; i < 6; i++) {
+      const template = desertVehicleTemplates[i % desertVehicleTemplates.length];
+      const item = template.clone(true);
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const s = 1.5 + Math.random() * 0.7;
+      item.scale.setScalar(s);
+      item.position.set(side * (9 + Math.random() * 5), 0, 8 - Math.random() * 145);
+      item.rotation.y = (Math.random() - 0.5) * 0.3;
+      const parts = { legs: [], wheels: [], segs: [], sail: null };
+      item.traverse((o) => {
+        if (o.name === 'vehLeg') parts.legs.push(o);
+        else if (o.name === 'vehWheel') parts.wheels.push(o);
+        else if (o.name === 'vehSeg') parts.segs.push(o);
+        else if (o.name === 'vehSail') parts.sail = o;
+      });
+      item.userData.animParts = parts;
+      item.userData.phase = Math.random() * 6;
       desertDecor.add(item);
       desertItems.push(item);
     }
@@ -796,6 +1127,7 @@
     );
     desertSun.position.set(-28, 24, -125);
     desertDecor.add(desertSun);
+
     trackGroup.add(desertDecor);
 
     // 森林賽道路景群組（樹木模型在下方 gltfLoader 區段載入後填入）
@@ -971,12 +1303,27 @@
       f: `suburban/building-type-${String.fromCharCode(97 + i)}.glb`,
       h: 9 + ((i * 37) % 7), // 高度 9~15 隨機感（固定表避免每次不同）
     })).concat([
-      { f: 'suburban/tree-large.glb', h: 7 },
-      { f: 'suburban/tree-small.glb', h: 4.5 },
+      { f: 'suburban/tree-large.glb', h: 7, tree: true },
+      { f: 'suburban/tree-small.glb', h: 4.5, tree: true },
     ]);
     const cityTemplates = [];
     const cityItems = [];
     let cityLoaded = 0;
+
+    // 房屋顏色自由變化：每次出現從粉彩調色盤抽一種著色（複製材質後乘上色票；樹木不著色）
+    const HOUSE_TINTS = [0xffffff, 0xffe3c2, 0xcfe8ff, 0xd8f3dc, 0xfff1a8, 0xffd6e8, 0xdccfff, 0xffc9b8, 0xbfe3dd, 0xfde68a];
+    function tintHouse(item) {
+      const tint = HOUSE_TINTS[Math.floor(Math.random() * HOUSE_TINTS.length)];
+      item.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const oldMat = o.material;
+        const mat = oldMat.clone();
+        mat.color.set(tint);
+        o.material = mat;
+        if (oldMat.userData && oldMat.userData.__tinted) oldMat.dispose();
+        mat.userData.__tinted = true;
+      });
+    }
 
     function spawnCityItems() {
       for (let i = 0; i < 26; i++) {
@@ -990,6 +1337,7 @@
         item.position.set(side * (5.3 + halfDepth + 1.8 + Math.random() * 4), 0, 12 - Math.random() * 155);
         // 建築正面朝向道路（左側朝 +X、右側朝 -X），些微隨機偏角
         item.rotation.y = (side < 0 ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 0.15;
+        if (!(template.userData && template.userData.isTree)) tintHouse(item);
         cityDecor.add(item);
         cityItems.push(item);
       }
@@ -1022,6 +1370,7 @@
           const scaledSize = scaledBox.getSize(new THREE.Vector3());
           holder.userData.halfX = scaledSize.x / 2;
           holder.userData.halfZ = scaledSize.z / 2;
+          holder.userData.isTree = !!def.tree;
           cityTemplates.push(holder);
           citySettled();
         },
@@ -1837,14 +2186,42 @@
             item.position.z -= 160;
             const newSide = Math.random() < 0.5 ? -1 : 1;
             if (currentTrack === 'city') {
-              // 建物回收後仍退在車道外，並維持面向道路
+              // 建物回收後仍退在車道外、面向道路，並重新隨機換色（樹木除外）
               const halfDepth = ((item.userData && item.userData.halfZ) || 3) * item.scale.x;
               item.position.x = newSide * (5.3 + halfDepth + 1.8 + Math.random() * 4);
               item.rotation.y =
                 (newSide < 0 ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 0.15;
+              if (!(item.userData && item.userData.isTree)) tintHouse(item);
             } else {
               item.position.x = newSide * (9 + Math.random() * 20);
-              item.rotation.y = Math.random() * Math.PI * 2;
+              // 載具回收後仍面向玩家方向，其他路景隨機朝向
+              item.rotation.y = item.userData.vehicleType
+                ? (Math.random() - 0.5) * 0.3
+                : Math.random() * Math.PI * 2;
+            }
+          }
+
+          // 沙漠載具動畫（駱駝擺腿、飛毯波浪、篷車車輪、沙船風帆）
+          const vt = item.userData.vehicleType;
+          if (vt) {
+            const t = clock.elapsedTime + (item.userData.phase || 0);
+            const parts = item.userData.animParts || {};
+            if (vt === 'camel') {
+              (parts.legs || []).forEach((leg, idx) => {
+                leg.rotation.x = Math.sin(t * 6 + (idx % 2 ? Math.PI : 0)) * 0.5;
+              });
+              item.position.y = Math.abs(Math.sin(t * 6)) * 0.06 * item.scale.x;
+            } else if (vt === 'carpet') {
+              item.position.y = (1.2 + Math.sin(t * 3) * 0.22) * item.scale.x;
+              (parts.segs || []).forEach((seg, idx) => {
+                seg.rotation.x = Math.sin(t * 3 - idx * 0.6) * 0.18;
+              });
+            } else if (vt === 'wagon') {
+              (parts.wheels || []).forEach((w) => { w.rotation.x = t * 3; });
+              item.position.y = Math.abs(Math.sin(t * 10)) * 0.025 * item.scale.x;
+            } else if (vt === 'skiff') {
+              if (parts.sail) parts.sail.rotation.y = Math.sin(t * 2) * 0.18;
+              item.position.y = Math.sin(t * 4) * 0.03 * item.scale.x;
             }
           }
         }
