@@ -2537,7 +2537,14 @@
       onlineRaceEnded = false;
       localAlive = true;
       onlineRaceStarted = true;
-      startGame();
+      try {
+        startGame();
+      } catch (e) {
+        onlineRaceStarted = false;
+        console.error('線上開賽失敗：', e);
+        setOnlineStatus('開賽失敗：' + e.message);
+        return;
+      }
       startOnlineStateTimer();
       onlineSend({ type: 'startAck' });
     }
@@ -2584,7 +2591,7 @@
       stopOnlineTransport();
       onlineRole = 'host';
       const code = genRoomCode();
-      onlinePeer = new Peer('klnes-runner-' + code);
+      onlinePeer = new Peer('klnes-runner-' + code, { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } });
       setOnlineStatus('建立房間中…');
       onlinePeer.on('open', () => {
         document.getElementById('room-code-display').textContent = '房號：' + code;
@@ -2593,6 +2600,7 @@
       onlinePeer.on('connection', (conn) => {
         onlineConn = conn;
         setupOnlineConn();
+        conn.on('open', () => setOnlineStatus('對手連線已建立，等待其加入確認…'));
         // 尚未收到對手的 hello 前不啟用開始鈕（避免開始訊息在連線完全建立前送出而漏接）
         setOnlineStatus('對手連線中，等待其加入確認…');
       });
@@ -2606,7 +2614,7 @@
       if (!code) { setOnlineStatus('請先輸入房號'); return; }
       stopOnlineTransport();
       onlineRole = 'guest';
-      onlinePeer = new Peer();
+      onlinePeer = new Peer({ config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } });
       setOnlineStatus('連線中…');
       let joinAttempts = 0;
       const attemptConnect = () => {
@@ -2615,6 +2623,14 @@
         onlineConn.on('open', () => {
           setOnlineStatus('已加入房間，等待房主開始…');
           onlineSend({ type: 'hello', nickname: currentNickname() });
+          // 持續送出加入確認直到開賽（避免第一則 hello 在房主端處理前遺失）
+          const helloTimer = setInterval(() => {
+            if (!onlineRaceStarted && onlineConn && onlineConn.open) {
+              onlineSend({ type: 'hello', nickname: currentNickname() });
+            } else {
+              clearInterval(helloTimer);
+            }
+          }, 1000);
         });
       };
       onlinePeer.on('open', attemptConnect);
