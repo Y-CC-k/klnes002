@@ -1490,6 +1490,7 @@
     // 雙人競速狀態（二號玩家，模式選單切換）
     let is2P = false;
     let isOnlineMode = false;
+    let opponentChar = null; // 線上對手所選角色（決定影子分身模型）
     let lane2 = 1, jumping2 = false, diveTimer2 = 0, vy2 = 0;
     let hp2 = 5, invulnTimer2 = 0, score2 = 0, alive2 = true;
     let hasShield2 = false, shieldTimer2 = 0;
@@ -2411,7 +2412,7 @@
       );
     }
     function ensurePlayer2() {
-      const desired = ['b', 'a', 'c'].find((c) => c !== currentCharacter) || 'b';
+      const desired = opponentChar || ['b', 'a', 'c'].find((c) => c !== currentCharacter) || 'b';
       if (player2CharId !== desired) loadPlayer2Character(desired);
     }
 
@@ -2461,7 +2462,18 @@
       if (onlineConn && onlineConn.open) onlineConn.send(data);
     }
     function localRaceState() {
-      return { score: Math.floor(score), seconds: Math.floor(runSeconds), hp, alive: localAlive };
+      return {
+        score: Math.floor(score),
+        seconds: Math.floor(runSeconds),
+        hp,
+        alive: localAlive,
+        x: playerGroup.position.x,
+        y: playerGroup.position.y,
+        rz: playerGroup.rotation.z,
+        jumping: isJumping,
+        dive: diveTimer > 0,
+        char: currentCharacter,
+      };
     }
     function sendOnlineState() {
       if (onlineRaceStarted && !onlineRaceEnded) onlineSend({ type: 'state', state: localRaceState() });
@@ -2503,6 +2515,10 @@
       if (!data) return;
       if (data.type === 'state') {
         opponentState = data.state;
+        if (data.state.char && data.state.char !== opponentChar) {
+          opponentChar = data.state.char;
+          ensurePlayer2();
+        }
         if (score2El) score2El.textContent = Math.floor(data.state.score || 0);
         if (hp2DisplayEl) {
           const ohp = Math.max(0, Math.min(5, data.state.hp ?? 5));
@@ -2532,6 +2548,39 @@
         if (btn && onlineRole === 'host') btn.disabled = false;
       }
     }
+    // 線上對手影子分身（使用 player2Group 渲染對方角色，位置由狀態包同步）
+    let ghostPrevJumping = false;
+    let ghostPrevDive = false;
+    function updateOnlineGhost(delta) {
+      if (!isOnlineMode || !opponentState) return;
+      ensurePlayer2();
+      player2Group.visible = true;
+      const tx = opponentState.x || 0;
+      const ty = opponentState.y || 0;
+      player2Group.position.x += (tx - player2Group.position.x) * Math.min(1, 10 * delta);
+      player2Group.position.y += (ty - player2Group.position.y) * Math.min(1, 12 * delta);
+      player2Group.position.z = 0.8;
+      player2Group.rotation.z += ((opponentState.rz || 0) - player2Group.rotation.z) * Math.min(1, 10 * delta);
+      if (opponentState.dive) {
+        player2Group.rotation.x = -0.18;
+        player2Group.scale.set(1.12, 0.58, 1.08);
+      } else {
+        player2Group.rotation.x += (0 - player2Group.rotation.x) * Math.min(1, 15 * delta);
+        player2Group.scale.lerp(_oneScale, Math.min(1, 15 * delta));
+      }
+      if (player2Mixer) player2Mixer.update(delta);
+      const nowJumping = !!opponentState.jumping;
+      if (nowJumping && !ghostPrevJumping) playAnimFor(player2Mixer, player2Actions, 'jump', THREE.LoopOnce);
+      else if (!nowJumping && ghostPrevJumping && !opponentState.dive) playAnimFor(player2Mixer, player2Actions, 'sprint');
+      if (opponentState.dive && !ghostPrevDive) playAnimFor(player2Mixer, player2Actions, 'crouch', THREE.LoopRepeat);
+      ghostPrevJumping = nowJumping;
+      ghostPrevDive = !!opponentState.dive;
+      if (!player2Mixer && player2Model) {
+        const bob = !nowJumping && !opponentState.dive ? Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.08 : 0;
+        player2Model.position.y = (player2Model.userData.baseY || 0) + bob;
+      }
+    }
+
     function beginOnlineRace() {
       if (onlineRaceStarted) return; // 重複的開始訊息不重啟
       onlineRaceEnded = false;
@@ -4497,6 +4546,7 @@
 
         // 二號玩家物理（雙人模式）
         if (is2P) updatePlayer2(delta);
+        else if (isOnlineMode) updateOnlineGhost(delta);
 
         // 地板網格捲動效果
         gridHelper.position.z += gameSpeed * delta;
