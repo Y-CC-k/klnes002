@@ -28,10 +28,22 @@
       left: 20px;
       right: 20px;
       display: flex;
+      flex-wrap: wrap;
+      row-gap: 8px;
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
       z-index: 10;
+    }
+    .hud-right {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-left: auto;
+    }
+    @media (max-width: 900px) {
+      .score-box { padding: 8px 12px; }
+      .score-value { font-size: 20px; }
     }
     .score-box {
       background: rgba(15, 23, 42, 0.75);
@@ -132,7 +144,7 @@
       color: #f43f5e;
     }
     /* Mobile touch controls */
-    #touch-controls {
+    #touch-controls, #touch-controls-p2 {
       position: absolute;
       bottom: 30px;
       left: 0;
@@ -160,8 +172,52 @@
     .touch-btn:active {
       background: rgba(56, 189, 248, 0.4);
     }
+    /* 雙人模式第二組觸控列（顯示於 P1 按鈕上方） */
+    #touch-controls-p2 {
+      bottom: 112px;
+      display: none;
+    }
+    .touch-btn.p2 {
+      border-color: rgba(251, 146, 60, 0.6);
+      background: rgba(251, 146, 60, 0.12);
+    }
+    .score-box.p2 { border-color: rgba(251, 146, 60, 0.55); }
+    .score-box.p2 .score-value { color: #fb923c; }
+    #hp2-display { font-size: 12px; letter-spacing: 1px; }
+    /* 線上雙人房間面板 */
+    #online-panel {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 20px;
+    }
+    .online-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    #room-code-input {
+      width: 140px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    #room-code-display { font-weight: 800; color: #facc15; letter-spacing: 2px; }
+    #online-status { color: #94a3b8; font-size: 13px; }
+    #online-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
     @media (min-width: 769px) {
-      #touch-controls {
+      #touch-controls, #touch-controls-p2 {
         display: none;
       }
     }
@@ -188,7 +244,7 @@
       text-align: right;
       white-space: nowrap;
     }
-    .select-row #nickname-input {
+    .select-row #nickname-input, .select-row #nickname2-input {
       width: 100%;
       box-sizing: border-box;
     }
@@ -480,7 +536,7 @@
       from { box-shadow: 0 0 8px rgba(52, 211, 153, 0.3); }
       to { box-shadow: 0 0 18px rgba(52, 211, 153, 0.8); }
     }
-    #sound-toggle {
+    #sound-toggle, #help-toggle {
       pointer-events: auto;
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -494,8 +550,66 @@
       align-items: center;
       justify-content: center;
     }
-    #sound-toggle:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
+    #sound-toggle:hover, #help-toggle:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
+    /* 遊戲說明詳細視窗 */
+    #help-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 70px 20px 20px;
+      background: rgba(5, 5, 16, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 35;
+      overflow-y: auto;
+    }
+    #help-overlay.hidden { display: none; }
+    .help-panel {
+      width: min(560px, 100%);
+      background: rgba(15, 23, 42, 0.97);
+      border: 2px solid rgba(56, 189, 248, 0.6);
+      border-radius: 16px;
+      padding: 22px 24px;
+      position: relative;
+      text-align: left;
+    }
+    .help-panel h2 { margin: 0 0 12px; font-size: 22px; text-align: center; }
+    .help-panel h3 { margin: 16px 0 6px; font-size: 15px; color: #7dd3fc; }
+    .help-panel p, .help-panel li { font-size: 14px; line-height: 1.65; color: #cbd5e1; }
+    .help-panel ul { margin: 0; padding-left: 20px; }
+    #btn-help-close {
+      width: 100%;
+      margin-top: 18px;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #0f172a;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #btn-help-x {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      background: none;
+      border: none;
+      color: #94a3b8;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    #btn-help-x:hover { color: #fff; }
     #sound-toggle.muted { opacity: 0.55; border-color: rgba(148, 163, 184, 0.3); }
+    /* 說明圖示固定右上角最上層（開始畫面遮罩之上也看得到） */
+    #help-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      height: 64px;
+      z-index: 25;
+    }
     #floating-msg {
       position: absolute;
       top: 110px;
@@ -817,7 +931,7 @@
       font-size: 14px;
       color: #94a3b8;
     }
-    #nickname-input {
+    #nickname-input, #nickname2-input {
       width: 180px;
       padding: 8px 14px;
       border-radius: 999px;
@@ -925,6 +1039,10 @@
       <div class="score-label">生命</div>
       <div class="score-value" id="hp-display">❤️❤️❤️❤️❤️</div>
     </div>
+    <div class="score-box p2" id="hud-p2" style="display:none">
+      <div class="score-label">二號 <span id="hp2-display">❤️❤️❤️❤️❤️</span></div>
+      <div class="score-value" id="score2">0</div>
+    </div>
     <div class="score-box shield" id="shield-box">
       <div class="score-label">能量護盾</div>
       <div class="score-value" id="shield-status">啟動中</div>
@@ -933,8 +1051,11 @@
       <div class="score-label">最高紀錄</div>
       <div class="score-value" id="high-score">0</div>
     </div>
-    <button id="sound-toggle" title="切換音效（M）">🔊</button>
+    <div class="hud-right">
+      <button id="sound-toggle" title="切換音效（M）">🔊</button>
+    </div>
   </div>
+  <button id="help-toggle" title="遊戲說明">❓</button>
   <div id="damage-flash"></div>
   <div id="floating-msg"></div>
   <div id="curve-indicator"></div>
@@ -953,7 +1074,6 @@
         <div class="controls-hint">
           <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
           <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，俯衝：<span class="key">S</span> / <span class="key">↓</span>，<span class="key">M</span> 靜音</div>
-          <div>能量護盾：拾取綠色光環，12 秒內撞碎障礙物 +100 分</div>
           <div>手機：點擊下方按鈕（左／跳／右）</div>
         </div>
         <div class="learn-selects">
@@ -995,8 +1115,29 @@
             </label>
             <label for="nickname-input">暱稱</label>
             <input id="nickname-input" type="text" maxlength="12" placeholder="輸入你的暱稱" autocomplete="off">
+            <label>模式
+              <select id="mode-select">
+                <option value="1p">單人</option>
+                <option value="2p">雙人競速</option>
+                <option value="online">線上雙人</option>
+              </select>
+            </label>
+            <label for="nickname2-input" id="label-nickname2" style="display:none">暱稱</label>
+            <input id="nickname2-input" type="text" maxlength="12" placeholder="二號玩家暱稱" autocomplete="off" style="display:none">
           </div>
           <span id="learn-status"></span>
+        </div>
+        <div id="online-panel" style="display:none">
+          <div class="online-row">
+            <button class="quiz-audio-btn" id="btn-create-room" type="button">建立房間</button>
+            <span id="room-code-display"></span>
+          </div>
+          <div class="online-row">
+            <input id="room-code-input" type="text" maxlength="6" placeholder="輸入房號加入" autocomplete="off">
+            <button class="quiz-audio-btn" id="btn-join-room" type="button">加入房間</button>
+          </div>
+          <button class="quiz-audio-btn" id="btn-online-start" type="button" disabled>開始競速（房主）</button>
+          <div id="online-status">未連線</div>
         </div>
       </div>
       <!-- 右側：排行榜卡 -->
@@ -1031,6 +1172,60 @@
     </div>
   </div>
   <div id="quiz-toast"></div>
+
+  <!-- 遊戲說明詳細視窗（點右上角 ❓ 圖示開啟，開啟時暫停） -->
+  <div id="help-overlay" class="hidden">
+    <div class="help-panel">
+      <button id="btn-help-x" type="button" title="關閉">✕</button>
+      <h2>📖 遊戲說明</h2>
+
+      <h3>基本操作</h3>
+      <ul>
+        <li>一號玩家：<span class="key">A</span>/<span class="key">D</span> 或 <span class="key">←</span>/<span class="key">→</span> 換車道；<span class="key">Space</span>/<span class="key">W</span>/<span class="key">↑</span> 跳躍；<span class="key">S</span>/<span class="key">↓</span> 俯衝</li>
+        <li>雙人競速：二號玩家用方向鍵 <span class="key">←</span><span class="key">→</span> 移動、<span class="key">↑</span> 跳躍、<span class="key">↓</span> 俯衝</li>
+        <li>手機：畫面按鈕或上下左右滑動；<span class="key">V</span> 切換視角；<span class="key">M</span> 靜音</li>
+      </ul>
+
+      <h3>賽道與角色</h3>
+      <ul>
+        <li>賽道：天空、沙漠、森林、城市街道，在開場選單選擇</li>
+        <li>角色：A 方塊小人、B 騎士（有完整奔跑／跳躍／俯衝動畫）、C 圓球夥伴</li>
+      </ul>
+
+      <h3>💎 學習水晶</h3>
+      <ul>
+        <li>碰到水晶會暫停並跳出學習卡：一般單字打字作答；加強週為聽力題（播放音檔、看圖選項或 O/X）</li>
+        <li>答對 +10 分、答錯 −2 分；空白鍵也可代替 Enter 送出</li>
+        <li>吃到才計數，沒吃到的水晶之後會再出現；收集滿 10 顆即不再出現</li>
+      </ul>
+
+      <h3>🟢 史萊姆</h3>
+      <ul>
+        <li>四色史萊姆在車道間巡邏跳動：綠 10、紅 20、紫 30、金 50 分</li>
+        <li>在空中越過（跳過）或踩扁即可擊破（爆出同色粒子），不重生；碰到扣 1 滴血（共 5 滴）並被擊退，短暫無敵</li>
+      </ul>
+
+      <h3>🛡️ 能量護盾</h3>
+      <ul>
+        <li>拾取綠色光環獲得護盾（+80 分），12 秒內撞碎障礙物額外 +100 分並消耗護盾</li>
+      </ul>
+
+      <h3>立體閃避</h3>
+      <ul>
+        <li>橘色低柵欄：跳躍飛越可 +40 分（有時橫跨兩道）</li>
+        <li>紫色高空橫樑：俯衝壓低鑽過可 +40 分；在空中俯衝可急速下墜</li>
+        <li>全高障礙物：換車道閃避；無護盾撞上即失敗，剩餘生命歸零也結束遊戲</li>
+      </ul>
+
+      <h3>🏆 排行榜與獎狀</h3>
+      <ul>
+        <li>排行榜顯示分數與存活秒數（xx 秒 ／ 分數），同分時秒數多者優先</li>
+        <li>遊戲結束頒發榮譽獎狀，依分數分為見習 1 星到傳奇 5 星共五種版式</li>
+      </ul>
+
+      <button id="btn-help-close" type="button">關閉說明</button>
+    </div>
+  </div>
 
   <!-- 獎狀獨立視窗（遊戲結束時浮現於最上層） -->
   <div id="award-overlay" style="display:none">
@@ -1082,6 +1277,12 @@
     <button class="touch-btn" id="btn-dive">⬇</button>
     <button class="touch-btn" id="btn-right">▶</button>
   </div>
+  <div id="touch-controls-p2">
+    <button class="touch-btn p2" id="btn2-left">◀</button>
+    <button class="touch-btn p2" id="btn2-jump">⬆</button>
+    <button class="touch-btn p2" id="btn2-dive">⬇</button>
+    <button class="touch-btn p2" id="btn2-right">▶</button>
+  </div>
 
   <canvas id="game-canvas"></canvas>
 
@@ -1095,6 +1296,7 @@
     }
   </script>
 
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script type="module">
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1285,6 +1487,14 @@
     let stars = null;
     let isJumping = false;
     let playerVelocityY = 0;
+    // 雙人競速狀態（二號玩家，模式選單切換）
+    let is2P = false;
+    let isOnlineMode = false;
+    let lane2 = 1, jumping2 = false, diveTimer2 = 0, vy2 = 0;
+    let hp2 = 5, invulnTimer2 = 0, score2 = 0, alive2 = true;
+    let hasShield2 = false, shieldTimer2 = 0;
+    let player2Mixer = null, player2Actions = {}, player2Model = null, player2CharId = null;
+    let quizScoreTarget = 'p1'; // 答題分數歸屬：'p1' | 'p2'
     const JUMP_VELOCITY = 12; // 跳躍初速
     const GRAVITY = 30; // 重力加速度（最高點約 2.4 單位，剛好越過障礙物）
     const FAST_FALL_VEL = -24; // 空中俯衝急速下墜速度
@@ -1309,6 +1519,10 @@
     const trackSelectEl = document.getElementById('track-select');
     const viewSelectEl = document.getElementById('view-select');
     const characterSelectEl = document.getElementById('character-select');
+    const modeSelectEl = document.getElementById('mode-select');
+    const hudP2El = document.getElementById('hud-p2');
+    const score2El = document.getElementById('score2');
+    const hp2DisplayEl = document.getElementById('hp2-display');
     const gradeSelectEl = document.getElementById('grade-select');
     const weekSelectEl = document.getElementById('week-select');
     const learnStatusEl = document.getElementById('learn-status');
@@ -1324,12 +1538,14 @@
     const btnQuizPlayAudioEl = document.getElementById('btn-quiz-play-audio');
     const btnQuizSubmitEl = document.getElementById('btn-quiz-submit');
     const quizToastEl = document.getElementById('quiz-toast');
+    const helpOverlayEl = document.getElementById('help-overlay');
     const shieldBoxEl = document.getElementById('shield-box');
     const shieldStatusEl = document.getElementById('shield-status');
     const floatingMsgEl = document.getElementById('floating-msg');
     const curveIndicatorEl = document.getElementById('curve-indicator');
     const soundToggleBtn = document.getElementById('sound-toggle');
     const nicknameInputEl = document.getElementById('nickname-input');
+    const nickname2InputEl = document.getElementById('nickname2-input');
     const leaderboardListEl = document.getElementById('leaderboard-list');
 
     highScoreEl.textContent = Math.floor(highScore);
@@ -1362,6 +1578,9 @@
     function currentNickname() {
       return ((nicknameInputEl && nicknameInputEl.value) || '').trim().slice(0, 12) || '小騎士';
     }
+    function currentNickname2() {
+      return ((nickname2InputEl && nickname2InputEl.value) || '').trim().slice(0, 12) || '二號玩家';
+    }
     function renderLeaderboard() {
       if (!leaderboardListEl) return;
       const records = loadLeaderboard();
@@ -1373,7 +1592,7 @@
       const medals = ['🥇', '🥈', '🥉'];
       leaderboardListEl.innerHTML = records.map((r, i) => {
         const rank = medals[i] || `${i + 1}`;
-        const me = r.name === myName ? ' me' : '';
+        const me = r.name === myName || r.name === currentNickname2() ? ' me' : '';
         return `<div class="leaderboard-row${me}"><span class="lb-rank">${rank}</span><span class="lb-name"></span><span class="lb-seconds">${Math.floor(r.seconds || 0)} 秒 ／</span><span class="lb-score">${Math.floor(r.score)}</span></div>`;
       }).join('');
       // 暱稱為使用者輸入，以 textContent 填寫避免 HTML 注入
@@ -1383,6 +1602,13 @@
       try { nicknameInputEl.value = localStorage.getItem('spaceRunnerNickname') || ''; } catch (e) {}
       nicknameInputEl.addEventListener('input', () => {
         try { localStorage.setItem('spaceRunnerNickname', currentNickname()); } catch (e) {}
+        renderLeaderboard();
+      });
+    }
+    if (nickname2InputEl) {
+      try { nickname2InputEl.value = localStorage.getItem('spaceRunnerNickname2') || ''; } catch (e) {}
+      nickname2InputEl.addEventListener('input', () => {
+        try { localStorage.setItem('spaceRunnerNickname2', currentNickname2()); } catch (e) {}
         renderLeaderboard();
       });
     }
@@ -1397,6 +1623,24 @@
       }
     }
     soundToggleBtn?.addEventListener('click', toggleSoundUI);
+
+    // 遊戲說明詳細視窗（點 ❓ 開啟，開啟時暫停）
+    let helpActive = false;
+    function openHelp() {
+      helpActive = true;
+      helpOverlayEl?.classList.remove('hidden');
+      quizAudio.pause();
+      btnQuizPlayAudioEl && (btnQuizPlayAudioEl.textContent = '🔊 播放題目音檔');
+      try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    function closeHelp() {
+      helpActive = false;
+      helpOverlayEl?.classList.add('hidden');
+    }
+    document.getElementById('help-toggle')?.addEventListener('click', openHelp);
+    document.getElementById('btn-help-close')?.addEventListener('click', closeHelp);
+    document.getElementById('btn-help-x')?.addEventListener('click', closeHelp);
+    helpOverlayEl?.addEventListener('click', (e) => { if (e.target === helpOverlayEl) closeHelp(); });
 
     // 曲道方向指示（依目前彎曲係數顯示左彎／右彎／地平線下潛，文字無變化時不更新 DOM）
     let lastCurveText = '';
@@ -2045,14 +2289,17 @@
     let playerMixer = null;
     let playerActions = {};
 
-    function playPlayerAnimation(name, loop = THREE.LoopRepeat) {
-      let action = playerActions[name] || playerActions['idle'];
-      if (!action || !playerMixer) return;
-      Object.values(playerActions).forEach((a) => a.stop());
+    function playAnimFor(mixer, actions, name, loop = THREE.LoopRepeat) {
+      let action = actions[name] || actions['idle'];
+      if (!action || !mixer) return;
+      Object.values(actions).forEach((a) => a.stop());
       action.reset();
       action.setLoop(loop, Infinity);
       action.clampWhenFinished = loop !== THREE.LoopRepeat;
       action.play();
+    }
+    function playPlayerAnimation(name, loop = THREE.LoopRepeat) {
+      playAnimFor(playerMixer, playerActions, name, loop);
     }
 
     const gltfLoader = new GLTFLoader();
@@ -2122,6 +2369,233 @@
       });
     }
     loadPlayerCharacter(currentCharacter);
+
+    // 二號玩家載入（角色與一號不同：優先 B，未選 B 時依序取其他角色）
+    let player2LoadToken = 0;
+    function loadPlayer2Character(charId) {
+      const token = ++player2LoadToken;
+      if (player2Model) {
+        player2Group.remove(player2Model);
+        player2Model = null;
+      }
+      player2Mixer = null;
+      player2Actions = {};
+      player2CharId = charId;
+      gltfLoader.load(
+        `characters/${charId}.glb`,
+        (gltf) => {
+          if (token !== player2LoadToken) return;
+          const model = gltf.scene;
+          const initBox = new THREE.Box3().setFromObject(model);
+          const initSize = initBox.getSize(new THREE.Vector3());
+          if (initSize.y > 0) model.scale.setScalar(1.8 / initSize.y);
+          model.rotation.y = Math.PI;
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -box.min.y, -center.z);
+          model.userData.baseY = model.position.y;
+          player2Group.add(model);
+          player2Model = model;
+          if (gltf.animations && gltf.animations.length) {
+            player2Mixer = new THREE.AnimationMixer(model);
+            gltf.animations.forEach((clip) => {
+              player2Actions[clip.name] = player2Mixer.clipAction(clip);
+            });
+            playAnimFor(player2Mixer, player2Actions, 'sprint');
+          }
+        },
+        undefined,
+        (error) => {
+          if (token === player2LoadToken) console.error(`無法載入二號角色 ${charId}.glb：`, error);
+        }
+      );
+    }
+    function ensurePlayer2() {
+      const desired = ['b', 'a', 'c'].find((c) => c !== currentCharacter) || 'b';
+      if (player2CharId !== desired) loadPlayer2Character(desired);
+    }
+
+    // 模式切換：1p 單人 / 2p 雙人競速（本機）/ online 線上雙人（PeerJS，存本機，下次開啟套用）
+    try {
+      const savedMode = localStorage.getItem('spaceRunnerMode');
+      is2P = savedMode === '2p';
+      isOnlineMode = savedMode === 'online';
+    } catch (e) {}
+    function applyMode(modeVal) {
+      const mode = modeVal === true ? '2p' : modeVal === false ? '1p' : modeVal;
+      is2P = mode === '2p';
+      isOnlineMode = mode === 'online';
+      try { localStorage.setItem('spaceRunnerMode', mode); } catch (e) {}
+      if (modeSelectEl) modeSelectEl.value = mode;
+      if (hudP2El) hudP2El.style.display = is2P || isOnlineMode ? 'block' : 'none';
+      const nick2Label = document.getElementById('label-nickname2');
+      if (nick2Label) nick2Label.style.display = is2P ? '' : 'none';
+      if (nickname2InputEl) nickname2InputEl.style.display = is2P ? '' : 'none';
+      const tp2 = document.getElementById('touch-controls-p2');
+      if (tp2) tp2.style.display = is2P ? 'flex' : 'none';
+      const onlinePanel = document.getElementById('online-panel');
+      if (onlinePanel) onlinePanel.style.display = isOnlineMode ? 'flex' : 'none';
+      if (is2P) {
+        ensurePlayer2();
+        player2Group.visible = true;
+      } else {
+        player2Group.visible = false;
+      }
+      if (!isOnlineMode) stopOnlineTransport();
+    }
+    if (modeSelectEl) {
+      modeSelectEl.value = isOnlineMode ? 'online' : is2P ? '2p' : '1p';
+      modeSelectEl.addEventListener('change', () => applyMode(modeSelectEl.value));
+    }
+
+    // 線上雙人（PeerJS WebRTC，免伺服器；兩台電腦各開本頁以房號連線）
+    let onlineRole = null, onlinePeer = null, onlineConn = null;
+    let onlineRaceStarted = false, onlineRaceEnded = false, localAlive = true;
+    let onlineStateTimer = null, opponentState = null;
+
+    function setOnlineStatus(text) {
+      const el = document.getElementById('online-status');
+      if (el) el.textContent = text;
+    }
+    function onlineSend(data) {
+      if (onlineConn && onlineConn.open) onlineConn.send(data);
+    }
+    function localRaceState() {
+      return { score: Math.floor(score), seconds: Math.floor(runSeconds), hp, alive: localAlive };
+    }
+    function sendOnlineState() {
+      if (onlineRaceStarted && !onlineRaceEnded) onlineSend({ type: 'state', state: localRaceState() });
+    }
+    function startOnlineStateTimer() {
+      stopOnlineStateTimer();
+      onlineStateTimer = setInterval(sendOnlineState, 200);
+    }
+    function stopOnlineStateTimer() {
+      if (onlineStateTimer) { clearInterval(onlineStateTimer); onlineStateTimer = null; }
+    }
+    function stopOnlineTransport() {
+      stopOnlineStateTimer();
+      onlineRaceStarted = false;
+      onlineRaceEnded = false;
+      onlineRole = null;
+      opponentState = null;
+      if (onlineConn) { try { onlineConn.close(); } catch (e) {} onlineConn = null; }
+      if (onlinePeer) { try { onlinePeer.destroy(); } catch (e) {} onlinePeer = null; }
+    }
+    function setupOnlineConn() {
+      onlineConn.on('data', handleOnlineData);
+      onlineConn.on('close', () => {
+        setOnlineStatus(onlineRaceStarted && !onlineRaceEnded ? '對手已離線，判定獲勝' : '對手已離線');
+        if (onlineRaceStarted && !onlineRaceEnded) endOnlineRace(true);
+      });
+    }
+    function handleOnlineData(data) {
+      if (!data) return;
+      if (data.type === 'state') {
+        opponentState = data.state;
+        if (score2El) score2El.textContent = Math.floor(data.state.score || 0);
+        if (hp2DisplayEl) {
+          const ohp = Math.max(0, Math.min(5, data.state.hp ?? 5));
+          hp2DisplayEl.textContent = '❤️'.repeat(ohp) + '🖤'.repeat(5 - ohp);
+        }
+        if (onlineRaceStarted && !onlineRaceEnded && data.state.alive === false) endOnlineRace(true);
+      } else if (data.type === 'start') {
+        beginOnlineRace();
+      } else if (data.type === 'hello') {
+        setOnlineStatus(`對手「${data.nickname || '二號玩家'}」已加入，等待房主開始`);
+        const btn = document.getElementById('btn-online-start');
+        if (btn && onlineRole === 'host') btn.disabled = false;
+      }
+    }
+    function beginOnlineRace() {
+      onlineRaceEnded = false;
+      localAlive = true;
+      onlineRaceStarted = true;
+      startGame();
+      startOnlineStateTimer();
+    }
+    function endOnlineRace(won) {
+      if (onlineRaceEnded) return;
+      onlineRaceEnded = true;
+      stopOnlineStateTimer();
+      isPlaying = false;
+      deactivateShield(false);
+      if (won) sound.playShieldActivate();
+      const myScore = Math.floor(score);
+      const oppScore = opponentState ? Math.floor(opponentState.score || 0) : 0;
+      let isNewRecord = false;
+      if (myScore > highScore) {
+        highScore = myScore;
+        localStorage.setItem('space_runner_high_score', highScore);
+        highScoreEl.textContent = highScore;
+        isNewRecord = true;
+      }
+      if (myScore > 0) {
+        saveLeaderboardRecord(currentNickname(), myScore, runSeconds);
+        pushLeaderboardRecord(currentNickname(), myScore, runSeconds);
+      }
+      renderLeaderboard();
+      overlayTitle.textContent = won ? '您獲勝了！' : '對方獲勝！';
+      overlayDesc.textContent = `您 ${myScore} 分 · 對手 ${oppScore} 分`;
+      finalScoreEl.textContent = myScore;
+      finalScorePanel.classList.add('visible');
+      showAward(myScore, isNewRecord, currentNickname());
+      startBtn.textContent = '再玩一次';
+      overlay.classList.remove('hidden');
+      onlineRaceStarted = false; // 比賽結束，回到未開賽狀態（可重新建立／加入房間）
+      setOnlineStatus(won ? '恭喜獲勝！可重新建立房間再來一局' : '惜敗，再建立房間挑戰一次');
+    }
+    function genRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+    document.getElementById('btn-create-room')?.addEventListener('click', () => {
+      if (typeof Peer === 'undefined') { setOnlineStatus('PeerJS 載入失敗，請檢查網路'); return; }
+      stopOnlineTransport();
+      onlineRole = 'host';
+      const code = genRoomCode();
+      onlinePeer = new Peer('klnes-runner-' + code);
+      document.getElementById('room-code-display').textContent = '房號：' + code;
+      setOnlineStatus('建立房間中…');
+      onlinePeer.on('open', () => setOnlineStatus(`房號 ${code}，等待對手加入…`));
+      onlinePeer.on('connection', (conn) => {
+        onlineConn = conn;
+        setupOnlineConn();
+        setOnlineStatus('對手已加入！由房主按「開始競速」');
+        document.getElementById('btn-online-start').disabled = false;
+      });
+      onlinePeer.on('error', (err) => {
+        setOnlineStatus('連線錯誤：' + err.type + '（房號可能被占用，換一組再建立）');
+      });
+    });
+    document.getElementById('btn-join-room')?.addEventListener('click', () => {
+      if (typeof Peer === 'undefined') { setOnlineStatus('PeerJS 載入失敗，請檢查網路'); return; }
+      const code = (document.getElementById('room-code-input')?.value || '').trim().toUpperCase();
+      if (!code) { setOnlineStatus('請先輸入房號'); return; }
+      stopOnlineTransport();
+      onlineRole = 'guest';
+      onlinePeer = new Peer();
+      setOnlineStatus('連線中…');
+      onlinePeer.on('open', () => {
+        onlineConn = onlinePeer.connect('klnes-runner-' + code, { reliable: true });
+        setupOnlineConn();
+        onlineConn.on('open', () => {
+          setOnlineStatus('已加入房間，等待房主開始…');
+          onlineSend({ type: 'hello', nickname: currentNickname() });
+        });
+      });
+      onlinePeer.on('error', (err) => {
+        setOnlineStatus(err.type === 'peer-unavailable' ? '找不到此房號，請確認房間代碼' : '連線錯誤：' + err.type);
+      });
+    });
+    document.getElementById('btn-online-start')?.addEventListener('click', () => {
+      if (onlineRole !== 'host') return;
+      onlineSend({ type: 'start' });
+      beginOnlineRace();
+    });
+    // 初始套用延到 player2Group 建立後（見下方 groundShadow2 建立處）
 
     // 森林賽道樹木（trees 資料夾，高度與槺榔大冒險來源設定一致；4.glb 為露營場景不採用）
     const TREE_FILES = [
@@ -2305,6 +2779,26 @@
     groundShadow.position.set(0, 0.03, 2);
     groundShadow.visible = false;
     trackGroup.add(groundShadow);
+
+    // 二號玩家（雙人競速）：模型群組、護盾球罩與落地光圈（位置在 z=0.8，略在前方）
+    const player2Group = new THREE.Group();
+    const shieldDome2Mat = new THREE.MeshStandardMaterial({
+      color: 0xfb923c, emissive: 0xea580c, emissiveIntensity: 0.5, transparent: true, opacity: 0.32,
+    });
+    const shieldDome2 = new THREE.Mesh(new THREE.SphereGeometry(1.55, 24, 24), shieldDome2Mat);
+    shieldDome2.position.y = 0.95;
+    shieldDome2.visible = false;
+    player2Group.add(shieldDome2);
+    player2Group.position.set(0, 0, 0.8);
+    player2Group.visible = false;
+    scene.add(player2Group);
+    const groundShadow2 = new THREE.Mesh(groundShadowGeo, new THREE.MeshBasicMaterial({
+      color: 0xfb923c, transparent: true, opacity: 0.45, side: THREE.DoubleSide,
+    }));
+    groundShadow2.position.set(0, 0.03, 0.8);
+    groundShadow2.visible = false;
+    trackGroup.add(groundShadow2);
+    applyMode(isOnlineMode ? 'online' : is2P ? '2p' : '1p'); // 群組就緒後再套用模式
 
     // 視角切換：third = 第三人稱（預設，每次開啟皆為第三人稱）、first = 第一人稱（遊戲中按 V 也可切換）
     let currentView = 'third';
@@ -2949,8 +3443,13 @@
         }
         const expected = normalizeAnswer(quizCurrent.answer);
         const ok = normalizeAnswer(submitted) === expected;
+        if (quizScoreTarget === 'p2') {
+        score2 = ok ? score2 + QUIZ_CORRECT_SCORE : Math.max(0, score2 + QUIZ_WRONG_SCORE);
+      } else {
         score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
+      }
         scoreEl.textContent = Math.floor(score);
+        if (score2El) score2El.textContent = Math.floor(score2);
         quizFeedbackEl.innerHTML =
           `<b>${ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`}</b><br>` +
           `正確答案：<b>${escapeHtml(quizCurrent.answer)}</b><br>` +
@@ -2974,8 +3473,13 @@
       }
       const expected = normalizeAnswer(quizCurrent.word);
       const ok = normalizeAnswer(val) === expected;
-      score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
+      if (quizScoreTarget === 'p2') {
+        score2 = ok ? score2 + QUIZ_CORRECT_SCORE : Math.max(0, score2 + QUIZ_WRONG_SCORE);
+      } else {
+        score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
+      }
       scoreEl.textContent = Math.floor(score);
+      if (score2El) score2El.textContent = Math.floor(score2);
       quizFeedbackEl.textContent = ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`;
       quizFeedbackEl.className = ok ? 'ok' : 'no';
       hideQuiz(); // 送出後直接繼續探險，結果以提示條顯示
@@ -3115,11 +3619,16 @@
       return false;
     }
 
-    function killSlime(s) {
+    function killSlime(s, scorer = 'p1') {
       s.dead = true;
       const gain = s.variant.points; // 無倒數計時：依顏色給分（綠10、紅20、紫30、金50）
-      score += gain;
-      scoreEl.textContent = Math.floor(score);
+      if (scorer === 'p2') {
+        score2 += gain;
+        if (score2El) score2El.textContent = Math.floor(score2);
+      } else {
+        score += gain;
+        scoreEl.textContent = Math.floor(score);
+      }
       burstParticles(new THREE.Vector3(s.group.position.x, 0.9, s.group.position.z), s.variant.color);
       trackGroup.remove(s.group);
     }
@@ -3137,7 +3646,10 @@
         clearTimeout(damageFlashTimer);
         damageFlashTimer = setTimeout(() => damageFlashEl.classList.remove('show'), 220);
       }
-      if (hp <= 0) endGame();
+      if (hp <= 0) {
+        if (is2P) eliminatePlayer1();
+        else endGame();
+      }
     }
 
     function updateSlimes(delta) {
@@ -3220,6 +3732,54 @@
           }
         }
 
+        // 雙人模式：二號玩家跳過／踩扁擊破（分數歸二號）或碰到扣血
+        if (is2P && alive2 && !s.dead) {
+          const jumpedOver2 =
+            jumping2 &&
+            player2Group.position.y > 0.8 &&
+            Math.abs(s.group.position.x - player2Group.position.x) < 1.5 &&
+            Math.abs(s.group.position.z - player2Group.position.z) < 1.3;
+          player2Box.setFromObject(player2Group);
+          player2Box.expandByScalar(-0.18);
+          const hit2 = player2Box.intersectsBox(obstacleBox);
+          if (jumpedOver2 && !hit2) {
+            killSlime(s, 'p2');
+            slimes.splice(i, 1);
+            continue;
+          }
+          if (hit2) {
+            const stomping2 = jumping2 && vy2 < 0 && player2Group.position.y > 0.45;
+            if (stomping2) {
+              killSlime(s, 'p2');
+              slimes.splice(i, 1);
+              vy2 = 9;
+              jumping2 = true;
+              playAnimFor(player2Mixer, player2Actions, 'jump', THREE.LoopOnce);
+              continue;
+            }
+            if (invulnTimer2 <= 0) {
+              hp2--;
+              invulnTimer2 = 1.5;
+              updateHp2HUD();
+              const dir2 = player2Group.position.x >= s.group.position.x ? 1 : -1;
+              player2Group.position.x = THREE.MathUtils.clamp(
+                player2Group.position.x + dir2 * 1.4,
+                -LANE_WIDTH,
+                LANE_WIDTH
+              );
+              if (damageFlashEl) {
+                damageFlashEl.classList.add('show');
+                clearTimeout(damageFlashTimer);
+                damageFlashTimer = setTimeout(() => damageFlashEl.classList.remove('show'), 220);
+              }
+              if (hp2 <= 0) {
+                eliminatePlayer2();
+                break;
+              }
+            }
+          }
+        }
+
         if (s.group.position.z > 12) {
           trackGroup.remove(s.group);
           slimes.splice(i, 1);
@@ -3257,6 +3817,122 @@
       shieldTimer = 0;
       shieldDome.visible = false;
       if (shieldBoxEl) shieldBoxEl.classList.remove('active');
+    }
+
+    // 二號玩家護盾與競速結束
+    function activateShield2() {
+      hasShield2 = true;
+      shieldTimer2 = SHIELD_DURATION;
+      shieldDome2.visible = true;
+      sound.playShieldActivate();
+      showFloatingMessage('二號玩家獲得能量護盾！', '#fb923c');
+    }
+    function deactivateShield2(playExpireSound = false) {
+      if (hasShield2 && playExpireSound) sound.playShieldExpire();
+      hasShield2 = false;
+      shieldTimer2 = 0;
+      shieldDome2.visible = false;
+    }
+    function updateHp2HUD() {
+      if (hp2DisplayEl) hp2DisplayEl.textContent = '❤️'.repeat(Math.max(0, hp2)) + '🖤'.repeat(Math.max(0, 5 - hp2));
+    }
+    updateHp2HUD();
+
+    function endRace(winner) {
+      isPlaying = false;
+      deactivateShield(false);
+      deactivateShield2(false);
+      sound.playExplosion();
+      triggerImpact(0.5);
+      groundShadow.visible = false;
+      groundShadow2.visible = false;
+      const winnerScore = Math.floor(winner === 'p1' ? score : score2);
+      let isNewRecord = false;
+      if (winnerScore > highScore) {
+        highScore = winnerScore;
+        localStorage.setItem('space_runner_high_score', highScore);
+        highScoreEl.textContent = highScore;
+        isNewRecord = true;
+      }
+      const winnerName = winner === 'p1' ? currentNickname() : currentNickname2();
+      if (winnerScore > 0) {
+        saveLeaderboardRecord(winnerName, winnerScore, runSeconds);
+        pushLeaderboardRecord(winnerName, winnerScore, runSeconds);
+      }
+      renderLeaderboard();
+      overlayTitle.textContent = winner === 'p1' ? '一號玩家獲勝！' : '二號玩家獲勝！';
+      overlayDesc.textContent = `一號 ${Math.floor(score)} 分 · 二號 ${Math.floor(score2)} 分`;
+      finalScoreEl.textContent = winnerScore;
+      finalScorePanel.classList.add('visible');
+      showAward(winnerScore, isNewRecord, winnerName);
+      startBtn.textContent = '再玩一次';
+      overlay.classList.remove('hidden');
+    }
+    function eliminatePlayer1() {
+      playPlayerAnimation('die', THREE.LoopOnce);
+      endRace('p2');
+    }
+    function eliminatePlayer2() {
+      alive2 = false;
+      playAnimFor(player2Mixer, player2Actions, 'die', THREE.LoopOnce);
+      endRace('p1');
+    }
+
+    // 二號玩家物理（換道、跳躍、俯衝、護盾計時、落地光圈）
+    function updatePlayer2(delta) {
+      if (!is2P || !alive2) return;
+      if (invulnTimer2 > 0) invulnTimer2 -= delta;
+      player2Group.visible = invulnTimer2 > 0 ? Math.floor(clock.elapsedTime * 12) % 2 === 0 : true;
+
+      const targetX2 = LANES[lane2];
+      const diffX2 = targetX2 - player2Group.position.x;
+      player2Group.position.x += diffX2 * 14 * delta;
+      player2Group.rotation.z = -diffX2 * 0.28;
+
+      const wasDiving2 = diveTimer2 > 0;
+      if (diveTimer2 > 0) diveTimer2 -= delta;
+      if (jumping2) {
+        vy2 -= GRAVITY * delta;
+        player2Group.position.y += vy2 * delta;
+        player2Group.rotation.x = THREE.MathUtils.clamp(vy2 * 0.032, -0.45, 0.45);
+        player2Group.scale.set(1, 1, 1);
+        if (player2Group.position.y <= 0) {
+          player2Group.position.y = 0;
+          vy2 = 0;
+          jumping2 = false;
+          if (diveTimer2 > 0) playAnimFor(player2Mixer, player2Actions, 'crouch', THREE.LoopRepeat);
+          else {
+            player2Group.rotation.x = 0;
+            playAnimFor(player2Mixer, player2Actions, 'sprint');
+          }
+        }
+      } else if (diveTimer2 > 0) {
+        player2Group.rotation.x = -0.18;
+        player2Group.scale.set(1.12, 0.58, 1.08);
+      } else {
+        if (wasDiving2) playAnimFor(player2Mixer, player2Actions, 'sprint');
+        player2Group.rotation.x += (0 - player2Group.rotation.x) * Math.min(1, 15 * delta);
+        player2Group.scale.lerp(_oneScale, Math.min(1, 15 * delta));
+      }
+
+      if (!player2Mixer && player2Model) {
+        const bob = !jumping2 && diveTimer2 <= 0 ? Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.08 : 0;
+        player2Model.position.y = (player2Model.userData.baseY || 0) + bob;
+      }
+
+      if (hasShield2) {
+        shieldTimer2 -= delta;
+        shieldDome2.rotation.y += 1.5 * delta;
+        shieldDome2Mat.opacity = 0.25 + Math.sin(clock.elapsedTime * 8) * 0.1;
+        if (shieldTimer2 <= 0) deactivateShield2(true);
+      }
+
+      groundShadow2.visible = true;
+      groundShadow2.position.x = player2Group.position.x;
+      groundShadow2.position.z = player2Group.position.z;
+      const h2 = Math.max(0, player2Group.position.y);
+      groundShadow2.scale.setScalar(Math.max(0.45, 1 - h2 * 0.18));
+      groundShadow2.material.opacity = Math.max(0.18, 0.5 - h2 * 0.1);
     }
 
     // 7. 玩家控制
@@ -3299,7 +3975,41 @@
       sound.playDive();
     }
 
+    // 二號玩家控制（方向鍵）
+    function moveLeft2() {
+      if (!isPlaying || quizActive || !is2P || !alive2) return;
+      if (lane2 > 0) { lane2--; sound.playMove(); }
+    }
+    function moveRight2() {
+      if (!isPlaying || quizActive || !is2P || !alive2) return;
+      if (lane2 < 2) { lane2++; sound.playMove(); }
+    }
+    function jump2() {
+      if (!isPlaying || quizActive || !is2P || !alive2 || jumping2) return;
+      jumping2 = true;
+      diveTimer2 = 0;
+      vy2 = JUMP_VELOCITY;
+      sound.playJump();
+      playAnimFor(player2Mixer, player2Actions, 'jump', THREE.LoopOnce);
+    }
+    function dive2() {
+      if (!isPlaying || quizActive || !is2P || !alive2) return;
+      if (jumping2) {
+        vy2 = FAST_FALL_VEL;
+        diveTimer2 = DIVE_DURATION;
+      } else {
+        diveTimer2 = DIVE_DURATION;
+        playAnimFor(player2Mixer, player2Actions, 'crouch', THREE.LoopRepeat);
+      }
+      sound.playDive();
+    }
+
     window.addEventListener('keydown', (e) => {
+      // 說明視窗開啟時僅 Esc 可關閉
+      if (helpActive) {
+        if (e.key === 'Escape') closeHelp();
+        return;
+      }
       // 答題中或在輸入框／選單中打字時，不觸發遊戲控制（詳解顯示時空白鍵可立即繼續）
       if (quizActive) {
         if (e.key === ' ' && quizFeedbackPending) {
@@ -3309,6 +4019,20 @@
         return;
       }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (is2P) {
+        if (e.key === 'a' || e.key === 'A') moveLeft();
+        else if (e.key === 'd' || e.key === 'D') moveRight();
+        else if (e.key === ' ' || e.key === 'w' || e.key === 'W') { e.preventDefault(); jump(); }
+        else if (e.key === 's' || e.key === 'S') dive();
+        else if (e.key === 'ArrowLeft') moveLeft2();
+        else if (e.key === 'ArrowRight') moveRight2();
+        else if (e.key === 'ArrowUp') { e.preventDefault(); jump2(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); dive2(); }
+        else if (e.key === 'm' || e.key === 'M') toggleSoundUI();
+        else if (e.key === 'v' || e.key === 'V') applyView(currentView === 'first' ? 'third' : 'first');
+        else if (e.key === 'Enter' && !isPlaying) startGame();
+        return;
+      }
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         moveLeft();
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
@@ -3332,6 +4056,10 @@
     document.getElementById('btn-jump').addEventListener('click', jump);
     document.getElementById('btn-right').addEventListener('click', moveRight);
     document.getElementById('btn-dive').addEventListener('click', dive);
+    document.getElementById('btn2-left').addEventListener('click', moveLeft2);
+    document.getElementById('btn2-jump').addEventListener('click', jump2);
+    document.getElementById('btn2-dive').addEventListener('click', dive2);
+    document.getElementById('btn2-right').addEventListener('click', moveRight2);
 
     // 手機滑動手勢：上下左右滑動直接操控
     let touchStartX = 0;
@@ -3359,6 +4087,11 @@
 
     // 8. 遊戲流程控制
     function startGame() {
+      if (isOnlineMode && !onlineRaceStarted) {
+        showFloatingMessage('請先建立或加入線上房間開始競速', '#facc15');
+        setOnlineStatus('請先建立或加入房間，並由房主按「開始競速」');
+        return;
+      }
       sound.init();
       // 清除舊障礙物與水晶
       obstacles.forEach(obs => releaseObstacle(obs));
@@ -3395,7 +4128,24 @@
       nextSlimeDelay = 3 + Math.random() * 2;
       hp = MAX_HP;
       invulnTimer = 0;
+      localAlive = true;
       updateHpHUD();
+      // 二號玩家重置
+      lane2 = 1;
+      jumping2 = false;
+      diveTimer2 = 0;
+      vy2 = 0;
+      hp2 = 5;
+      invulnTimer2 = 0;
+      score2 = 0;
+      alive2 = true;
+      deactivateShield2(false);
+      player2Group.position.set(0, 0, 0.8);
+      player2Group.rotation.set(0, 0, 0);
+      player2Group.scale.set(1, 1, 1);
+      if (is2P) player2Group.visible = true;
+      updateHp2HUD();
+      if (score2El) score2El.textContent = '0';
       if (damageFlashEl) damageFlashEl.classList.remove('show');
       hideQuiz();
       quizToastEl.className = '';
@@ -3472,7 +4222,7 @@
       `;
     }
 
-    function showAward(finalInt, isNewRecord) {
+    function showAward(finalInt, isNewRecord, recipientName) {
       if (!awardPanelEl) return;
       const tier = AWARD_TIERS.find((t) => finalInt >= t.minScore) || AWARD_TIERS[AWARD_TIERS.length - 1];
       awardPanelEl.className = `award-card ${tier.cls || ''}`; // 五種獎狀版式
@@ -3484,7 +4234,7 @@
       const medalBox = document.getElementById('medal-svg-box');
       if (medalBox) medalBox.innerHTML = createMedalSVG(tier);
       const nickEl = document.getElementById('cert-nickname');
-      if (nickEl) nickEl.textContent = currentNickname();
+      if (nickEl) nickEl.textContent = recipientName || currentNickname();
       const rankNameEl = document.getElementById('award-rank-name');
       if (rankNameEl) rankNameEl.textContent = tier.name;
       const rankDescEl = document.getElementById('award-rank-desc');
@@ -3530,11 +4280,26 @@
     }
 
     function endGame() {
+      // 線上競速中陣亡：先回報對手，等待判定後再顯示結果
+      if (isOnlineMode && onlineRaceStarted && !onlineRaceEnded) {
+        isPlaying = false;
+        localAlive = false;
+        deactivateShield(false);
+        sound.playExplosion();
+        triggerImpact(0.5);
+        groundShadow.visible = false;
+        groundShadow2.visible = false;
+        playPlayerAnimation('die', THREE.LoopOnce);
+        sendOnlineState();
+        showFloatingMessage('已陣亡，等待對手結果…', '#f87171');
+        return;
+      }
       isPlaying = false;
       deactivateShield(false);
       sound.playExplosion();
       triggerImpact(0.5); // 爆炸鏡頭震動（較強）+ 頓幀
       groundShadow.visible = false;
+      groundShadow2.visible = false;
       isJumping = false;
       playerVelocityY = 0;
       playerGroup.position.y = 0;
@@ -3585,13 +4350,14 @@
     const clock = new THREE.Clock();
     const playerBox = new THREE.Box3();
     const obstacleBox = new THREE.Box3();
+    const player2Box = new THREE.Box3();
 
     function animate() {
       requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.1);
 
-      // 學習卡開啟時暫停全部活動（仍呼叫 getDelta 避免恢復時跳幀）
-      if (quizActive) {
+      // 學習卡／說明視窗開啟時暫停全部活動（仍呼叫 getDelta 避免恢復時跳幀）
+      if (quizActive || helpActive) {
         renderer.render(scene, camera);
         return;
       }
@@ -3607,6 +4373,10 @@
         // 隨時間提升速度與分數
         gameSpeed = Math.min(MAX_SPEED, gameSpeed + SPEED_INCREMENT * delta);
         score += gameSpeed * delta * 0.5;
+        if (is2P) {
+          score2 += gameSpeed * delta * 0.5;
+          if (score2El) score2El.textContent = Math.floor(score2);
+        }
         runSeconds += delta; // 存活秒數（答題暫停時不計）
 
         // 護盾倒數（歸零時失效並播放降頻提示）
@@ -3665,6 +4435,9 @@
         groundShadow.scale.setScalar(Math.max(0.45, 1 - heightOffset * 0.18));
         groundShadow.material.opacity = Math.max(0.18, 0.5 - heightOffset * 0.1);
 
+        // 二號玩家物理（雙人模式）
+        if (is2P) updatePlayer2(delta);
+
         // 地板網格捲動效果
         gridHelper.position.z += gameSpeed * delta;
         if (gridHelper.position.z > -58) {
@@ -3706,8 +4479,31 @@
               obstacles.splice(i, 1);
               continue;
             }
-            endGame();
+            if (is2P) eliminatePlayer1();
+            else endGame();
             break;
+          }
+
+          // 雙人模式：二號玩家獨立碰撞（護盾撞碎或淘汰）
+          if (is2P && alive2) {
+            player2Box.setFromObject(player2Group);
+            player2Box.expandByScalar(-0.18);
+            if (player2Box.intersectsBox(obstacleBox)) {
+              if (hasShield2) {
+                deactivateShield2(false);
+                score2 += 100;
+                if (score2El) score2El.textContent = Math.floor(score2);
+                sound.playShieldSmash();
+                triggerImpact(0.28);
+                burstParticles(obs.mesh.position, obs.color || 0xf59e0b);
+                showFloatingMessage('二號護盾撞碎障礙 +100！', '#fb923c');
+                releaseObstacle(obs);
+                obstacles.splice(i, 1);
+                continue;
+              }
+              eliminatePlayer2();
+              break;
+            }
           }
 
           // 立體閃避技巧加分：跳越低柵欄／俯衝鑽過高空橫樑（各限一次，須在玩家車道）
@@ -3723,6 +4519,23 @@
                 score += 40;
                 scoreEl.textContent = Math.floor(score);
                 showFloatingMessage('俯衝閃避 +40！', '#c084fc');
+              }
+            }
+          }
+
+          // 二號玩家立體技巧加分（與一號共用每障礙一次旗標）
+          if (is2P && alive2 && !obs.styleBonusAwarded && obs.mesh.position.z > player2Group.position.z + 0.8) {
+            if ((obs.lanes || [obs.lane]).includes(lane2)) {
+              if (obs.type === 'low' && player2Group.position.y > 0.95) {
+                obs.styleBonusAwarded = true;
+                score2 += 40;
+                if (score2El) score2El.textContent = Math.floor(score2);
+                showFloatingMessage('二號飛越柵欄 +40！', '#fb923c');
+              } else if (obs.type === 'high' && diveTimer2 > 0) {
+                obs.styleBonusAwarded = true;
+                score2 += 40;
+                if (score2El) score2El.textContent = Math.floor(score2);
+                showFloatingMessage('二號俯衝閃避 +40！', '#c084fc');
               }
             }
           }
@@ -3761,8 +4574,26 @@
               learningCrystalsCollected++;
               trackGroup.remove(item.group);
               items.splice(i, 1);
+              quizScoreTarget = 'p1';
               openQuiz(); // 跳出學習卡並暫停；水晶本身不加分，分數只來自答題
               continue;
+            }
+
+            // 雙人模式：二號玩家碰到水晶（分數歸拾取者，答題分數由其取得）
+            if (is2P && alive2) {
+              player2Box.setFromObject(player2Group);
+              player2Box.expandByScalar(-0.18);
+              obstacleBox.setFromObject(item.group);
+              obstacleBox.expandByScalar(0.1);
+              if (player2Box.intersectsBox(obstacleBox)) {
+                crystalsRemaining--;
+                learningCrystalsCollected++;
+                trackGroup.remove(item.group);
+                items.splice(i, 1);
+                quizScoreTarget = 'p2';
+                openQuiz();
+                continue;
+              }
             }
 
             // 移除超出畫面的水晶
@@ -3807,6 +4638,25 @@
         if (item.mesh.position.z > 12) {
           trackGroup.remove(item.mesh);
           shieldItems.splice(i, 1);
+        }
+      }
+
+      // 雙人模式：二號玩家拾取護盾（各自獨立護盾）
+      if (is2P && alive2) {
+        for (let i = shieldItems.length - 1; i >= 0; i--) {
+          const item = shieldItems[i];
+          player2Box.setFromObject(player2Group);
+          player2Box.expandByScalar(-0.18);
+          obstacleBox.setFromObject(item.mesh);
+          obstacleBox.expandByScalar(0.15);
+          if (player2Box.intersectsBox(obstacleBox)) {
+            score2 += 80;
+            if (score2El) score2El.textContent = Math.floor(score2);
+            activateShield2();
+            burstParticles(item.mesh.position, 0x34d399);
+            trackGroup.remove(item.mesh);
+            shieldItems.splice(i, 1);
+          }
         }
       }
 
