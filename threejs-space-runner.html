@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>槺榔障礙跑酷賽 (Three.js)</title>
+  <title>槺榔英文單字跑酷賽 (Three.js)</title>
   <style>
     * {
       box-sizing: border-box;
@@ -168,13 +168,34 @@
     /* 年級／週次選擇 */
     .learn-selects {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 20px;
       font-size: 14px;
       color: #94a3b8;
+    }
+    .select-row {
+      display: grid;
+      grid-template-columns: 44px 152px 44px 182px;
+      align-items: center;
+      justify-content: center;
+      column-gap: 10px;
+      row-gap: 10px;
+    }
+    .select-row label {
+      display: contents; /* 標籤文字與選單各自成為格線項目，欄位才能對齊 */
+      text-align: right;
+      white-space: nowrap;
+    }
+    .select-row #nickname-input {
+      width: 100%;
+      box-sizing: border-box;
+    }
+    @media (max-width: 560px) {
+      .select-row {
+        grid-template-columns: 44px 1fr 44px 1fr;
+      }
     }
     .learn-selects select {
       padding: 6px 10px;
@@ -505,7 +526,7 @@
   <div id="curve-indicator"></div>
 
   <div id="overlay">
-    <h1 id="overlay-title">槺榔障礙跑酷賽</h1>
+    <h1 id="overlay-title">槺榔英文單字跑酷賽</h1>
     <div id="final-score-panel">
       <div class="score-label">最終得分</div>
       <div class="final-score-num" id="final-score">0</div>
@@ -522,34 +543,45 @@
           <div>手機：點擊下方按鈕（左／跳／右）</div>
         </div>
         <div class="learn-selects">
-          <label>視角
-            <select id="view-select">
-              <option value="third">第三人稱</option>
-              <option value="first">第一人稱</option>
-            </select>
-          </label>
-          <label>賽道
-            <select id="track-select">
-              <option value="sky">天空賽道</option>
-              <option value="desert">沙漠賽道</option>
-          <option value="forest">森林賽道</option>
-          <option value="city">城市街道賽道</option>
-            </select>
-          </label>
-          <label>年級
-            <select id="grade-select">
-              <option value="3">三年級</option>
-              <option value="4">四年級</option>
-              <option value="5">五年級</option>
-              <option value="6">六年級</option>
-            </select>
-          </label>
-          <label>週次 <select id="week-select"></select></label>
+          <div class="select-row">
+            <label>角色
+              <select id="character-select">
+                <option value="a">A 方塊小人</option>
+                <option value="b" selected>B 騎士</option>
+                <option value="c">C 圓球夥伴</option>
+              </select>
+            </label>
+            <label>賽道
+              <select id="track-select">
+                <option value="sky">天空賽道</option>
+                <option value="desert">沙漠賽道</option>
+                <option value="forest">森林賽道</option>
+                <option value="city">城市街道賽道</option>
+              </select>
+            </label>
+          </div>
+          <div class="select-row">
+            <label>年級
+              <select id="grade-select">
+                <option value="3">三年級</option>
+                <option value="4">四年級</option>
+                <option value="5">五年級</option>
+                <option value="6">六年級</option>
+              </select>
+            </label>
+            <label>週次 <select id="week-select"></select></label>
+          </div>
+          <div class="select-row">
+            <label>視角
+              <select id="view-select">
+                <option value="third">第三人稱</option>
+                <option value="first">第一人稱</option>
+              </select>
+            </label>
+            <label for="nickname-input">暱稱</label>
+            <input id="nickname-input" type="text" maxlength="12" placeholder="輸入你的暱稱" autocomplete="off">
+          </div>
           <span id="learn-status"></span>
-        </div>
-        <div class="nickname-row">
-          <label for="nickname-input">暱稱</label>
-          <input id="nickname-input" type="text" maxlength="12" placeholder="輸入你的暱稱" autocomplete="off">
         </div>
       </div>
       <!-- 右側：排行榜卡 -->
@@ -812,6 +844,7 @@
     const startBtn = document.getElementById('start-btn');
     const trackSelectEl = document.getElementById('track-select');
     const viewSelectEl = document.getElementById('view-select');
+    const characterSelectEl = document.getElementById('character-select');
     const gradeSelectEl = document.getElementById('grade-select');
     const weekSelectEl = document.getElementById('week-select');
     const learnStatusEl = document.getElementById('learn-status');
@@ -1556,36 +1589,71 @@
 
     const gltfLoader = new GLTFLoader();
     gltfLoader.setMeshoptDecoder(MeshoptDecoder); // b.glb 使用 Meshopt 壓縮
-    gltfLoader.load(
-      'b.glb',
-      (gltf) => {
-        const model = gltf.scene;
 
-        // 以模型實際邊界調整大小，讓模型高度一致
-        const initBox = new THREE.Box3().setFromObject(model);
-        const initSize = initBox.getSize(new THREE.Vector3());
-        const targetHeight = 1.8;
-        if (initSize.y > 0) model.scale.setScalar(targetHeight / initSize.y);
+    // 可選角色：A 方塊小人（a.glb）／B 騎士（b.glb，有骨架動畫）／C 圓球夥伴（c.glb）
+    let playerModel = null;
+    let playerLoadToken = 0;
+    let currentCharacter = 'b';
+    try {
+      const savedChar = localStorage.getItem('spaceRunnerCharacter');
+      if (savedChar === 'a' || savedChar === 'b' || savedChar === 'c') currentCharacter = savedChar;
+    } catch (e) {}
 
-        // glTF 角色通常面向 +Z，轉向 -Z（跑道前方）
-        model.rotation.y = Math.PI;
+    function loadPlayerCharacter(charId) {
+      const token = ++playerLoadToken;
+      if (playerModel) {
+        playerGroup.remove(playerModel);
+        playerModel = null;
+      }
+      playerMixer = null;
+      playerActions = {};
+      gltfLoader.load(
+        `characters/${charId}.glb`,
+        (gltf) => {
+          if (token !== playerLoadToken) return; // 已切換到別的角色，忽略過期回呼
+          const model = gltf.scene;
 
-        // 加入 playerGroup 前先量測並置中、貼地，避免群組變換影響計算
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-        model.position.set(-center.x, -box.min.y, -center.z);
+          // 以模型實際邊界調整大小，讓模型高度一致
+          const initBox = new THREE.Box3().setFromObject(model);
+          const initSize = initBox.getSize(new THREE.Vector3());
+          const targetHeight = 1.8;
+          if (initSize.y > 0) model.scale.setScalar(targetHeight / initSize.y);
 
-        playerGroup.add(model);
+          // glTF 角色通常面向 +Z，轉向 -Z（跑道前方）
+          model.rotation.y = Math.PI;
 
-        playerMixer = new THREE.AnimationMixer(model);
-        gltf.animations.forEach((clip) => {
-          playerActions[clip.name] = playerMixer.clipAction(clip);
-        });
-        playPlayerAnimation('sprint');
-      },
-      undefined,
-      (error) => console.error('無法載入 b.glb：', error)
-    );
+          // 加入 playerGroup 前先量測並置中、貼地，避免群組變換影響計算
+          const box = new THREE.Box3().setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -box.min.y, -center.z);
+          model.userData.baseY = model.position.y;
+
+          playerGroup.add(model);
+          playerModel = model;
+
+          if (gltf.animations && gltf.animations.length) {
+            playerMixer = new THREE.AnimationMixer(model);
+            gltf.animations.forEach((clip) => {
+              playerActions[clip.name] = playerMixer.clipAction(clip);
+            });
+            playPlayerAnimation('sprint');
+          }
+        },
+        undefined,
+        (error) => {
+          if (token === playerLoadToken) console.error(`無法載入角色 ${charId}.glb：`, error);
+        }
+      );
+    }
+    if (characterSelectEl) {
+      characterSelectEl.value = currentCharacter;
+      characterSelectEl.addEventListener('change', () => {
+        currentCharacter = characterSelectEl.value;
+        try { localStorage.setItem('spaceRunnerCharacter', currentCharacter); } catch (e) {}
+        loadPlayerCharacter(currentCharacter);
+      });
+    }
+    loadPlayerCharacter(currentCharacter);
 
     // 森林賽道樹木（trees 資料夾，高度與槺榔大冒險來源設定一致；4.glb 為露營場景不採用）
     const TREE_FILES = [
@@ -2861,6 +2929,14 @@
 
       // 玩家模型動畫
       if (playerMixer) playerMixer.update(delta);
+      // 無骨架動畫的角色（A/C）以程式化彈跳補足移動感
+      if (!playerMixer && playerModel) {
+        const bob =
+          isPlaying && !isJumping && diveTimer <= 0
+            ? Math.abs(Math.sin(clock.elapsedTime * 10)) * 0.08
+            : 0;
+        playerModel.position.y = (playerModel.userData.baseY || 0) + bob;
+      }
 
       // 護盾道更新：前進旋轉，碰到即拾取（+80 分並啟動護盾）
       for (let i = shieldItems.length - 1; i >= 0; i--) {
