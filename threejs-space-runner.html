@@ -358,6 +358,20 @@
       white-space: nowrap;
     }
     #floating-msg.show { opacity: 1; transform: translate(-50%, -10px); }
+    #curve-indicator {
+      position: absolute;
+      top: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 4px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 11;
+      white-space: nowrap;
+    }
     /* 暱稱輸入與排行榜卡片 */
     .nickname-row {
       display: flex;
@@ -488,6 +502,7 @@
   </div>
   <div id="damage-flash"></div>
   <div id="floating-msg"></div>
+  <div id="curve-indicator"></div>
 
   <div id="overlay">
     <h1 id="overlay-title">槺榔障礙跑酷賽</h1>
@@ -502,7 +517,7 @@
         <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的萬聖節障礙物，挑戰最高分！</p>
         <div class="controls-hint">
           <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
-          <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，<span class="key">M</span> 靜音</div>
+          <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，俯衝：<span class="key">S</span> / <span class="key">↓</span>，<span class="key">M</span> 靜音</div>
           <div>能量護盾：拾取綠色光環，12 秒內撞碎障礙物 +100 分</div>
           <div>手機：點擊下方按鈕（左／跳／右）</div>
         </div>
@@ -570,6 +585,7 @@
   <div id="touch-controls">
     <button class="touch-btn" id="btn-left">◀</button>
     <button class="touch-btn" id="btn-jump">⬆</button>
+    <button class="touch-btn" id="btn-dive">⬇</button>
     <button class="touch-btn" id="btn-right">▶</button>
   </div>
 
@@ -623,6 +639,38 @@
         gain.connect(this.ctx.destination);
         osc.start(now);
         osc.stop(now + 0.085);
+      }
+      playJump() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(580, now + 0.18);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+      playDive() {
+        if (this.muted || !this.ctx) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
       }
       playShieldActivate() {
         if (this.muted || !this.ctx) return;
@@ -745,6 +793,10 @@
     let playerVelocityY = 0;
     const JUMP_VELOCITY = 12; // 跳躍初速
     const GRAVITY = 30; // 重力加速度（最高點約 2.4 單位，剛好越過障礙物）
+    const FAST_FALL_VEL = -24; // 空中俯衝急速下墜速度
+    const DIVE_DURATION = 0.65; // 地面俯衝持續時間（秒）
+    let diveTimer = 0; // > 0 代表正處於俯衝壓低狀態
+    const _oneScale = new THREE.Vector3(1, 1, 1);
 
     // DOM 元素
     const canvas = document.getElementById('game-canvas');
@@ -774,6 +826,7 @@
     const shieldBoxEl = document.getElementById('shield-box');
     const shieldStatusEl = document.getElementById('shield-status');
     const floatingMsgEl = document.getElementById('floating-msg');
+    const curveIndicatorEl = document.getElementById('curve-indicator');
     const soundToggleBtn = document.getElementById('sound-toggle');
     const nicknameInputEl = document.getElementById('nickname-input');
     const leaderboardListEl = document.getElementById('leaderboard-list');
@@ -844,6 +897,18 @@
     }
     soundToggleBtn?.addEventListener('click', toggleSoundUI);
 
+    // 曲道方向指示（依目前彎曲係數顯示左彎／右彎／地平線下潛，文字無變化時不更新 DOM）
+    let lastCurveText = '';
+    function updateCurveIndicator() {
+      if (!curveIndicatorEl) return;
+      const x = curveUniforms.uCurveX.value;
+      const text = x > 0.0015 ? '曲道：右彎 ↷' : x < -0.0015 ? '曲道：左彎 ↶' : '曲道：地平線下潛 ↓';
+      if (text !== lastCurveText) {
+        lastCurveText = text;
+        curveIndicatorEl.textContent = text;
+      }
+    }
+
     let msgTimeout = null;
     function showFloatingMessage(text, color = '#facc15') {
       if (!floatingMsgEl) return;
@@ -886,9 +951,86 @@
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050510);
     scene.fog = new THREE.FogExp2(0x050510, 0.018);
-    // 彎道感：賽道相關物件都掛在 trackGroup，在主迴圈讓它繞原點緩慢左右擺角
+    // 賽道群組（所有曲道材質的物件都掛在這裡）
     const trackGroup = new THREE.Group();
     scene.add(trackGroup);
+
+    // 全域曲道 Uniforms（參考 v5：只在 GPU 頂點著色器彎曲視覺，不影響碰撞座標）
+    const curveUniforms = {
+      uCurveX: { value: 0.0 }, // 遠端左右彎曲係數
+      uCurveY: { value: -0.0022 }, // 遠端地平線下沉係數
+      uCurveStart: { value: 6.0 }, // 從玩家前方多少距離開始彎曲
+    };
+    function applyCurvedShader(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uCurveX = curveUniforms.uCurveX;
+        shader.uniforms.uCurveY = curveUniforms.uCurveY;
+        shader.uniforms.uCurveStart = curveUniforms.uCurveStart;
+        shader.vertexShader = `
+          uniform float uCurveX;
+          uniform float uCurveY;
+          uniform float uCurveStart;
+          ${shader.vertexShader}
+        `.replace(
+          '#include <project_vertex>',
+          `
+          vec4 mvPosition = vec4( transformed, 1.0 );
+          #ifdef USE_INSTANCING
+            mvPosition = instanceMatrix * mvPosition;
+          #endif
+          vec4 worldPos = modelMatrix * mvPosition;
+          float distAhead = max(0.0, (4.0 - worldPos.z) - uCurveStart);
+          float distSq = distAhead * distAhead;
+          worldPos.x += uCurveX * distSq;
+          worldPos.y += uCurveY * distSq;
+          mvPosition = viewMatrix * worldPos;
+          gl_Position = projectionMatrix * mvPosition;
+          `
+        );
+      };
+      material.customProgramCacheKey = () => 'curved-world-v5';
+      return material;
+    }
+
+    // 分段網格（縱向線分段才能平滑彎曲；取代 THREE.GridHelper 的整線段）
+    function makeCurvedGrid(centerColor, gridColor) {
+      const size = 160;
+      const step = 4;
+      const positions = [];
+      const colors = [];
+      const cCenter = new THREE.Color(centerColor);
+      const cGrid = new THREE.Color(gridColor);
+      const pushSeg = (x1, z1, x2, z2, c) => {
+        positions.push(x1, 0, z1, x2, 0, z2);
+        colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+      };
+      for (let x = -size / 2; x <= size / 2; x += step) {
+        const c = x === 0 ? cCenter : cGrid;
+        for (let z = -size / 2; z < size / 2; z += step) pushSeg(x, z, x, z + step, c);
+      }
+      for (let z = -size / 2; z <= size / 2; z += step) {
+        const c = z === 0 ? cCenter : cGrid;
+        pushSeg(-size / 2, z, size / 2, z, c);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      const mat = applyCurvedShader(new THREE.LineBasicMaterial({ vertexColors: true }));
+      return new THREE.LineSegments(geo, mat);
+    }
+
+    // 遠方霓虹拱門（隨曲道一起彎曲，循環滾動）
+    const arches = [];
+    const archGeo = new THREE.TorusGeometry(6.2, 0.09, 8, 36, Math.PI);
+    const archMat = applyCurvedShader(new THREE.MeshBasicMaterial({
+      color: 0x00f0ff, transparent: true, opacity: 0.45,
+    }));
+    for (let i = 0; i < 8; i++) {
+      const arch = new THREE.Mesh(archGeo, archMat);
+      arch.position.set(0, 0, -15 - i * 22);
+      trackGroup.add(arch);
+      arches.push(arch);
+    }
 
     const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 150);
     camera.position.set(0, 4.5, 8.5);
@@ -912,35 +1054,35 @@
 
     // 3. 建立賽道與網格地板（天空賽道：馬卡龍粉彩；沙漠賽道：見下方 applyTrackTheme）
     // 路面底色：霧紫灰，讓粉彩線條在深色太空背景中跳出
-    const roadBaseMat = new THREE.MeshStandardMaterial({ color: 0x39304f, roughness: 1, metalness: 0 });
+    const roadBaseMat = applyCurvedShader(new THREE.MeshStandardMaterial({ color: 0x39304f, roughness: 1, metalness: 0 }));
     const roadBase = new THREE.Mesh(
-      new THREE.PlaneGeometry(LANE_WIDTH * 3.3, 160),
+      new THREE.PlaneGeometry(LANE_WIDTH * 3.3, 160, 12, 90),
       roadBaseMat
     );
     roadBase.rotation.x = -Math.PI / 2;
     roadBase.position.set(0, -0.02, -60);
     trackGroup.add(roadBase);
 
-    let gridHelper = new THREE.GridHelper(160, 80, 0xffb7d5, 0xb3a6e0);
+    let gridHelper = makeCurvedGrid(0xffb7d5, 0xb3a6e0);
     gridHelper.position.z = -60;
     trackGroup.add(gridHelper);
 
     // 跑道邊界光條：左粉紅、右天空藍（沙漠改為落日橘／陽光黃）
-    const railGeo = new THREE.BoxGeometry(0.15, 0.15, 160);
-    const leftRailMat = new THREE.MeshBasicMaterial({ color: 0xff9ec7 });
+    const railGeo = new THREE.BoxGeometry(0.15, 0.15, 160, 1, 1, 90);
+    const leftRailMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0xff9ec7 }));
     const leftRail = new THREE.Mesh(railGeo, leftRailMat);
     leftRail.position.set(-LANE_WIDTH * 1.6, 0.08, -60);
-    const rightRailMat = new THREE.MeshBasicMaterial({ color: 0x8fd8f2 });
+    const rightRailMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0x8fd8f2 }));
     const rightRail = new THREE.Mesh(railGeo, rightRailMat);
     rightRail.position.set(LANE_WIDTH * 1.6, 0.08, -60);
     trackGroup.add(leftRail, rightRail);
 
     // 車道分隔線：左鵝黃、右薄荷綠（沙漠改為赤陶／橄欖綠）
-    const dividerGeo = new THREE.BoxGeometry(0.12, 0.08, 160);
-    const leftDividerMat = new THREE.MeshBasicMaterial({ color: 0xffd98e });
+    const dividerGeo = new THREE.BoxGeometry(0.12, 0.08, 160, 1, 1, 90);
+    const leftDividerMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0xffd98e }));
     const leftDivider = new THREE.Mesh(dividerGeo, leftDividerMat);
     leftDivider.position.set(-LANE_WIDTH / 2, 0.06, -60);
-    const rightDividerMat = new THREE.MeshBasicMaterial({ color: 0x9fe8c0 });
+    const rightDividerMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0x9fe8c0 }));
     const rightDivider = new THREE.Mesh(dividerGeo, rightDividerMat);
     rightDivider.position.set(LANE_WIDTH / 2, 0.06, -60);
     trackGroup.add(leftDivider, rightDivider);
@@ -951,11 +1093,11 @@
     const sandMat = new THREE.MeshStandardMaterial({ color: 0xdcb978, roughness: 1 });
     const pyramidMat = new THREE.MeshStandardMaterial({ color: 0xcfa15c, roughness: 1, flatShading: true });
     const cactusMat = new THREE.MeshStandardMaterial({ color: 0x5da864, roughness: 0.9 });
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x9a7b5f, roughness: 1, flatShading: true });
+    const rockMat = applyCurvedShader(new THREE.MeshStandardMaterial({ color: 0x9a7b5f, roughness: 1, flatShading: true }));
 
     // 以下造型參考沙漠卡通生成器參考頁（金字塔、沙丘、仙人掌與載具）
     function createToonMat(color, roughness = 0.8) {
-      return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.05, flatShading: true });
+      return applyCurvedShader(new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.05, flatShading: true }));
     }
 
     function makeDunesTemplate() {
@@ -1357,7 +1499,7 @@
       trackGroup.remove(gridHelper);
       gridHelper.geometry.dispose();
       gridHelper.material.dispose();
-      gridHelper = new THREE.GridHelper(160, 80, centerColor, gridColor);
+      gridHelper = makeCurvedGrid(centerColor, gridColor);
       gridHelper.position.z = z;
       trackGroup.add(gridHelper);
     }
@@ -1480,6 +1622,11 @@
         def.f,
         (gltf) => {
           const model = gltf.scene;
+          model.traverse((o) => {
+            if (o.isMesh && o.material) {
+              (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => applyCurvedShader(m));
+            }
+          });
           const box = new THREE.Box3().setFromObject(model);
           const size = box.getSize(new THREE.Vector3());
           // 依高度表縮放（寬深另以 13 為上限，與來源 normalizeProp 一致）
@@ -1561,6 +1708,11 @@
         def.f,
         (gltf) => {
           const model = gltf.scene;
+          model.traverse((o) => {
+            if (o.isMesh && o.material) {
+              (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => applyCurvedShader(m));
+            }
+          });
           const box = new THREE.Box3().setFromObject(model);
           const size = box.getSize(new THREE.Vector3());
           const scale = Math.min(
@@ -1604,6 +1756,19 @@
     shieldDome.position.y = 0.95;
     shieldDome.visible = false;
     playerGroup.add(shieldDome);
+
+    // 地面定位光圈（跳得越高光圈越小，幫助判斷落點車道）
+    const groundShadowGeo = new THREE.RingGeometry(0.4, 0.95, 24);
+    groundShadowGeo.rotateX(-Math.PI / 2);
+    const groundShadow = new THREE.Mesh(groundShadowGeo, new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
+    }));
+    groundShadow.position.set(0, 0.03, 2);
+    groundShadow.visible = false;
+    trackGroup.add(groundShadow);
 
     // 視角切換：third = 第三人稱（預設，每次開啟皆為第三人稱）、first = 第一人稱（遊戲中按 V 也可切換）
     let currentView = 'third';
@@ -1678,6 +1843,11 @@
         `obstacles/${file}`,
         (gltf) => {
           const model = gltf.scene;
+          model.traverse((o) => {
+            if (o.isMesh && o.material) {
+              (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => applyCurvedShader(m));
+            }
+          });
           const box = new THREE.Box3().setFromObject(model);
           const size = box.getSize(new THREE.Vector3());
 
@@ -1703,6 +1873,54 @@
       );
     });
 
+    // 立體障礙物：低矮柵欄（跳越，橘色）與高空橫樑（俯衝鑽過，紫色），與全高萬聖節障礙物並存
+    const lowBarrierGeo = new THREE.BoxGeometry(2.6, 0.85, 0.6);
+    const lowBarrierMat = applyCurvedShader(new THREE.MeshStandardMaterial({
+      color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.2,
+    }));
+    const postGeo = new THREE.BoxGeometry(0.25, 1.1, 0.7);
+    const postMat = applyCurvedShader(new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8 }));
+    const highBeamGeo = new THREE.BoxGeometry(2.7, 1.4, 0.8);
+    const highBeamMat = applyCurvedShader(new THREE.MeshStandardMaterial({
+      color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.75, roughness: 0.2,
+    }));
+    const pillarGeo = new THREE.BoxGeometry(0.22, 3.2, 0.7);
+    const lowPool = [];
+    const highPool = [];
+
+    function createVerticalObstacle(type) {
+      const group = new THREE.Group();
+      if (type === 'low') {
+        const bar = new THREE.Mesh(lowBarrierGeo, lowBarrierMat);
+        bar.position.y = 0.45;
+        group.add(bar);
+        [-1.3, 1.3].forEach((px) => {
+          const post = new THREE.Mesh(postGeo, postMat);
+          post.position.set(px, 0.55, 0);
+          group.add(post);
+        });
+        return { mesh: group, hitboxMesh: bar };
+      }
+      const beam = new THREE.Mesh(highBeamGeo, highBeamMat);
+      beam.position.y = 1.95;
+      group.add(beam);
+      [-1.35, 1.35].forEach((px) => {
+        const pillar = new THREE.Mesh(pillarGeo, postMat);
+        pillar.position.set(px, 1.6, 0);
+        group.add(pillar);
+      });
+      return { mesh: group, hitboxMesh: beam };
+    }
+    function obtainVerticalObstacle(type) {
+      const pool = type === 'low' ? lowPool : highPool;
+      if (pool.length) {
+        const rec = pool.pop();
+        rec.mesh.visible = true;
+        return rec;
+      }
+      return createVerticalObstacle(type);
+    }
+
     // 物件池：障礙物回收重複利用，避免每次生成都 clone 新 Mesh 觸發 GC
     const obstaclePool = new Map(); // tplIdx -> 可重用的障礙物 holder
     function obtainObstacle(tplIdx) {
@@ -1717,6 +1935,11 @@
     function releaseObstacle(obs) {
       trackGroup.remove(obs.mesh);
       obs.mesh.visible = false;
+      if (obs.type === 'low' || obs.type === 'high') {
+        const vpool = obs.type === 'low' ? lowPool : highPool;
+        if (vpool.length < 4) vpool.push({ mesh: obs.mesh, hitboxMesh: obs.hitboxMesh });
+        return;
+      }
       if (!obstaclePool.has(obs.tplIdx)) obstaclePool.set(obs.tplIdx, []);
       const pool = obstaclePool.get(obs.tplIdx);
       if (pool.length < 4) pool.push(obs.mesh);
@@ -1733,15 +1956,45 @@
         const randIdx = Math.floor(Math.random() * availableLanes.length);
         const laneIndex = availableLanes.splice(randIdx, 1)[0];
 
-        const tplIdx = Math.floor(Math.random() * obstacleTemplates.length);
-        const mesh = obtainObstacle(tplIdx);
-        mesh.position.set(LANES[laneIndex], 0, -95);
-        mesh.rotation.y = (Math.random() - 0.5) * 0.3; // 朝向玩家的變化
+        // 障礙類型：低柵欄 25%（跳越）、高空橫樑 25%（俯衝鑽過）、其餘為全高萬聖節障礙物
+        const roll = Math.random();
+        const type = roll < 0.25 ? 'low' : roll < 0.5 ? 'high' : 'full';
+        let mesh, hitboxMesh, tplIdx = -1;
+        let coverLanes = [laneIndex];
+        let centerX = LANES[laneIndex];
+        if (type === 'full') {
+          tplIdx = Math.floor(Math.random() * obstacleTemplates.length);
+          mesh = obtainObstacle(tplIdx);
+          hitboxMesh = mesh;
+        } else {
+          const rec = obtainVerticalObstacle(type);
+          mesh = rec.mesh;
+          hitboxMesh = rec.hitboxMesh;
+          if (type === 'low' && availableLanes.length > 0 && Math.random() < 0.5) {
+            // 低柵欄橫跨兩道：占掉相鄰車道（同波不再生成其他障礙物），寬度拉至約 5.5 單位
+            const neighbor = availableLanes.splice(
+              Math.floor(Math.random() * availableLanes.length),
+              1
+            )[0];
+            coverLanes = [laneIndex, neighbor];
+            centerX = (LANES[laneIndex] + LANES[neighbor]) / 2;
+            mesh.scale.x = 2.1;
+          } else {
+            mesh.scale.x = 1;
+          }
+        }
+        mesh.position.set(centerX, 0, -95);
+        mesh.rotation.y = type === 'full' ? (Math.random() - 0.5) * 0.3 : 0;
         trackGroup.add(mesh);
 
         obstacles.push({
           mesh,
+          hitboxMesh,
+          type,
+          styleBonusAwarded: false,
+          color: type === 'low' ? 0xf97316 : type === 'high' ? 0xa855f7 : 0xf59e0b,
           lane: laneIndex,
+          lanes: coverLanes,
           tplIdx
         });
       }
@@ -1759,14 +2012,14 @@
     // 6b. 水晶收集品（程式即時生成，無外部模型檔案）
     const crystalGeo = new THREE.OctahedronGeometry(0.72);
     crystalGeo.scale(1, 1.6, 1); // Y 軸拉伸 1.6 倍
-    const crystalMat = new THREE.MeshStandardMaterial({
+    const crystalMat = applyCurvedShader(new THREE.MeshStandardMaterial({
       color: 0x67e8f9,
       emissive: 0x0e7490,
       emissiveIntensity: 1.3,
       roughness: 0.25,
       metalness: 0.1,
       flatShading: true
-    });
+    }));
     const crystalBaseGeo = new THREE.TorusGeometry(0.95, 0.09, 12, 32);
     crystalBaseGeo.rotateX(Math.PI / 2); // 平放在地面
     const crystalBaseMat = new THREE.MeshStandardMaterial({
@@ -1984,7 +2237,7 @@
       { name: '金', color: 0xfacc15, emissive: 0x854d0e, seconds: 12, points: 50, speedMul: 1.3, weight: 10 },
     ];
     SLIME_VARIANTS.forEach((v) => {
-      v.mat = new THREE.MeshStandardMaterial({ color: v.color, emissive: v.emissive, emissiveIntensity: 0.35, roughness: 0.55 });
+      v.mat = applyCurvedShader(new THREE.MeshStandardMaterial({ color: v.color, emissive: v.emissive, emissiveIntensity: 0.35, roughness: 0.55 }));
     });
     function pickSlimeVariant() {
       let r = Math.random() * 100;
@@ -1994,8 +2247,8 @@
     const slimeBodyGeo = new THREE.SphereGeometry(0.85, 18, 14);
     const slimeEyeGeo = new THREE.SphereGeometry(0.16, 8, 8);
     const slimePupilGeo = new THREE.SphereGeometry(0.08, 8, 8);
-    const slimeEyeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const slimePupilMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+    const slimeEyeMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const slimePupilMat = applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
     const slimeParticleGeo = new THREE.TetrahedronGeometry(0.16);
 
     const MAX_HP = 5;
@@ -2017,7 +2270,7 @@
     const particlePool = [];
     const PARTICLE_POOL_SIZE = 84;
     for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
-      const mesh = new THREE.Mesh(slimeParticleGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const mesh = new THREE.Mesh(slimeParticleGeo, applyCurvedShader(new THREE.MeshBasicMaterial({ color: 0xffffff })));
       mesh.visible = false;
       trackGroup.add(mesh);
       particlePool.push({ mesh, vel: new THREE.Vector3(), life: 0, maxLife: 0.9 });
@@ -2200,13 +2453,13 @@
     // 6e. 能量護盾道具（綠色光環；拾取後 12 秒內撞到障礙物會撞碎它並 +100 分，護盾隨之消耗）
     const SHIELD_DURATION = 12;
     const shieldPickupGeo = new THREE.TorusGeometry(0.65, 0.2, 12, 24);
-    const shieldPickupMat = new THREE.MeshStandardMaterial({
+    const shieldPickupMat = applyCurvedShader(new THREE.MeshStandardMaterial({
       color: 0x34d399,
       emissive: 0x059669,
       emissiveIntensity: 0.7,
       metalness: 0.5,
       roughness: 0.2,
-    });
+    }));
     let shieldItems = [];
     let hasShield = false;
     let shieldTimer = 0;
@@ -2249,8 +2502,24 @@
     function jump() {
       if (!isPlaying || quizActive || isJumping) return;
       isJumping = true;
+      diveTimer = 0; // 起跳取消俯衝壓低
       playerVelocityY = JUMP_VELOCITY;
+      sound.playJump();
       playPlayerAnimation('jump', THREE.LoopOnce);
+    }
+
+    function dive() {
+      if (!isPlaying || quizActive) return;
+      if (isJumping) {
+        // 空中俯衝 = 急速下墜（Fast Fall），落定後接續地面俯衝姿態
+        playerVelocityY = FAST_FALL_VEL;
+        diveTimer = DIVE_DURATION;
+      } else {
+        // 地面俯衝 = 低姿鑽過高空橫樑
+        diveTimer = DIVE_DURATION;
+        playPlayerAnimation('crouch', THREE.LoopRepeat);
+      }
+      sound.playDive();
     }
 
     window.addEventListener('keydown', (e) => {
@@ -2263,6 +2532,9 @@
       } else if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault(); // 避免 Space 觸發已聚焦的按鈕或捲動頁面
         jump();
+      } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+        e.preventDefault();
+        dive();
       } else if (e.key === 'm' || e.key === 'M') {
         toggleSoundUI();
       } else if (e.key === 'v' || e.key === 'V') {
@@ -2275,6 +2547,31 @@
     document.getElementById('btn-left').addEventListener('click', moveLeft);
     document.getElementById('btn-jump').addEventListener('click', jump);
     document.getElementById('btn-right').addEventListener('click', moveRight);
+    document.getElementById('btn-dive').addEventListener('click', dive);
+
+    // 手機滑動手勢：上下左右滑動直接操控
+    let touchStartX = 0;
+    let touchStartY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      if (!isPlaying || quizActive || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) moveLeft();
+        else moveRight();
+      } else if (dy < 0) {
+        jump();
+      } else {
+        dive();
+      }
+    }, { passive: true });
 
     // 8. 遊戲流程控制
     function startGame() {
@@ -2304,6 +2601,9 @@
       playerGroup.rotation.z = 0;
       isJumping = false;
       playerVelocityY = 0;
+      diveTimer = 0;
+      playerGroup.scale.set(1, 1, 1);
+      groundShadow.position.set(0, 0.03, 2);
       spawnItems(); // 每局在路道上方隨機生成 10 顆水晶
       slimesToSpawn = 8; // 史萊姆改為隨機時間逐隻出現（每局共 8 隻）
       slimeTimer = 0;
@@ -2327,6 +2627,7 @@
       deactivateShield(false);
       sound.playExplosion();
       triggerImpact(0.5); // 爆炸鏡頭震動（較強）+ 頓幀
+      groundShadow.visible = false;
       isJumping = false;
       playerVelocityY = 0;
       playerGroup.position.y = 0;
@@ -2410,23 +2711,42 @@
         playerGroup.position.x += diffX * 14 * delta;
         playerGroup.rotation.z = -diffX * 0.28;
 
-        // 跳躍物理：重力拋物線，高度足以越過障礙物
+        // 立體跳躍與俯衝物理（參考 v4；騎士以壓扁＋前傾呈現俯衝低姿）
+        const wasDiving = diveTimer > 0;
+        if (diveTimer > 0) diveTimer -= delta;
+
         if (isJumping) {
           playerVelocityY -= GRAVITY * delta;
           playerGroup.position.y += playerVelocityY * delta;
-          playerGroup.rotation.x = THREE.MathUtils.clamp(
-            -playerVelocityY * 0.02,
-            -0.35,
-            0.35
-          );
+          playerGroup.rotation.x = THREE.MathUtils.clamp(playerVelocityY * 0.032, -0.45, 0.45);
+          playerGroup.scale.set(1, 1, 1);
           if (playerGroup.position.y <= 0) {
             playerGroup.position.y = 0;
-            playerGroup.rotation.x = 0;
             playerVelocityY = 0;
             isJumping = false;
-            playPlayerAnimation('sprint');
+            if (diveTimer > 0) {
+              playPlayerAnimation('crouch', THREE.LoopRepeat);
+            } else {
+              playerGroup.rotation.x = 0;
+              playPlayerAnimation('sprint');
+            }
           }
+        } else if (diveTimer > 0) {
+          playerGroup.rotation.x = -0.18;
+          playerGroup.scale.set(1.12, 0.58, 1.08);
+        } else {
+          if (wasDiving) playPlayerAnimation('sprint');
+          playerGroup.rotation.x += (0 - playerGroup.rotation.x) * Math.min(1, 15 * delta);
+          playerGroup.scale.lerp(_oneScale, Math.min(1, 15 * delta));
         }
+
+        // 地面定位光圈：跟隨落點車道，跳得越高光圈越小、越淡
+        groundShadow.visible = true;
+        groundShadow.position.x = playerGroup.position.x;
+        groundShadow.position.z = playerGroup.position.z;
+        const heightOffset = Math.max(0, playerGroup.position.y);
+        groundShadow.scale.setScalar(Math.max(0.45, 1 - heightOffset * 0.18));
+        groundShadow.material.opacity = Math.max(0.18, 0.5 - heightOffset * 0.1);
 
         // 地板網格捲動效果
         gridHelper.position.z += gameSpeed * delta;
@@ -2451,8 +2771,9 @@
           const obs = obstacles[i];
           obs.mesh.position.z += gameSpeed * delta;
 
-          obstacleBox.setFromObject(obs.mesh);
-          obstacleBox.expandByScalar(-0.1);
+          obs.mesh.updateMatrixWorld(true);
+          obstacleBox.setFromObject(obs.hitboxMesh || obs.mesh);
+          obstacleBox.expandByScalar(-0.08);
 
           if (playerBox.intersectsBox(obstacleBox)) {
             if (hasShield) {
@@ -2462,7 +2783,7 @@
               scoreEl.textContent = Math.floor(score);
               sound.playShieldSmash();
               triggerImpact(0.28); // 鏡頭震動 + 頓幀
-              burstParticles(obs.mesh.position, 0xf59e0b);
+              burstParticles(obs.mesh.position, obs.color || 0xf59e0b);
               showFloatingMessage('護盾撞碎障礙 +100！', '#34d399');
               releaseObstacle(obs);
               obstacles.splice(i, 1);
@@ -2470,6 +2791,23 @@
             }
             endGame();
             break;
+          }
+
+          // 立體閃避技巧加分：跳越低柵欄／俯衝鑽過高空橫樑（各限一次，須在玩家車道）
+          if (!obs.styleBonusAwarded && obs.mesh.position.z > playerGroup.position.z + 0.8) {
+            if ((obs.lanes || [obs.lane]).includes(currentLane)) {
+              if (obs.type === 'low' && playerGroup.position.y > 0.95) {
+                obs.styleBonusAwarded = true;
+                score += 40;
+                scoreEl.textContent = Math.floor(score);
+                showFloatingMessage('飛越柵欄 +40！', '#fb923c');
+              } else if (obs.type === 'high' && diveTimer > 0) {
+                obs.styleBonusAwarded = true;
+                score += 40;
+                scoreEl.textContent = Math.floor(score);
+                showFloatingMessage('俯衝閃避 +40！', '#c084fc');
+              }
+            }
           }
 
           // 移除超出畫面的障礙物
@@ -2620,8 +2958,17 @@
         stars.geometry.attributes.position.needsUpdate = true;
       }
 
-      // 彎道感：賽道世界繞原點緩慢左右擺角（遠方彎移較大、靠近玩家時回正）
-      trackGroup.rotation.y = Math.sin(clock.elapsedTime * 0.35) * 0.07;
+      // 動態視覺曲道（參考 v5）：遠方賽道、拱門與物件隨時間左右彎曲並下沉地平線
+      const targetCurveX = Math.sin(clock.elapsedTime * 0.42) * 0.0042 + Math.cos(clock.elapsedTime * 0.19) * 0.0022;
+      const targetCurveY = -0.0021 + Math.sin(clock.elapsedTime * 0.31) * 0.0011;
+      curveUniforms.uCurveX.value += (targetCurveX - curveUniforms.uCurveX.value) * Math.min(1, delta * 2);
+      curveUniforms.uCurveY.value += (targetCurveY - curveUniforms.uCurveY.value) * Math.min(1, delta * 2);
+      updateCurveIndicator();
+      const archSpeed = isPlaying ? gameSpeed : 6;
+      for (const arch of arches) {
+        arch.position.z += archSpeed * delta;
+        if (arch.position.z > 14) arch.position.z -= 176;
+      }
 
       // 視角攝影機：第一人稱時平滑跟隨玩家位置（含跳躍高度），不加側傾避免翻轉感
       if (currentView === 'first') {
