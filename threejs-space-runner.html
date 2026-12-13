@@ -4783,7 +4783,7 @@
               ? cityItems
               : null;
       if (decorList) {
-        const decorSpeed = isPlaying ? gameSpeed : 6;
+        const decorSpeed = (isPlaying ? gameSpeed : 6) * 0.6; // 景物放慢：與賽道速度脫鉤，呈現距離視差
         for (const item of decorList) {
           item.position.z += decorSpeed * delta;
           if (item.position.z > 18) {
