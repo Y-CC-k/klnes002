@@ -3,6 +3,7 @@
 // 資料存於同目錄 leaderboard.db（首次執行自動依 leaderboard.sql 建表）
 const http = require('http');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -103,6 +104,14 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`排行榜伺服器已啟動：http://localhost:${PORT}`);
+  console.log('同一區網的其他裝置（手機/平板/另一台電腦）請開以下網址，成績會寫入同一個 leaderboard.db：');
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const net of list || []) {
+      if ((net.family === 'IPv4' || net.family === 4) && !net.internal) {
+        console.log(`  http://${net.address}:${PORT}`);
+      }
+    }
+  }
 });

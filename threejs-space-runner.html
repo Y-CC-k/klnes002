@@ -306,6 +306,8 @@
     }
     #quiz-sentence {
       color: #cbd5e1;
+      font-size: 22px;
+      font-weight: 600;
       line-height: 1.5;
       margin: 10px 0 16px;
     }
@@ -403,7 +405,7 @@
       line-height: 1.5;
     }
     .quiz-dialogue-text {
-      font-size: 1.08rem;
+      font-size: 1.28rem;
       font-weight: 600;
       color: #e2e8f0;
       text-align: left;
@@ -1560,6 +1562,21 @@
 
     // 排行榜（前 10 名，存於 localStorage）與暱稱
     const LEADERBOARD_KEY = 'space_runner_leaderboard';
+    // 排行榜 API 位址：透過伺服器（8765 連接埠）開啟頁面時用相對路徑，
+    // 這樣任何裝置連到同一台伺服器都會寫入同一個 leaderboard.db；
+    // 直接開檔案或 GitHub Pages（靜態網站本身沒有資料庫）時退回本機 8765，
+    // 僅在「該台裝置有跑 node server.js」時才連得上，否則只存 localStorage。
+    // ===== Supabase 線上排行榜（所有裝置 / GitHub Pages 共用同一份成績）=====
+    // 填入 Supabase 專案的 Project URL 與 anon public key（Settings → API）後啟用；
+    // 留空時退回本機 server.js（8765）→ localStorage。
+    const SUPABASE_URL = 'https://uhunwwvjzuaauklzzuwk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_hxvVG4tC6-r-ZMge_5lLpQ_eiHArMyh';
+    const supabaseEnabled = /^https:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 20;
+
+    const LEADERBOARD_API_URL =
+      (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.port === '8765'
+        ? '/api/leaderboard'
+        : 'http://localhost:8765/api/leaderboard';
     // 排序：先比總分，同分時存活秒數較多者優先
     function compareLeaderboard(a, b) {
       return (b.score - a.score) || ((b.seconds || 0) - (a.seconds || 0));
@@ -1672,29 +1689,65 @@
       msgTimeout = setTimeout(() => floatingMsgEl.classList.remove('show'), 900);
     }
 
-    // 排行榜同步至 SQL 伺服器（node server.js）；連不上時保留 localStorage 紀錄
+    // 排行榜同步：Supabase（線上共用）優先，其次本機 server.js（8765）；都連不上時保留 localStorage 紀錄
+    async function fetchRemoteLeaderboard() {
+      if (supabaseEnabled) {
+        try {
+          const res = await fetch(
+            `${SUPABASE_URL}/rest/v1/leaderboard?select=nickname,score,seconds,created_at&order=score.desc,seconds.desc,id.asc&limit=10`,
+            { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } }
+          );
+          if (!res.ok) throw new Error('supabase get ' + res.status);
+          const rows = await res.json();
+          return {
+            via: 'supabase',
+            records: rows.map((r) => ({ name: r.nickname, score: r.score, seconds: r.seconds || 0, date: r.created_at })),
+          };
+        } catch (e) { /* Supabase 連不上時退回本機伺服器 */ }
+      }
+      const res = await fetch(LEADERBOARD_API_URL);
+      if (!res.ok) throw new Error('local api ' + res.status);
+      return { via: 'local', records: await res.json() };
+    }
+    async function insertRemoteLeaderboard(name, scoreValue, secondsValue) {
+      const score = Math.floor(scoreValue);
+      const seconds = Math.max(0, Math.floor(secondsValue || 0));
+      if (supabaseEnabled) {
+        try {
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/leaderboard`, {
+            method: 'POST',
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              Prefer: 'return=minimal',
+            },
+            body: JSON.stringify({ nickname: name || '小騎士', score, seconds }),
+          });
+          if (!res.ok) throw new Error('supabase post ' + res.status);
+          return 'supabase';
+        } catch (e) { /* Supabase 連不上時退回本機伺服器 */ }
+      }
+      const res = await fetch(LEADERBOARD_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name || '小騎士', score, seconds }),
+      });
+      if (!res.ok) throw new Error('local api post ' + res.status);
+      return 'local';
+    }
     async function syncLeaderboardFromServer() {
       try {
-        const res = await fetch('http://localhost:8765/api/leaderboard');
-        if (!res.ok) return;
-        const records = await res.json();
+        const { records } = await fetchRemoteLeaderboard();
         if (Array.isArray(records) && records.length) {
           try { localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(records.slice(0, 10))); } catch (e) {}
           renderLeaderboard();
         }
-      } catch (e) { /* 離線或 file:// 模式：沿用 localStorage */ }
+      } catch (e) { /* 離線模式：沿用 localStorage */ }
     }
     async function pushLeaderboardRecord(name, scoreValue, secondsValue) {
       try {
-        await fetch('http://localhost:8765/api/leaderboard', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: name || '小騎士',
-            score: Math.floor(scoreValue),
-            seconds: Math.max(0, Math.floor(secondsValue || 0)),
-          }),
-        });
+        await insertRemoteLeaderboard(name, scoreValue, secondsValue);
         await syncLeaderboardFromServer();
       } catch (e) { /* 伺服器未啟動時只存 localStorage */ }
     }
@@ -3605,20 +3658,7 @@
       if (!isEng || isWrite) setTimeout(() => { try { quizInputEl.focus(); } catch (e) {} }, 60);
       return true;
     }
-    let quizFeedbackPending = null;
-    function finishQuizFeedback() {
-      if (!quizFeedbackPending) return;
-      const { ok, expected, timer } = quizFeedbackPending;
-      quizFeedbackPending = null;
-      clearTimeout(timer);
-      hideQuiz(); // 送出後直接繼續探險，結果以提示條顯示
-      showQuizToast(ok, expected);
-    }
     function hideQuiz() {
-      if (quizFeedbackPending) {
-        clearTimeout(quizFeedbackPending.timer);
-        quizFeedbackPending = null;
-      }
       quizActive = false;
       quizCurrent = null;
       quizOverlayEl.classList.add('hidden');
@@ -3652,18 +3692,9 @@
       }
         scoreEl.textContent = Math.floor(score);
         if (score2El) score2El.textContent = Math.floor(score2);
-        quizFeedbackEl.innerHTML =
-          `<b>${ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`}</b><br>` +
-          `正確答案：<b>${escapeHtml(quizCurrent.answer)}</b><br>` +
-          escapeHtml(quizCurrent.explanationZh || quizCurrent.explanation || '');
-        quizFeedbackEl.className = ok ? 'ok' : 'no';
-        if (quizOptionsEl) quizOptionsEl.style.pointerEvents = 'none';
         quizAudio.pause();
-        quizFeedbackPending = {
-          ok,
-          expected,
-          timer: setTimeout(finishQuizFeedback, 1600), // 詳解顯示片刻後繼續（空白鍵可立即繼續）
-        };
+        hideQuiz(); // 送出後直接繼續探險，不再停留在卡片上等待
+        showQuizToast(ok, expected);
         return;
       }
       const val = quizInputEl.value.trim();
@@ -4212,14 +4243,8 @@
         if (e.key === 'Escape') closeHelp();
         return;
       }
-      // 答題中或在輸入框／選單中打字時，不觸發遊戲控制（詳解顯示時空白鍵可立即繼續）
-      if (quizActive) {
-        if (e.key === ' ' && quizFeedbackPending) {
-          e.preventDefault();
-          finishQuizFeedback();
-        }
-        return;
-      }
+      // 答題中或在輸入框／選單中打字時，不觸發遊戲控制
+      if (quizActive) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (is2P) {
         if (e.key === 'a' || e.key === 'A') moveLeft();
