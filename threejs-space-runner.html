@@ -147,11 +147,13 @@
     #touch-controls, #touch-controls-p2 {
       position: absolute;
       bottom: 30px;
-      left: 0;
-      right: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
       display: flex;
-      justify-content: space-between;
-      padding: 0 30px;
+      justify-content: center;
+      gap: 18px;
+      padding: 0;
       pointer-events: none;
       z-index: 15;
     }
@@ -168,6 +170,9 @@
       justify-content: center;
       pointer-events: auto;
       touch-action: manipulation;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
     }
     .touch-btn:active {
       background: rgba(56, 189, 248, 0.4);
@@ -216,11 +221,7 @@
     #room-code-display { font-weight: 800; color: #facc15; letter-spacing: 2px; }
     #online-status { color: #94a3b8; font-size: 13px; }
     #online-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
-    @media (min-width: 769px) {
-      #touch-controls, #touch-controls-p2 {
-        display: none;
-      }
-    }
+    /* 桌面版也顯示方向控制，讓滑鼠左鍵可直接點選左右移動（P2 列預設隱藏，雙人模式才顯示） */
     /* 年級／週次選擇 */
     .learn-selects {
       display: flex;
@@ -1842,7 +1843,18 @@
     camera.position.set(0, 4.5, 8.5);
     camera.lookAt(0, 1, -10);
 
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    } catch (e) {
+      // WebGL 無法建立時不要只剩一片白畫面：顯示可讀的重新啟動提示
+      const msg = document.createElement('div');
+      msg.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050510;color:#f8fafc;font-size:18px;line-height:1.7;text-align:center;padding:24px;z-index:999;';
+      msg.textContent = '瀏覽器無法啟用 WebGL 3D 繪圖（畫面會一片空白）。請關閉其他分頁或重新啟動瀏覽器後，重新開啟遊戲。';
+      document.body.appendChild(msg);
+      throw e;
+    }
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
@@ -3257,9 +3269,14 @@
     function spawnObstacle() {
       if (obstacleTemplates.length === 0) return;
 
-      // 隨機選擇 1 到 2 條車道生成障礙物，確保至少留一條生路
-      const availableLanes = [0, 1, 2];
-      const count = Math.random() < 0.45 && gameSpeed > 32 ? 2 : 1;
+      // 隨機選擇 1 到 2 條車道生成障礙物，確保至少留一條生路；
+      // 水晶前方 26 單位內的車道不刷障礙物，避免障礙物緊貼水晶後方（全部被擋時放寬）
+      const crystalBlocked = new Set(
+        items.filter((item) => Math.abs(item.group.position.z + 95) < 26).map((item) => LANES.indexOf(item.group.position.x))
+      );
+      let availableLanes = [0, 1, 2].filter((lane) => !crystalBlocked.has(lane));
+      if (availableLanes.length === 0) availableLanes = [0, 1, 2];
+      const count = Math.min(availableLanes.length, Math.random() < 0.45 && gameSpeed > 32 ? 2 : 1);
 
       for (let i = 0; i < count; i++) {
         const randIdx = Math.floor(Math.random() * availableLanes.length);
@@ -3347,17 +3364,17 @@
     let crystalTimer = 0;
     let nextCrystalDelay = 2; // 下一顆出現前的隨機等待秒數
 
-    // 在前方生成距離（z = -95）找一條空車道，避開附近的水晶與障礙物
+    // 在前方生成距離（z = -95）找一條空車道，與其他水晶／障礙物至少相距 22 單位
     function findOpenPoint() {
       const lanes = [...LANES].sort(() => Math.random() - 0.5);
       const z = -95;
       for (const x of lanes) {
         const clearOfItems = items.every(
           (item) =>
-            Math.hypot(item.group.position.x - x, item.group.position.z - z) > 8
+            Math.hypot(item.group.position.x - x, item.group.position.z - z) > 22
         );
         const clearOfObstacles = obstacles.every(
-          (obs) => Math.hypot(obs.mesh.position.x - x, obs.mesh.position.z - z) > 8
+          (obs) => Math.hypot(obs.mesh.position.x - x, obs.mesh.position.z - z) > 22
         );
         if (clearOfItems && clearOfObstacles) return { x, z };
       }
@@ -4303,14 +4320,15 @@
       }
     });
 
-    document.getElementById('btn-left').addEventListener('click', moveLeft);
-    document.getElementById('btn-jump').addEventListener('click', jump);
-    document.getElementById('btn-right').addEventListener('click', moveRight);
-    document.getElementById('btn-dive').addEventListener('click', dive);
-    document.getElementById('btn2-left').addEventListener('click', moveLeft2);
-    document.getElementById('btn2-jump').addEventListener('click', jump2);
-    document.getElementById('btn2-dive').addEventListener('click', dive2);
-    document.getElementById('btn2-right').addEventListener('click', moveRight2);
+    // 方向控制按鈕：pointerdown 同時支援滑鼠左鍵與觸控，按下即反應
+    document.getElementById('btn-left').addEventListener('pointerdown', moveLeft);
+    document.getElementById('btn-jump').addEventListener('pointerdown', jump);
+    document.getElementById('btn-right').addEventListener('pointerdown', moveRight);
+    document.getElementById('btn-dive').addEventListener('pointerdown', dive);
+    document.getElementById('btn2-left').addEventListener('pointerdown', moveLeft2);
+    document.getElementById('btn2-jump').addEventListener('pointerdown', jump2);
+    document.getElementById('btn2-dive').addEventListener('pointerdown', dive2);
+    document.getElementById('btn2-right').addEventListener('pointerdown', moveRight2);
 
     // 手機滑動手勢：上下左右滑動直接操控
     let touchStartX = 0;
