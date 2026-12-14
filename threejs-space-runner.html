@@ -1070,7 +1070,7 @@
       <!-- 左側：遊戲說明卡 -->
       <div class="info-card">
         <div class="card-title">📖 遊戲說明</div>
-        <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的萬聖節障礙物，挑戰最高分！</p>
+        <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的聖誕節障礙物，挑戰最高分！</p>
         <div class="controls-hint">
           <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
           <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，俯衝：<span class="key">S</span> / <span class="key">↓</span>，<span class="key">M</span> 靜音</div>
@@ -1091,6 +1091,12 @@
                 <option value="desert">沙漠賽道</option>
                 <option value="forest">森林賽道</option>
                 <option value="city">城市街道賽道</option>
+              </select>
+            </label>
+            <label>主題道具
+              <select id="theme-select">
+                <option value="christmas" selected>聖誕節</option>
+                <option value="halloween">萬聖節</option>
               </select>
             </label>
           </div>
@@ -1518,6 +1524,7 @@
     const finalScoreEl = document.getElementById('final-score');
     const startBtn = document.getElementById('start-btn');
     const trackSelectEl = document.getElementById('track-select');
+    const themeSelectEl = document.getElementById('theme-select');
     const viewSelectEl = document.getElementById('view-select');
     const characterSelectEl = document.getElementById('character-select');
     const modeSelectEl = document.getElementById('mode-select');
@@ -2962,57 +2969,144 @@
     createStars();
     if (stars) stars.visible = true; // 所有賽道天空皆顯示圓形星點
 
-    // 6. 障礙物生成系統（隨機抽取 Halloween 模型）
-    const OBSTACLE_MODEL_FILES = [
-      'Coffin.glb',
-      'Grave.glb',
-      'Gravestone-lrEHKjTy29.glb',
-      'Jackolantern.glb',
-      'Pumpkin Orange Jacko.glb',
-      'Skull.glb',
-      'Ribcage.glb',
-      'Skull Candle.glb',
-      'Shrine.glb',
-      'Bench-cp2QnHh7bf.glb',
-    ];
-    const obstacleTemplates = [];
+    // 6. 障礙物生成系統（主題道具可選：聖誕節／萬聖節，開場選單切換）
+    const OBSTACLE_THEMES = {
+      christmas: [
+        "christmas/arkiweez-candycane-5975.glb",
+        "christmas/dezyne_3d-merry-christmas-1533.glb",
+        "christmas/eiacreations-gingerbread-man-6985.glb",
+        "christmas/gino_48-christmas-ball-3176.glb",
+        "christmas/gino_48-gift-6776.glb",
+        "christmas/junikastudio-gift-157.glb",
+        "christmas/lazarosv-present-4093.glb",
+        "christmas/lazarosv-santa-3183.glb",
+        "christmas/mafe70-christmas-3336.glb",
+        "christmas/pixellabs-christmas-2708.glb",
+        "christmas/pixellabs-cute-penguin-5764.glb",
+        "christmas/pixellabs-snow-3062.glb",
+        "christmas/pixellabs-snowman-3075.glb",
+        "christmas/pixellabs-snowman-3549.glb",
+        "christmas/pixellabs-wooden-signpost-6626.glb",
+        "christmas/the_iop-christmas-3045.glb",
+        "christmas/the_iop-christmas-tree-2994.glb",
+        "christmas/tiny_planet_friends_3d-bear-3100.glb",
+        "christmas/tiny_planet_friends_3d-bell-3049.glb",
+        "christmas/tiny_planet_friends_3d-boy-3198.glb",
+        "christmas/tiny_planet_friends_3d-christmas-3142.glb",
+        "christmas/tiny_planet_friends_3d-christmas-3144.glb",
+        "christmas/tiny_planet_friends_3d-decorate-3101.glb",
+        "christmas/tiny_planet_friends_3d-hat-3194.glb",
+        "christmas/tiny_planet_friends_3d-pine-tree-3146.glb",
+        "christmas/tiny_planet_friends_3d-sleigh-3076.glb",
+        "christmas/tiny_planet_friends_3d-sock-3078.glb",
+        "christmas/tiny_planet_friends_3d-star-3034.glb",
+        "christmas/tiny_planet_friends_3d-the-bag-3104.glb",
+        "christmas/tiny_planet_friends_3d-thiết-kế-3048.glb",
+        "christmas/u_tt01jp30jo-snowman-4528.glb",
+        "christmas/wings_of_freedom-bear-3111.glb",
+        "christmas/wings_of_freedom-christmas-3058.glb",
+        "christmas/wings_of_freedom-noel-3014.glb",
+        "christmas/wings_of_freedom-pine-3182.glb",
+        "christmas/wings_of_freedom-pine-tree-3153.glb",
+        "christmas/wings_of_freedom-sock-3108.glb",
+        "christmas/wings_of_freedom-village-3155.glb",
+      ],
+      halloween: [
+        'obstacles/Coffin.glb',
+        'obstacles/Grave.glb',
+        'obstacles/Gravestone-lrEHKjTy29.glb',
+        'obstacles/Jackolantern.glb',
+        'obstacles/Pumpkin Orange Jacko.glb',
+        'obstacles/Skull.glb',
+        'obstacles/Ribcage.glb',
+        'obstacles/Skull Candle.glb',
+        'obstacles/Shrine.glb',
+        'obstacles/Bench-cp2QnHh7bf.glb',
+      ],
+    };
+    let obstacleTemplates = [];
+    const obstaclePool = new Map(); // tplIdx -> 可重用的障礙物 holder（須在首次套用主題前初始化）
+    let obstacleTemplateTheme = null;
+    let obstacleLoadToken = 0;
 
-    OBSTACLE_MODEL_FILES.forEach((file) => {
-      gltfLoader.load(
-        `obstacles/${file}`,
-        (gltf) => {
-          const model = gltf.scene;
-          model.traverse((o) => {
-            if (o.isMesh && o.material) {
-              (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => applyCurvedShader(m));
-            }
-          });
-          const box = new THREE.Box3().setFromObject(model);
-          const size = box.getSize(new THREE.Vector3());
+    function loadObstacleTemplates(theme) {
+      if (obstacleTemplateTheme === theme) return;
+      // 切換主題時清除場上舊障礙物並清空舊池（模板索引對應已改變）
+      obstacles.forEach((o) => {
+        trackGroup.remove(o.mesh);
+        o.mesh.visible = false;
+      });
+      obstacles = [];
+      obstaclePool.clear();
+      obstacleTemplates = [];
+      obstacleTemplateTheme = theme;
+      const token = ++obstacleLoadToken;
 
-          // 縮放進車道目標範圍（寬 2.2 × 高 1.8 × 深 2.2），保持模型比例
-          const scale = Math.min(
-            2.2 / (size.x || 1),
-            1.8 / (size.y || 1),
-            2.2 / (size.z || 1)
-          );
-          model.scale.setScalar(scale);
+      OBSTACLE_THEMES[theme].forEach((file) => {
+        gltfLoader.load(
+          file,
+          (gltf) => {
+            if (token !== obstacleLoadToken) return;
+            const model = gltf.scene;
+            model.traverse((o) => {
+              if (o.isMesh && o.material) {
+                (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => applyCurvedShader(m));
+              }
+            });
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
 
-          // 置中並貼地，外包一層群組讓之後 clone 定位車道時不遺失內部偏移
-          const scaledBox = new THREE.Box3().setFromObject(model);
-          const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
-          model.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+            // 縮放進車道目標範圍（寬 2.2 × 高 1.8 × 深 2.2），保持模型比例
+            const scale = Math.min(
+              2.2 / (size.x || 1),
+              1.8 / (size.y || 1),
+              2.2 / (size.z || 1)
+            );
+            model.scale.setScalar(scale);
 
-          const holder = new THREE.Group();
-          holder.add(model);
-          obstacleTemplates.push(holder);
-        },
-        undefined,
-        (error) => console.error(`無法載入障礙物模型 ${file}：`, error)
-      );
-    });
+            // 聖誕老人模型原向朝 -Z，不翻轉（正面朝向玩家）
+            if (!file.includes('santa')) model.rotation.y = Math.PI;
 
-    // 立體障礙物：低矮柵欄（跳越，橘色）與高空橫樑（俯衝鑽過，紫色），與全高萬聖節障礙物並存
+            // 置中並貼地，外包一層群組讓之後 clone 定位車道時不遺失內部偏移
+            const scaledBox = new THREE.Box3().setFromObject(model);
+            const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+            model.position.set(-scaledCenter.x, -scaledBox.min.y, -scaledCenter.z);
+
+            const holder = new THREE.Group();
+            holder.add(model);
+            obstacleTemplates.push(holder);
+          },
+          undefined,
+          (error) => {
+            if (token === obstacleLoadToken) console.error(`無法載入障礙物模型 ${file}：`, error);
+          }
+        );
+      });
+    }
+
+    let currentObstacleTheme = 'christmas';
+    try {
+      const savedTheme = localStorage.getItem('spaceRunnerObstacleTheme');
+      if (savedTheme === 'halloween' || savedTheme === 'christmas') currentObstacleTheme = savedTheme;
+    } catch (e) {}
+    function applyObstacleTheme(theme) {
+      currentObstacleTheme = theme === 'halloween' ? 'halloween' : 'christmas';
+      try { localStorage.setItem('spaceRunnerObstacleTheme', currentObstacleTheme); } catch (e) {}
+      if (themeSelectEl) themeSelectEl.value = currentObstacleTheme;
+      if (overlayDesc) {
+        overlayDesc.textContent =
+          currentObstacleTheme === 'christmas'
+            ? '操控騎士穿梭在無盡星際軌道，閃避迎面而來的聖誕節障礙物，挑戰最高分！'
+            : '操控騎士穿梭在無盡星際軌道，閃避迎面而來的萬聖節障礙物，挑戰最高分！';
+      }
+      loadObstacleTemplates(currentObstacleTheme);
+    }
+    if (themeSelectEl) {
+      themeSelectEl.addEventListener('change', () => applyObstacleTheme(themeSelectEl.value));
+    }
+    applyObstacleTheme(currentObstacleTheme);
+
+    // 立體障礙物：低矮柵欄（跳越，橘色）與高空橫樑（俯衝鑽過，紫色），與全高主題障礙物並存
     const lowBarrierGeo = new THREE.BoxGeometry(2.6, 0.85, 0.6);
     const lowBarrierMat = applyCurvedShader(new THREE.MeshStandardMaterial({
       color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.2,
@@ -3060,8 +3154,7 @@
       return createVerticalObstacle(type);
     }
 
-    // 物件池：障礙物回收重複利用，避免每次生成都 clone 新 Mesh 觸發 GC
-    const obstaclePool = new Map(); // tplIdx -> 可重用的障礙物 holder
+    // 物件池：障礙物回收重複利用，避免每次生成都 clone 新 Mesh 觸發 GC（obstaclePool 已在上方宣告）
     function obtainObstacle(tplIdx) {
       const pool = obstaclePool.get(tplIdx);
       if (pool && pool.length) {

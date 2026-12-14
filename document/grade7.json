@@ -788,29 +788,6 @@
           "explanationZh": "BEE 改為小寫是 bee，選 B。"
         },
         {
-          "word": "18-1",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 bad 改為大寫就是 BAD。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "bad",
-            "image": "document/eng02/images/image114.jpeg"
-          },
-          "options": [],
-          "answer": "BAD",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 bad 改為大寫就是 BAD。"
-        },
-        {
           "word": "20-1",
           "phonetic": "一",
           "pos": "讀寫題",
@@ -842,41 +819,6 @@
           "writeInput": null,
           "explanation": "一",
           "explanationZh": "圖片是 一，選 C。"
-        },
-        {
-          "word": "21-1",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 five 對應的圖片選 C。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "five"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image148.jpeg"
-            },
-            {
-              "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image48.png"
-            },
-            {
-              "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image149.jpeg"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 five 對應的圖片選 C。"
         }
       ]
     },
@@ -1493,29 +1435,6 @@
           "explanationZh": "ACE 改為小寫是 ace，選 B。"
         },
         {
-          "word": "18-2",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 bed 改為大寫就是 BED。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "bed",
-            "image": "document/eng02/images/image115.jpeg"
-          },
-          "options": [],
-          "answer": "BED",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 bed 改為大寫就是 BED。"
-        },
-        {
           "word": "20-2",
           "phonetic": "三",
           "pos": "讀寫題",
@@ -1810,58 +1729,58 @@
           "explanationZh": "圖文不符，畫 X。圖意為怪獸比出一隻手指，表示自己一歲。"
         },
         {
-          "word": "21-3",
+          "word": "21-5",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 four 對應的圖片選 A。",
+          "sentence": "單字 two 對應的圖片選 C。",
           "quizType": "read-choose-picture",
           "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "four"
+            "text": "two"
           },
           "options": [
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image151.jpeg"
+              "image": "document/eng02/images/image153.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image51.png"
+              "image": "document/eng02/images/image154.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image52.png"
+              "image": "document/eng02/images/image55.png"
             }
           ],
-          "answer": "A",
+          "answer": "C",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "單字 four 對應的圖片選 A。"
+          "explanationZh": "單字 two 對應的圖片選 C。"
         },
         {
-          "word": "20-3",
-          "phonetic": "二",
+          "word": "20-5",
+          "phonetic": "五",
           "pos": "讀寫題",
           "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 二，選 A。",
+          "sentence": "圖片是 五，選 A。",
           "quizType": "look-choose-word",
           "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image42.png",
+            "image": "document/eng02/images/image44.png",
             "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "two"
+              "label": "five"
             },
             {
               "value": "B",
@@ -1869,36 +1788,48 @@
             },
             {
               "value": "C",
-              "label": "five"
+              "label": "two"
             }
           ],
           "answer": "A",
           "writeInput": null,
-          "explanation": "二",
-          "explanationZh": "圖片是 二，選 A。"
+          "explanation": "五",
+          "explanationZh": "圖片是 五，選 A。"
         },
         {
-          "word": "18-3",
+          "word": "21-11",
           "phonetic": "",
           "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 AED 改為小寫就是 aed。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 angry 對應的圖片選 A。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
-            "kind": "text-picture",
-            "text": "AED",
-            "image": "document/eng02/images/image116.jpeg"
-          },
-          "options": [],
-          "answer": "aed",
-          "writeInput": {
             "kind": "text",
-            "placeholder": "寫出轉換後的字母"
+            "text": "angry"
           },
+          "options": [
+            {
+              "value": "A",
+              "label": "",
+              "image": "document/eng02/images/image162.jpeg"
+            },
+            {
+              "value": "B",
+              "label": "",
+              "image": "document/eng02/images/image163.jpeg"
+            },
+            {
+              "value": "C",
+              "label": "",
+              "image": "document/eng02/images/image164.jpeg"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
           "explanation": "",
-          "explanationZh": "把 AED 改為小寫就是 aed。"
+          "explanationZh": "單字 angry 對應的圖片選 A。"
         }
       ]
     },
@@ -2165,98 +2096,6 @@
           "explanationZh": "句子填入單字 I’m nine.，選 A。"
         },
         {
-          "word": "11-1",
-          "phonetic": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「I’m five years old.」，依錄音順序編號 1。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-01-1501000475.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image27.png",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "1",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "explanationZh": "這張圖片的內容是「I’m five years old.」，依錄音順序編號 1。"
-        },
-        {
-          "word": "11-2",
-          "phonetic": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: How old are you?  B: I’m ten.」，依錄音順序編號 4。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-01-1501000475.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image41.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "4",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "explanationZh": "這張圖片的內容是「A: How old are you?  B: I’m ten.」，依錄音順序編號 4。"
-        },
-        {
-          "word": "11-3",
-          "phonetic": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「I’m eight.」，依錄音順序編號 2。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-01-1501000475.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image28.png",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "2",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "explanationZh": "這張圖片的內容是「I’m eight.」，依錄音順序編號 2。"
-        },
-        {
-          "word": "11-4",
-          "phonetic": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: Thank you.  B: You’re welcome.」，依錄音順序編號 3。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-01-1501000475.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image42.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "3",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m five years old.  (2) I’m eight.  (3) A: Thank you.  B: You’re welcome.  (4) A: How old are you?  B: I’m ten.",
-          "explanationZh": "這張圖片的內容是「A: Thank you.  B: You’re welcome.」，依錄音順序編號 3。"
-        },
-        {
           "word": "12-2",
           "phonetic": "A. I’m three years old.  B. I’m seven years old.",
           "pos": "聽力題",
@@ -2316,6 +2155,38 @@
           "writeInput": null,
           "explanation": "Hi! I’m Amy.",
           "explanationZh": "正確答案選 C（Hello, I’m Boka.）。"
+        },
+        {
+          "word": "15-3",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請圈出對應的大寫或小寫字母",
+          "sentence": "B 的對應小寫字母是 b。",
+          "quizType": "read-circle-letter",
+          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "B →"
+          },
+          "options": [
+            {
+              "value": "d",
+              "label": "d"
+            },
+            {
+              "value": "b",
+              "label": "b"
+            },
+            {
+              "value": "a",
+              "label": "a"
+            }
+          ],
+          "answer": "b",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "B 的對應小寫字母是 b。"
         }
       ]
     },
@@ -2672,94 +2543,6 @@
           },
           "explanation": "",
           "explanationZh": "圖片中的字母是 a，對應的大寫字母是 A。"
-        },
-        {
-          "word": "17-4",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "BED 改為小寫是 bed，選 A。",
-          "quizType": "read-choose-letter",
-          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "BED"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "bed"
-            },
-            {
-              "value": "B",
-              "label": "bad"
-            },
-            {
-              "value": "C",
-              "label": "deb"
-            }
-          ],
-          "answer": "A",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "BED 改為小寫是 bed，選 A。"
-        },
-        {
-          "word": "18-4",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 ACE 改為小寫就是 ace。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "ACE",
-            "image": "document/eng02/images/image117.jpeg"
-          },
-          "options": [],
-          "answer": "ace",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 ACE 改為小寫就是 ace。"
-        },
-        {
-          "word": "20-4",
-          "phonetic": "四",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 四，選 C。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image43.png",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "three"
-            },
-            {
-              "value": "B",
-              "label": "one"
-            },
-            {
-              "value": "C",
-              "label": "four"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "四",
-          "explanationZh": "圖片是 四，選 C。"
         }
       ]
     },
@@ -2831,106 +2614,6 @@
           "explanationZh": "聽到的單字是 jam，空格的字母是 j。（注意：原卷此題選項未含此字母，依詳解版答案保留）"
         },
         {
-          "word": "19-1",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "字母順序中 I 的下一個字母是 J。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image129.jpeg",
-              "document/eng02/images/image130.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "J",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "字母順序中 I 的下一個字母是 J。"
-        },
-        {
-          "word": "19-2",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "K 的下一個字母是 L，空格在該字母之前，所以填 K。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image130.jpeg",
-              "document/eng02/images/image131.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "K",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "K 的下一個字母是 L，空格在該字母之前，所以填 K。"
-        },
-        {
-          "word": "19-3",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "字母順序中 D 的下一個字母是 E。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image132.jpeg",
-              "document/eng02/images/image133.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "E",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "字母順序中 D 的下一個字母是 E。"
-        },
-        {
-          "word": "19-4",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "G 的下一個字母是 H，空格在該字母之前，所以填 G。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image132.jpeg",
-              "document/eng02/images/image134.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "G",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "G 的下一個字母是 H，空格在該字母之前，所以填 G。"
-        },
-        {
           "word": "22-3",
           "phonetic": "圖意為主角們幫怪獸慶生。",
           "pos": "讀寫題",
@@ -2960,96 +2643,239 @@
           "explanationZh": "圖文相符，畫 O。圖意為主角們幫怪獸慶生。"
         },
         {
-          "word": "17-3",
+          "word": "20-11",
+          "phonetic": "口渴的",
+          "pos": "讀寫題",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 口渴的，選 C。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "audio": null,
+          "display": {
+            "kind": "picture",
+            "image": "document/eng02/images/image143.jpeg",
+            "imageAlt": "單字圖片"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "hungry"
+            },
+            {
+              "value": "B",
+              "label": "sad"
+            },
+            {
+              "value": "C",
+              "label": "thirsty"
+            }
+          ],
+          "answer": "C",
+          "writeInput": null,
+          "explanation": "口渴的",
+          "explanationZh": "圖片是 口渴的，選 C。"
+        },
+        {
+          "word": "21-3",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 four 對應的圖片選 A。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "four"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "",
+              "image": "document/eng02/images/image151.jpeg"
+            },
+            {
+              "value": "B",
+              "label": "",
+              "image": "document/eng02/images/image51.png"
+            },
+            {
+              "value": "C",
+              "label": "",
+              "image": "document/eng02/images/image52.png"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "單字 four 對應的圖片選 A。"
+        },
+        {
+          "word": "17-5",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "bad 改為大寫是 BAD，選 C。",
+          "sentence": "cab 改為大寫是 CAB，選 A。",
           "quizType": "read-choose-letter",
           "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "bad"
+            "text": "cab"
           },
           "options": [
             {
               "value": "A",
-              "label": "EAD"
+              "label": "CAB"
             },
             {
               "value": "B",
-              "label": "BED"
+              "label": "ACB"
             },
             {
               "value": "C",
               "label": "BAD"
             }
           ],
-          "answer": "C",
+          "answer": "A",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "bad 改為大寫是 BAD，選 C。"
+          "explanationZh": "cab 改為大寫是 CAB，選 A。"
         },
         {
-          "word": "16-3",
+          "word": "17-11",
           "phonetic": "",
           "pos": "讀寫題",
-          "chinese": "請寫出對應的大寫或小寫字母",
-          "sentence": "圖片中的字母是 B，對應的小寫字母是 b。",
-          "quizType": "read-write-letter",
-          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
+          "chinese": "請選出對應的大寫或小寫字母",
+          "sentence": "KID 改為小寫是 kid，選 B。",
+          "quizType": "read-choose-letter",
+          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
           "audio": null,
           "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image88.jpeg",
-              "document/eng02/images/image89.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "b",
-          "writeInput": {
             "kind": "text",
-            "placeholder": "寫出字母"
+            "text": "KID"
           },
+          "options": [
+            {
+              "value": "A",
+              "label": "fld"
+            },
+            {
+              "value": "B",
+              "label": "kid"
+            },
+            {
+              "value": "C",
+              "label": "klb"
+            }
+          ],
+          "answer": "B",
+          "writeInput": null,
           "explanation": "",
-          "explanationZh": "圖片中的字母是 B，對應的小寫字母是 b。"
+          "explanationZh": "KID 改為小寫是 kid，選 B。"
         },
         {
-          "word": "21-5",
+          "word": "21-13",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 two 對應的圖片選 C。",
+          "sentence": "單字 sad 對應的圖片選 C。",
           "quizType": "read-choose-picture",
           "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "two"
+            "text": "sad"
           },
           "options": [
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image153.jpeg"
+              "image": "document/eng02/images/image168.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image154.jpeg"
+              "image": "document/eng02/images/image64.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image55.png"
+              "image": "document/eng02/images/image65.png"
             }
           ],
           "answer": "C",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "單字 two 對應的圖片選 C。"
+          "explanationZh": "單字 sad 對應的圖片選 C。"
+        },
+        {
+          "word": "20-3",
+          "phonetic": "二",
+          "pos": "讀寫題",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 二，選 A。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "audio": null,
+          "display": {
+            "kind": "picture",
+            "image": "document/eng02/images/image42.png",
+            "imageAlt": "單字圖片"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "two"
+            },
+            {
+              "value": "B",
+              "label": "three"
+            },
+            {
+              "value": "C",
+              "label": "five"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "二",
+          "explanationZh": "圖片是 二，選 A。"
+        },
+        {
+          "word": "21-4",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 three 對應的圖片選 A。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "three"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "",
+              "image": "document/eng02/images/image53.png"
+            },
+            {
+              "value": "B",
+              "label": "",
+              "image": "document/eng02/images/image152.jpeg"
+            },
+            {
+              "value": "C",
+              "label": "",
+              "image": "document/eng02/images/image54.png"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "單字 three 對應的圖片選 A。"
         }
       ]
     },
@@ -3413,95 +3239,6 @@
           "writeInput": null,
           "explanation": "A: Thank you.  B: You’re welcome.",
           "explanationZh": "聽到的內容是「A: Thank you.  B: You’re welcome.」，選 B。"
-        },
-        {
-          "word": "14-3",
-          "phonetic": "Happy birthday! This is for you.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，根據所聽到的句子，選出適當的回應句",
-          "sentence": "正確答案選 B（Thank you.）。",
-          "quizType": "listen-choose-response",
-          "sectionTitle": "第十四大題：請仔細聽，根據所聽到的句子，選出適當的回應句",
-          "audio": "document/eng02/audio/14-03-1501000418.mp3",
-          "display": {
-            "kind": "listen-only",
-            "hint": "聽句子，選出適當的回應句"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "You’re welcome."
-            },
-            {
-              "value": "B",
-              "label": "Thank you."
-            },
-            {
-              "value": "C",
-              "label": "Goodbye."
-            }
-          ],
-          "answer": "B",
-          "writeInput": null,
-          "explanation": "Happy birthday! This is for you.",
-          "explanationZh": "正確答案選 B（Thank you.）。"
-        },
-        {
-          "word": "15-5",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請圈出對應的大寫或小寫字母",
-          "sentence": "a 的對應大寫字母是 A。",
-          "quizType": "read-circle-letter",
-          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "a →"
-          },
-          "options": [
-            {
-              "value": "B",
-              "label": "B"
-            },
-            {
-              "value": "C",
-              "label": "C"
-            },
-            {
-              "value": "A",
-              "label": "A"
-            }
-          ],
-          "answer": "A",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "a 的對應大寫字母是 A。"
-        },
-        {
-          "word": "16-5",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請寫出對應的大寫或小寫字母",
-          "sentence": "圖片中的字母是 d，對應的大寫字母是 D。",
-          "quizType": "read-write-letter",
-          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image92.jpeg",
-              "document/eng02/images/image93.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "D",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出字母"
-          },
-          "explanation": "",
-          "explanationZh": "圖片中的字母是 d，對應的大寫字母是 D。"
         }
       ]
     },
@@ -3698,60 +3435,64 @@
           "explanationZh": "圖文相符，畫 O。圖意為怪獸收下禮物，並向送禮的怪獸道謝。"
         },
         {
-          "word": "20-5",
-          "phonetic": "五",
+          "word": "16-5",
+          "phonetic": "",
           "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 五，選 A。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "chinese": "請寫出對應的大寫或小寫字母",
+          "sentence": "圖片中的字母是 d，對應的大寫字母是 D。",
+          "quizType": "read-write-letter",
+          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
           "audio": null,
           "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image44.png",
-            "imageAlt": "單字圖片"
+            "kind": "images",
+            "images": [
+              "document/eng02/images/image92.jpeg",
+              "document/eng02/images/image93.jpeg"
+            ]
+          },
+          "options": [],
+          "answer": "D",
+          "writeInput": {
+            "kind": "text",
+            "placeholder": "寫出字母"
+          },
+          "explanation": "",
+          "explanationZh": "圖片中的字母是 d，對應的大寫字母是 D。"
+        },
+        {
+          "word": "21-6",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 nine 對應的圖片選 A。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "nine"
           },
           "options": [
             {
               "value": "A",
-              "label": "five"
+              "label": "",
+              "image": "document/eng02/images/image56.png"
             },
             {
               "value": "B",
-              "label": "three"
+              "label": "",
+              "image": "document/eng02/images/image57.png"
             },
             {
               "value": "C",
-              "label": "two"
+              "label": "",
+              "image": "document/eng02/images/image155.jpeg"
             }
           ],
           "answer": "A",
           "writeInput": null,
-          "explanation": "五",
-          "explanationZh": "圖片是 五，選 A。"
-        },
-        {
-          "word": "18-5",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 dad 改為大寫就是 DAD。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "dad",
-            "image": "document/eng02/images/image118.jpeg"
-          },
-          "options": [],
-          "answer": "DAD",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
           "explanation": "",
-          "explanationZh": "把 dad 改為大寫就是 DAD。"
+          "explanationZh": "單字 nine 對應的圖片選 A。"
         },
         {
           "word": "21-8",
@@ -3789,37 +3530,39 @@
           "explanationZh": "單字 six 對應的圖片選 B。"
         },
         {
-          "word": "20-8",
-          "phonetic": "九",
+          "word": "21-10",
+          "phonetic": "",
           "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 九，選 A。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 eight 對應的圖片選 B。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image46.png",
-            "imageAlt": "單字圖片"
+            "kind": "text",
+            "text": "eight"
           },
           "options": [
             {
               "value": "A",
-              "label": "nine"
+              "label": "",
+              "image": "document/eng02/images/image62.png"
             },
             {
               "value": "B",
-              "label": "ten"
+              "label": "",
+              "image": "document/eng02/images/image63.png"
             },
             {
               "value": "C",
-              "label": "five"
+              "label": "",
+              "image": "document/eng02/images/image161.jpeg"
             }
           ],
-          "answer": "A",
+          "answer": "B",
           "writeInput": null,
-          "explanation": "九",
-          "explanationZh": "圖片是 九，選 A。"
+          "explanation": "",
+          "explanationZh": "單字 eight 對應的圖片選 B。"
         }
       ]
     },
@@ -4173,94 +3916,6 @@
           },
           "explanation": "",
           "explanationZh": "圖片中的字母是 G，對應的小寫字母是 g。"
-        },
-        {
-          "word": "17-6",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "big 改為大寫是 BIG，選 B。",
-          "quizType": "read-choose-letter",
-          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "big"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "DJG"
-            },
-            {
-              "value": "B",
-              "label": "BIG"
-            },
-            {
-              "value": "C",
-              "label": "BIC"
-            }
-          ],
-          "answer": "B",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "big 改為大寫是 BIG，選 B。"
-        },
-        {
-          "word": "18-6",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 JEFF 改為小寫就是 jeff。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "JEFF",
-            "image": "document/eng02/images/image119.jpeg"
-          },
-          "options": [],
-          "answer": "jeff",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 JEFF 改為小寫就是 jeff。"
-        },
-        {
-          "word": "20-6",
-          "phonetic": "八",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 八，選 C。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image45.png",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "seven"
-            },
-            {
-              "value": "B",
-              "label": "three"
-            },
-            {
-              "value": "C",
-              "label": "eight"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "八",
-          "explanationZh": "圖片是 八，選 C。"
         }
       ]
     },
@@ -4611,97 +4266,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "FACE 改為小寫是 face，選 B。"
-        },
-        {
-          "word": "18-7",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 fig 改為大寫就是 FIG。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "fig",
-            "image": "document/eng02/images/image120.jpeg"
-          },
-          "options": [],
-          "answer": "FIG",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 fig 改為大寫就是 FIG。"
-        },
-        {
-          "word": "20-7",
-          "phonetic": "十",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 十，選 B。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image141.jpeg",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "eight"
-            },
-            {
-              "value": "B",
-              "label": "ten"
-            },
-            {
-              "value": "C",
-              "label": "four"
-            }
-          ],
-          "answer": "B",
-          "writeInput": null,
-          "explanation": "十",
-          "explanationZh": "圖片是 十，選 B。"
-        },
-        {
-          "word": "21-7",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 seven 對應的圖片選 C。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "seven"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image156.jpeg"
-            },
-            {
-              "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image157.jpeg"
-            },
-            {
-              "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image158.jpeg"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 seven 對應的圖片選 C。"
         }
       ]
     },
@@ -4901,127 +4465,129 @@
           "explanationZh": "圖文相符，畫 O。圖意為男孩拿八歲蛋糕。"
         },
         {
-          "word": "18-8",
+          "word": "16-11",
           "phonetic": "",
           "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 cage 改為大寫就是 CAGE。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
+          "chinese": "請寫出對應的大寫或小寫字母",
+          "sentence": "圖片中的字母是 l，對應的大寫字母是 L。",
+          "quizType": "read-write-letter",
+          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
           "audio": null,
           "display": {
-            "kind": "text-picture",
-            "text": "cage",
-            "image": "document/eng02/images/image121.jpeg"
+            "kind": "images",
+            "images": [
+              "document/eng02/images/image104.jpeg",
+              "document/eng02/images/image105.jpeg"
+            ]
           },
           "options": [],
-          "answer": "CAGE",
+          "answer": "L",
           "writeInput": {
             "kind": "text",
-            "placeholder": "寫出轉換後的字母"
+            "placeholder": "寫出字母"
           },
           "explanation": "",
-          "explanationZh": "把 cage 改為大寫就是 CAGE。"
+          "explanationZh": "圖片中的字母是 l，對應的大寫字母是 L。"
         },
         {
-          "word": "17-8",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "head 改為大寫是 HEAD，選 C。",
-          "quizType": "read-choose-letter",
-          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "head"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "FAED"
-            },
-            {
-              "value": "B",
-              "label": "HFAB"
-            },
-            {
-              "value": "C",
-              "label": "HEAD"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "head 改為大寫是 HEAD，選 C。"
-        },
-        {
-          "word": "21-11",
+          "word": "21-12",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 angry 對應的圖片選 A。",
+          "sentence": "單字 thirsty 對應的圖片選 B。",
           "quizType": "read-choose-picture",
           "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "angry"
+            "text": "thirsty"
           },
           "options": [
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image162.jpeg"
+              "image": "document/eng02/images/image165.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image163.jpeg"
+              "image": "document/eng02/images/image166.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image164.jpeg"
+              "image": "document/eng02/images/image167.jpeg"
             }
           ],
-          "answer": "A",
+          "answer": "B",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "單字 angry 對應的圖片選 A。"
+          "explanationZh": "單字 thirsty 對應的圖片選 B。"
         },
         {
-          "word": "20-11",
-          "phonetic": "口渴的",
+          "word": "20-13",
+          "phonetic": "難過的",
           "pos": "讀寫題",
           "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 口渴的，選 C。",
+          "sentence": "圖片是 難過的，選 A。",
           "quizType": "look-choose-word",
           "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image143.jpeg",
+            "image": "document/eng02/images/image145.jpeg",
             "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "hungry"
-            },
-            {
-              "value": "B",
               "label": "sad"
             },
             {
+              "value": "B",
+              "label": "hungry"
+            },
+            {
               "value": "C",
-              "label": "thirsty"
+              "label": "angry"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "難過的",
+          "explanationZh": "圖片是 難過的，選 A。"
+        },
+        {
+          "word": "17-3",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請選出對應的大寫或小寫字母",
+          "sentence": "bad 改為大寫是 BAD，選 C。",
+          "quizType": "read-choose-letter",
+          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "bad"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "EAD"
+            },
+            {
+              "value": "B",
+              "label": "BED"
+            },
+            {
+              "value": "C",
+              "label": "BAD"
             }
           ],
           "answer": "C",
           "writeInput": null,
-          "explanation": "口渴的",
-          "explanationZh": "圖片是 口渴的，選 C。"
+          "explanation": "",
+          "explanationZh": "bad 改為大寫是 BAD，選 C。"
         }
       ]
     },
@@ -5323,98 +4889,6 @@
           "explanationZh": "圖片對應的單字是 angry，選 C。"
         },
         {
-          "word": "11-5",
-          "phonetic": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「I’m angry.」，依錄音順序編號 1。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-02-1501000252.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image44.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "1",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "explanationZh": "這張圖片的內容是「I’m angry.」，依錄音順序編號 1。"
-        },
-        {
-          "word": "11-6",
-          "phonetic": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「I’m happy.」，依錄音順序編號 2。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-02-1501000252.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image43.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "2",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "explanationZh": "這張圖片的內容是「I’m happy.」，依錄音順序編號 2。"
-        },
-        {
-          "word": "11-7",
-          "phonetic": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: Are you OK?  B: No, I’m not. I’m sad.」，依錄音順序編號 4。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-02-1501000252.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image45.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "4",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "explanationZh": "這張圖片的內容是「A: Are you OK?  B: No, I’m not. I’m sad.」，依錄音順序編號 4。"
-        },
-        {
-          "word": "11-8",
-          "phonetic": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: Are you hungry?  B: No, I’m not. I’m thirsty.」，依錄音順序編號 3。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-02-1501000252.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image46.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "3",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) I’m angry.  (2) I’m happy.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) A: Are you OK?  B: No, I’m not. I’m sad.",
-          "explanationZh": "這張圖片的內容是「A: Are you hungry?  B: No, I’m not. I’m thirsty.」，依錄音順序編號 3。"
-        },
-        {
           "word": "15-8",
           "phonetic": "",
           "pos": "讀寫題",
@@ -5445,6 +4919,31 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "h 的對應大寫字母是 H。"
+        },
+        {
+          "word": "16-8",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請寫出對應的大寫或小寫字母",
+          "sentence": "圖片中的字母是 f，對應的大寫字母是 F。",
+          "quizType": "read-write-letter",
+          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "images",
+            "images": [
+              "document/eng02/images/image98.jpeg",
+              "document/eng02/images/image99.jpeg"
+            ]
+          },
+          "options": [],
+          "answer": "F",
+          "writeInput": {
+            "kind": "text",
+            "placeholder": "寫出字母"
+          },
+          "explanation": "",
+          "explanationZh": "圖片中的字母是 f，對應的大寫字母是 F。"
         }
       ]
     },
@@ -5644,118 +5143,137 @@
           "explanationZh": "圖文相符，畫 O。圖意為男孩關心受傷同學的情形。"
         },
         {
-          "word": "18-11",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 COME 改為小寫就是 come。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "COME",
-            "image": "document/eng02/images/image124.jpeg"
-          },
-          "options": [],
-          "answer": "come",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 COME 改為小寫就是 come。"
-        },
-        {
-          "word": "21-13",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 sad 對應的圖片選 C。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "sad"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image168.jpeg"
-            },
-            {
-              "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image64.png"
-            },
-            {
-              "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image65.png"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 sad 對應的圖片選 C。"
-        },
-        {
-          "word": "20-13",
-          "phonetic": "難過的",
+          "word": "20-4",
+          "phonetic": "四",
           "pos": "讀寫題",
           "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 難過的，選 A。",
+          "sentence": "圖片是 四，選 C。",
           "quizType": "look-choose-word",
           "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image145.jpeg",
+            "image": "document/eng02/images/image43.png",
             "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "sad"
+              "label": "three"
             },
             {
               "value": "B",
-              "label": "hungry"
+              "label": "one"
             },
             {
               "value": "C",
-              "label": "angry"
+              "label": "four"
+            }
+          ],
+          "answer": "C",
+          "writeInput": null,
+          "explanation": "四",
+          "explanationZh": "圖片是 四，選 C。"
+        },
+        {
+          "word": "15-5",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請圈出對應的大寫或小寫字母",
+          "sentence": "a 的對應大寫字母是 A。",
+          "quizType": "read-circle-letter",
+          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "a →"
+          },
+          "options": [
+            {
+              "value": "B",
+              "label": "B"
+            },
+            {
+              "value": "C",
+              "label": "C"
+            },
+            {
+              "value": "A",
+              "label": "A"
             }
           ],
           "answer": "A",
           "writeInput": null,
-          "explanation": "難過的",
-          "explanationZh": "圖片是 難過的，選 A。"
+          "explanation": "",
+          "explanationZh": "a 的對應大寫字母是 A。"
         },
         {
-          "word": "18-13",
-          "phonetic": "",
+          "word": "20-6",
+          "phonetic": "八",
           "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 king 改為大寫就是 KING。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 八，選 C。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
-            "kind": "text-picture",
-            "text": "king",
-            "image": "document/eng02/images/image126.jpeg"
+            "kind": "picture",
+            "image": "document/eng02/images/image45.png",
+            "imageAlt": "單字圖片"
           },
-          "options": [],
-          "answer": "KING",
-          "writeInput": {
+          "options": [
+            {
+              "value": "A",
+              "label": "seven"
+            },
+            {
+              "value": "B",
+              "label": "three"
+            },
+            {
+              "value": "C",
+              "label": "eight"
+            }
+          ],
+          "answer": "C",
+          "writeInput": null,
+          "explanation": "八",
+          "explanationZh": "圖片是 八，選 C。"
+        },
+        {
+          "word": "21-7",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請依單字選出正確的圖片",
+          "sentence": "單字 seven 對應的圖片選 C。",
+          "quizType": "read-choose-picture",
+          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "audio": null,
+          "display": {
             "kind": "text",
-            "placeholder": "寫出轉換後的字母"
+            "text": "seven"
           },
+          "options": [
+            {
+              "value": "A",
+              "label": "",
+              "image": "document/eng02/images/image156.jpeg"
+            },
+            {
+              "value": "B",
+              "label": "",
+              "image": "document/eng02/images/image157.jpeg"
+            },
+            {
+              "value": "C",
+              "label": "",
+              "image": "document/eng02/images/image158.jpeg"
+            }
+          ],
+          "answer": "C",
+          "writeInput": null,
           "explanation": "",
-          "explanationZh": "把 king 改為大寫就是 KING。"
+          "explanationZh": "單字 seven 對應的圖片選 C。"
         }
       ]
     },
@@ -6106,97 +5624,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "HAD 改為小寫是 had，選 A。"
-        },
-        {
-          "word": "18-9",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 HEAD 改為小寫就是 head。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "HEAD",
-            "image": "document/eng02/images/image122.jpeg"
-          },
-          "options": [],
-          "answer": "head",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 HEAD 改為小寫就是 head。"
-        },
-        {
-          "word": "20-9",
-          "phonetic": "六",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 六，選 B。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image47.png",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "two"
-            },
-            {
-              "value": "B",
-              "label": "six"
-            },
-            {
-              "value": "C",
-              "label": "seven"
-            }
-          ],
-          "answer": "B",
-          "writeInput": null,
-          "explanation": "六",
-          "explanationZh": "圖片是 六，選 B。"
-        },
-        {
-          "word": "21-9",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 ten 對應的圖片選 B。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "ten"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image60.png"
-            },
-            {
-              "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image160.jpeg"
-            },
-            {
-              "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image61.png"
-            }
-          ],
-          "answer": "B",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 ten 對應的圖片選 B。"
         }
       ]
     },
@@ -6582,62 +6009,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "jig 改為大寫是 JIG，選 A。"
-        },
-        {
-          "word": "18-10",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 fade 改為大寫就是 FADE。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "fade",
-            "image": "document/eng02/images/image123.jpeg"
-          },
-          "options": [],
-          "answer": "FADE",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 fade 改為大寫就是 FADE。"
-        },
-        {
-          "word": "20-10",
-          "phonetic": "七",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 七，選 C。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image142.jpeg",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "five"
-            },
-            {
-              "value": "B",
-              "label": "nine"
-            },
-            {
-              "value": "C",
-              "label": "seven"
-            }
-          ],
-          "answer": "C",
-          "writeInput": null,
-          "explanation": "七",
-          "explanationZh": "圖片是 七，選 C。"
         }
       ]
     },
@@ -6834,128 +6205,137 @@
           "explanationZh": "圖文相符，畫 O。圖意為怪獸難過傷心的樣子。"
         },
         {
-          "word": "17-13",
-          "phonetic": "",
+          "word": "20-8",
+          "phonetic": "九",
           "pos": "讀寫題",
-          "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "NOD 改為小寫是 nod，選 B。",
-          "quizType": "read-choose-letter",
-          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 九，選 A。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
-            "kind": "text",
-            "text": "NOD"
+            "kind": "picture",
+            "image": "document/eng02/images/image46.png",
+            "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "hob"
+              "label": "nine"
             },
             {
               "value": "B",
-              "label": "nod"
+              "label": "ten"
             },
             {
               "value": "C",
-              "label": "mod"
+              "label": "five"
             }
           ],
-          "answer": "B",
+          "answer": "A",
           "writeInput": null,
-          "explanation": "",
-          "explanationZh": "NOD 改為小寫是 nod，選 B。"
+          "explanation": "九",
+          "explanationZh": "圖片是 九，選 A。"
         },
         {
-          "word": "16-13",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請寫出對應的大寫或小寫字母",
-          "sentence": "圖片中的字母是 k，對應的大寫字母是 K。",
-          "quizType": "read-write-letter",
-          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image108.jpeg",
-              "document/eng02/images/image109.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "K",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出字母"
-          },
-          "explanation": "",
-          "explanationZh": "圖片中的字母是 k，對應的大寫字母是 K。"
-        },
-        {
-          "word": "15-3",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請圈出對應的大寫或小寫字母",
-          "sentence": "B 的對應小寫字母是 b。",
-          "quizType": "read-circle-letter",
-          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "B →"
-          },
-          "options": [
-            {
-              "value": "d",
-              "label": "d"
-            },
-            {
-              "value": "b",
-              "label": "b"
-            },
-            {
-              "value": "a",
-              "label": "a"
-            }
-          ],
-          "answer": "b",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "B 的對應小寫字母是 b。"
-        },
-        {
-          "word": "21-4",
+          "word": "21-9",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 three 對應的圖片選 A。",
+          "sentence": "單字 ten 對應的圖片選 B。",
           "quizType": "read-choose-picture",
           "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "three"
+            "text": "ten"
           },
           "options": [
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image53.png"
+              "image": "document/eng02/images/image60.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image152.jpeg"
+              "image": "document/eng02/images/image160.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image54.png"
+              "image": "document/eng02/images/image61.png"
             }
           ],
-          "answer": "A",
+          "answer": "B",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "單字 three 對應的圖片選 A。"
+          "explanationZh": "單字 ten 對應的圖片選 B。"
+        },
+        {
+          "word": "20-10",
+          "phonetic": "七",
+          "pos": "讀寫題",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 七，選 C。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "audio": null,
+          "display": {
+            "kind": "picture",
+            "image": "document/eng02/images/image142.jpeg",
+            "imageAlt": "單字圖片"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "five"
+            },
+            {
+              "value": "B",
+              "label": "nine"
+            },
+            {
+              "value": "C",
+              "label": "seven"
+            }
+          ],
+          "answer": "C",
+          "writeInput": null,
+          "explanation": "七",
+          "explanationZh": "圖片是 七，選 C。"
+        },
+        {
+          "word": "15-11",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請圈出對應的大寫或小寫字母",
+          "sentence": "k 的對應大寫字母是 K。",
+          "quizType": "read-circle-letter",
+          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "k →"
+          },
+          "options": [
+            {
+              "value": "H",
+              "label": "H"
+            },
+            {
+              "value": "E",
+              "label": "E"
+            },
+            {
+              "value": "K",
+              "label": "K"
+            }
+          ],
+          "answer": "K",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "k 的對應大寫字母是 K。"
         }
       ]
     },
@@ -7351,63 +6731,6 @@
           "writeInput": null,
           "explanation": "Are you OK?",
           "explanationZh": "正確答案選 C（I’m fine.）。"
-        },
-        {
-          "word": "15-11",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請圈出對應的大寫或小寫字母",
-          "sentence": "k 的對應大寫字母是 K。",
-          "quizType": "read-circle-letter",
-          "sectionTitle": "第十五大題：請圈出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "text",
-            "text": "k →"
-          },
-          "options": [
-            {
-              "value": "H",
-              "label": "H"
-            },
-            {
-              "value": "E",
-              "label": "E"
-            },
-            {
-              "value": "K",
-              "label": "K"
-            }
-          ],
-          "answer": "K",
-          "writeInput": null,
-          "explanation": "",
-          "explanationZh": "k 的對應大寫字母是 K。"
-        },
-        {
-          "word": "16-11",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請寫出對應的大寫或小寫字母",
-          "sentence": "圖片中的字母是 l，對應的大寫字母是 L。",
-          "quizType": "read-write-letter",
-          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image104.jpeg",
-              "document/eng02/images/image105.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "L",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出字母"
-          },
-          "explanation": "",
-          "explanationZh": "圖片中的字母是 l，對應的大寫字母是 L。"
         }
       ]
     },
@@ -7479,106 +6802,6 @@
           "explanationZh": "聽到的單字是 leg，空格的字母是 l。"
         },
         {
-          "word": "19-5",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "字母順序中 l 的下一個字母是 m。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image135.jpeg",
-              "document/eng02/images/image136.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "m",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "字母順序中 l 的下一個字母是 m。"
-        },
-        {
-          "word": "19-6",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "n 的下一個字母是 o，空格在該字母之前，所以填 n。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image136.jpeg",
-              "document/eng02/images/image137.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "n",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "n 的下一個字母是 o，空格在該字母之前，所以填 n。"
-        },
-        {
-          "word": "19-7",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "字母順序中 c 的下一個字母是 d。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image138.jpeg",
-              "document/eng02/images/image139.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "d",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "字母順序中 c 的下一個字母是 d。"
-        },
-        {
-          "word": "19-8",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請依照字母順序寫出空格中的大寫或小寫字母",
-          "sentence": "e 的下一個字母是 f，空格在該字母之前，所以填 e。",
-          "quizType": "read-write-alphabet-order",
-          "sectionTitle": "第十九大題：請依照字母順序寫出空格中的大寫或小寫字母",
-          "audio": null,
-          "display": {
-            "kind": "images",
-            "images": [
-              "document/eng02/images/image139.jpeg",
-              "document/eng02/images/image140.jpeg"
-            ]
-          },
-          "options": [],
-          "answer": "e",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫字母"
-          },
-          "explanation": "",
-          "explanationZh": "e 的下一個字母是 f，空格在該字母之前，所以填 e。"
-        },
-        {
           "word": "22-8",
           "phonetic": "圖意為男孩生氣的樣子。",
           "pos": "讀寫題",
@@ -7608,96 +6831,225 @@
           "explanationZh": "圖文不符，畫 X。圖意為男孩生氣的樣子。"
         },
         {
-          "word": "17-5",
+          "word": "20-12",
+          "phonetic": "開心的",
+          "pos": "讀寫題",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 開心的，選 A。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
+          "audio": null,
+          "display": {
+            "kind": "picture",
+            "image": "document/eng02/images/image144.jpeg",
+            "imageAlt": "單字圖片"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "happy"
+            },
+            {
+              "value": "B",
+              "label": "angry"
+            },
+            {
+              "value": "C",
+              "label": "sad"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "開心的",
+          "explanationZh": "圖片是 開心的，選 A。"
+        },
+        {
+          "word": "17-13",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "cab 改為大寫是 CAB，選 A。",
+          "sentence": "NOD 改為小寫是 nod，選 B。",
           "quizType": "read-choose-letter",
           "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "cab"
+            "text": "NOD"
           },
           "options": [
             {
               "value": "A",
-              "label": "CAB"
+              "label": "hob"
             },
             {
               "value": "B",
-              "label": "ACB"
+              "label": "nod"
             },
             {
               "value": "C",
-              "label": "BAD"
+              "label": "mod"
             }
           ],
-          "answer": "A",
+          "answer": "B",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "cab 改為大寫是 CAB，選 A。"
+          "explanationZh": "NOD 改為小寫是 nod，選 B。"
         },
         {
-          "word": "21-6",
+          "word": "21-1",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 nine 對應的圖片選 A。",
+          "sentence": "單字 five 對應的圖片選 C。",
           "quizType": "read-choose-picture",
           "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "nine"
+            "text": "five"
           },
           "options": [
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image56.png"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image57.png"
+              "image": "document/eng02/images/image48.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image155.jpeg"
+              "image": "document/eng02/images/image149.jpeg"
             }
           ],
-          "answer": "A",
+          "answer": "C",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "單字 nine 對應的圖片選 A。"
+          "explanationZh": "單字 five 對應的圖片選 C。"
         },
         {
-          "word": "16-8",
+          "word": "16-3",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請寫出對應的大寫或小寫字母",
-          "sentence": "圖片中的字母是 f，對應的大寫字母是 F。",
+          "sentence": "圖片中的字母是 B，對應的小寫字母是 b。",
           "quizType": "read-write-letter",
           "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
           "audio": null,
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image98.jpeg",
-              "document/eng02/images/image99.jpeg"
+              "document/eng02/images/image88.jpeg",
+              "document/eng02/images/image89.jpeg"
             ]
           },
           "options": [],
-          "answer": "F",
+          "answer": "b",
           "writeInput": {
             "kind": "text",
             "placeholder": "寫出字母"
           },
           "explanation": "",
-          "explanationZh": "圖片中的字母是 f，對應的大寫字母是 F。"
+          "explanationZh": "圖片中的字母是 B，對應的小寫字母是 b。"
+        },
+        {
+          "word": "17-4",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請選出對應的大寫或小寫字母",
+          "sentence": "BED 改為小寫是 bed，選 A。",
+          "quizType": "read-choose-letter",
+          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "BED"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "bed"
+            },
+            {
+              "value": "B",
+              "label": "bad"
+            },
+            {
+              "value": "C",
+              "label": "deb"
+            }
+          ],
+          "answer": "A",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "BED 改為小寫是 bed，選 A。"
+        },
+        {
+          "word": "14-3",
+          "phonetic": "Happy birthday! This is for you.",
+          "pos": "聽力題",
+          "chinese": "請仔細聽，根據所聽到的句子，選出適當的回應句",
+          "sentence": "正確答案選 B（Thank you.）。",
+          "quizType": "listen-choose-response",
+          "sectionTitle": "第十四大題：請仔細聽，根據所聽到的句子，選出適當的回應句",
+          "audio": "document/eng02/audio/14-03-1501000418.mp3",
+          "display": {
+            "kind": "listen-only",
+            "hint": "聽句子，選出適當的回應句"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "You’re welcome."
+            },
+            {
+              "value": "B",
+              "label": "Thank you."
+            },
+            {
+              "value": "C",
+              "label": "Goodbye."
+            }
+          ],
+          "answer": "B",
+          "writeInput": null,
+          "explanation": "Happy birthday! This is for you.",
+          "explanationZh": "正確答案選 B（Thank you.）。"
+        },
+        {
+          "word": "17-6",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請選出對應的大寫或小寫字母",
+          "sentence": "big 改為大寫是 BIG，選 B。",
+          "quizType": "read-choose-letter",
+          "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "text",
+            "text": "big"
+          },
+          "options": [
+            {
+              "value": "A",
+              "label": "DJG"
+            },
+            {
+              "value": "B",
+              "label": "BIG"
+            },
+            {
+              "value": "C",
+              "label": "BIC"
+            }
+          ],
+          "answer": "B",
+          "writeInput": null,
+          "explanation": "",
+          "explanationZh": "big 改為大寫是 BIG，選 B。"
         }
       ]
     },
@@ -8086,62 +7438,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "leg 改為大寫是 LEG，選 A。"
-        },
-        {
-          "word": "18-12",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 mad 改為大寫就是 MAD。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "mad",
-            "image": "document/eng02/images/image125.jpeg"
-          },
-          "options": [],
-          "answer": "MAD",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 mad 改為大寫就是 MAD。"
-        },
-        {
-          "word": "20-12",
-          "phonetic": "開心的",
-          "pos": "讀寫題",
-          "chinese": "請看圖片，選出正確的單字",
-          "sentence": "圖片是 開心的，選 A。",
-          "quizType": "look-choose-word",
-          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
-          "audio": null,
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image144.jpeg",
-            "imageAlt": "單字圖片"
-          },
-          "options": [
-            {
-              "value": "A",
-              "label": "happy"
-            },
-            {
-              "value": "B",
-              "label": "angry"
-            },
-            {
-              "value": "C",
-              "label": "sad"
-            }
-          ],
-          "answer": "A",
-          "writeInput": null,
-          "explanation": "開心的",
-          "explanationZh": "圖片是 開心的，選 A。"
         }
       ]
     },
@@ -8408,98 +7704,6 @@
           "explanationZh": "句子填入單字 A: Are you happy, Mike?  B: Yes, I am.，選 C。"
         },
         {
-          "word": "11-9",
-          "phonetic": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: Are you hungry?  B: No, I’m not. I’m thirsty.」，依錄音順序編號 3。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-03-1501000559.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image47.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "3",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "explanationZh": "這張圖片的內容是「A: Are you hungry?  B: No, I’m not. I’m thirsty.」，依錄音順序編號 3。"
-        },
-        {
-          "word": "11-10",
-          "phonetic": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「Hello! I’m Kevin. I’m seven years old. I’m hungry.」，依錄音順序編號 4。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-03-1501000559.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image48.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "4",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "explanationZh": "這張圖片的內容是「Hello! I’m Kevin. I’m seven years old. I’m hungry.」，依錄音順序編號 4。"
-        },
-        {
-          "word": "11-11",
-          "phonetic": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「A: Are you angry, Ted?  B: Yes, I am.」，依錄音順序編號 2。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-03-1501000559.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image49.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "2",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "explanationZh": "這張圖片的內容是「A: Are you angry, Ted?  B: Yes, I am.」，依錄音順序編號 2。"
-        },
-        {
-          "word": "11-12",
-          "phonetic": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "pos": "聽力題",
-          "chinese": "請仔細聽，將圖片依序標號",
-          "sentence": "這張圖片的內容是「Hello! My name is Amy. I’m ten. I’m happy.」，依錄音順序編號 1。",
-          "quizType": "listen-number",
-          "sectionTitle": "第十一大題：請仔細聽，將圖片依序標號",
-          "audio": "document/eng02/audio/11-03-1501000559.mp3",
-          "display": {
-            "kind": "picture",
-            "image": "document/eng02/images/image50.jpeg",
-            "imageAlt": "題目圖片"
-          },
-          "options": [],
-          "answer": "1",
-          "writeInput": {
-            "kind": "number",
-            "placeholder": "順序"
-          },
-          "explanation": "(1) Hello! My name is Amy. I’m ten. I’m happy.  (2) A: Are you angry, Ted?  B: Yes, I am.  (3) A: Are you hungry?  B: No, I’m not. I’m thirsty.  (4) Hello! I’m Kevin. I’m seven years old. I’m hungry.",
-          "explanationZh": "這張圖片的內容是「Hello! My name is Amy. I’m ten. I’m happy.」，依錄音順序編號 1。"
-        },
-        {
           "word": "12-7",
           "phonetic": "A. I’m sad.  B. I’m happy.",
           "pos": "聽力題",
@@ -8591,6 +7795,31 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "L 的對應小寫字母是 l。"
+        },
+        {
+          "word": "16-13",
+          "phonetic": "",
+          "pos": "讀寫題",
+          "chinese": "請寫出對應的大寫或小寫字母",
+          "sentence": "圖片中的字母是 k，對應的大寫字母是 K。",
+          "quizType": "read-write-letter",
+          "sectionTitle": "第十六大題：請寫出對應的大寫或小寫字母",
+          "audio": null,
+          "display": {
+            "kind": "images",
+            "images": [
+              "document/eng02/images/image108.jpeg",
+              "document/eng02/images/image109.jpeg"
+            ]
+          },
+          "options": [],
+          "answer": "K",
+          "writeInput": {
+            "kind": "text",
+            "placeholder": "寫出字母"
+          },
+          "explanation": "",
+          "explanationZh": "圖片中的字母是 k，對應的大寫字母是 K。"
         }
       ]
     },
@@ -8819,106 +8048,102 @@
           "explanationZh": "圖文相符，畫 O。圖意為護理師拿冰敷袋給學生、學生向護理師道謝。"
         },
         {
-          "word": "21-10",
-          "phonetic": "",
+          "word": "20-7",
+          "phonetic": "十",
           "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 eight 對應的圖片選 B。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 十，選 B。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
-            "kind": "text",
-            "text": "eight"
+            "kind": "picture",
+            "image": "document/eng02/images/image141.jpeg",
+            "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image62.png"
+              "label": "eight"
             },
             {
               "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image63.png"
+              "label": "ten"
             },
             {
               "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image161.jpeg"
+              "label": "four"
             }
           ],
           "answer": "B",
           "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 eight 對應的圖片選 B。"
+          "explanation": "十",
+          "explanationZh": "圖片是 十，選 B。"
         },
         {
-          "word": "17-11",
+          "word": "17-8",
           "phonetic": "",
           "pos": "讀寫題",
           "chinese": "請選出對應的大寫或小寫字母",
-          "sentence": "KID 改為小寫是 kid，選 B。",
+          "sentence": "head 改為大寫是 HEAD，選 C。",
           "quizType": "read-choose-letter",
           "sectionTitle": "第十七大題：請選出對應的大寫或小寫字母",
           "audio": null,
           "display": {
             "kind": "text",
-            "text": "KID"
+            "text": "head"
           },
           "options": [
             {
               "value": "A",
-              "label": "fld"
+              "label": "FAED"
             },
             {
               "value": "B",
-              "label": "kid"
+              "label": "HFAB"
             },
             {
               "value": "C",
-              "label": "klb"
+              "label": "HEAD"
             }
           ],
-          "answer": "B",
+          "answer": "C",
           "writeInput": null,
           "explanation": "",
-          "explanationZh": "KID 改為小寫是 kid，選 B。"
+          "explanationZh": "head 改為大寫是 HEAD，選 C。"
         },
         {
-          "word": "21-12",
-          "phonetic": "",
+          "word": "20-9",
+          "phonetic": "六",
           "pos": "讀寫題",
-          "chinese": "請依單字選出正確的圖片",
-          "sentence": "單字 thirsty 對應的圖片選 B。",
-          "quizType": "read-choose-picture",
-          "sectionTitle": "第二十一大題：請依單字選出正確的圖片",
+          "chinese": "請看圖片，選出正確的單字",
+          "sentence": "圖片是 六，選 B。",
+          "quizType": "look-choose-word",
+          "sectionTitle": "第二十大題：請看圖片，選出正確的單字",
           "audio": null,
           "display": {
-            "kind": "text",
-            "text": "thirsty"
+            "kind": "picture",
+            "image": "document/eng02/images/image47.png",
+            "imageAlt": "單字圖片"
           },
           "options": [
             {
               "value": "A",
-              "label": "",
-              "image": "document/eng02/images/image165.jpeg"
+              "label": "two"
             },
             {
               "value": "B",
-              "label": "",
-              "image": "document/eng02/images/image166.jpeg"
+              "label": "six"
             },
             {
               "value": "C",
-              "label": "",
-              "image": "document/eng02/images/image167.jpeg"
+              "label": "seven"
             }
           ],
           "answer": "B",
           "writeInput": null,
-          "explanation": "",
-          "explanationZh": "單字 thirsty 對應的圖片選 B。"
+          "explanation": "六",
+          "explanationZh": "圖片是 六，選 B。"
         }
       ]
     },
@@ -9211,29 +8436,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "name 改為大寫是 NAME，選 A。"
-        },
-        {
-          "word": "18-14",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 LEAF 改為小寫就是 leaf。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "LEAF",
-            "image": "document/eng02/images/image127.jpeg"
-          },
-          "options": [],
-          "answer": "leaf",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 LEAF 改為小寫就是 leaf。"
         },
         {
           "word": "20-14",
@@ -9945,29 +9147,6 @@
           "writeInput": null,
           "explanation": "",
           "explanationZh": "lion 改為大寫是 LION，選 C。"
-        },
-        {
-          "word": "18-15",
-          "phonetic": "",
-          "pos": "讀寫題",
-          "chinese": "請將大寫改為小寫，小寫改為大寫",
-          "sentence": "把 JOB 改為小寫就是 job。",
-          "quizType": "read-write-case",
-          "sectionTitle": "第十八大題：請將大寫改為小寫，小寫改為大寫",
-          "audio": null,
-          "display": {
-            "kind": "text-picture",
-            "text": "JOB",
-            "image": "document/eng02/images/image128.jpeg"
-          },
-          "options": [],
-          "answer": "job",
-          "writeInput": {
-            "kind": "text",
-            "placeholder": "寫出轉換後的字母"
-          },
-          "explanation": "",
-          "explanationZh": "把 JOB 改為小寫就是 job。"
         },
         {
           "word": "20-15",

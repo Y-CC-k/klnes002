@@ -4,3 +4,8 @@ leaderboard.db-journal
 leaderboard.db-wal
 node_modules/
 *.log
+
+# 本機專用題目來源資料（遊戲改用 document/eng01、document/eng02 的副本）
+/ENG_01/
+/ENG_02/
+20261211_*.zip
