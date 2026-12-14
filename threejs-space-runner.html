@@ -2512,6 +2512,7 @@
     // 線上雙人（PeerJS WebRTC，免伺服器；兩台電腦各開本頁以房號連線）
     let onlineRole = null, onlinePeer = null, onlineConn = null;
     let onlineRaceStarted = false, onlineRaceEnded = false, localAlive = true;
+    let opponentFinished = false; // 對手已陣亡（自己可繼續玩到陣亡才結算）
     let onlineStateTimer = null, opponentState = null, onlineStartRetryTimer = null;
 
     function setOnlineStatus(text) {
@@ -2553,6 +2554,7 @@
       stopOnlineStartRetry();
       onlineRaceStarted = false;
       onlineRaceEnded = false;
+      opponentFinished = false;
       onlineRole = null;
       opponentState = null;
       if (onlineConn) { try { onlineConn.close(); } catch (e) {} onlineConn = null; }
@@ -2562,12 +2564,19 @@
       onlineConn.on('data', handleOnlineData);
       onlineConn.on('close', () => {
         if (!onlineRaceStarted || onlineRaceEnded) { setOnlineStatus('對手已離線'); return; }
-        if (localAlive) {
+        if (!localAlive) {
+          // 自己已陣亡、對手離線：以最後已知分數判定
+          const mine = Math.floor(score);
+          const theirs = opponentState ? Math.floor(opponentState.score || 0) : 0;
+          setOnlineStatus('對手已離線，以最後分數判定');
+          endOnlineRace(mine > theirs ? true : mine < theirs ? false : 'draw');
+        } else if (opponentFinished) {
+          // 對手已先陣亡又離線：自己繼續玩到陣亡才結算
+          setOnlineStatus('對手已陣亡並離線，你可繼續挑戰最高分');
+          showFloatingMessage('對手已陣亡！繼續挑戰到陣亡再結算', '#4ade80');
+        } else {
           setOnlineStatus('對手已離線，判定獲勝');
           endOnlineRace(true);
-        } else {
-          setOnlineStatus('對手已離線，你已陣亡在先');
-          endOnlineRace(false);
         }
       });
     }
@@ -2584,10 +2593,12 @@
           const ohp = Math.max(0, Math.min(5, data.state.hp ?? 5));
           hp2DisplayEl.textContent = '❤️'.repeat(ohp) + '🖤'.repeat(5 - ohp);
         }
-        if (onlineRaceStarted && !onlineRaceEnded && data.state.alive === false) {
+        if (onlineRaceStarted && !onlineRaceEnded && data.state.alive === false && !opponentFinished) {
+          opponentFinished = true;
           if (localAlive) {
-            onlineSend({ type: 'ackWin' }); // 通知已陣亡的對手結果
-            endOnlineRace(true);
+            // 對手先陣亡：自己繼續玩，直到自己陣亡才結算（不結束本局）
+            showFloatingMessage('對手已陣亡！繼續挑戰到陣亡再結算', '#4ade80');
+            setOnlineStatus('對手已陣亡，你可繼續挑戰最高分，陣亡後再結算');
           } else {
             // 雙方皆陣亡：以分數判定（平手為 draw）
             const mine = Math.floor(score);
@@ -2597,6 +2608,17 @@
         }
       } else if (data.type === 'start') {
         beginOnlineRace();
+      } else if (data.type === 'finish') {
+        // 對手已結束（先陣亡或後陣亡），雙方以最終分數結算
+        if (data.score != null && opponentState) {
+          opponentState = { ...opponentState, alive: false, score: data.score, seconds: data.seconds ?? opponentState.seconds };
+        }
+        opponentFinished = true;
+        if (onlineRaceStarted && !onlineRaceEnded && !localAlive) {
+          const mine = Math.floor(score);
+          const theirs = Math.floor(data.score ?? (opponentState ? opponentState.score || 0 : 0));
+          endOnlineRace(mine > theirs ? true : mine < theirs ? false : 'draw');
+        }
       } else if (data.type === 'ackWin') {
         // 對手確認其獲勝（我已陣亡在先）
         if (onlineRaceStarted && !onlineRaceEnded && !localAlive) endOnlineRace(false);
@@ -2614,6 +2636,7 @@
     function updateOnlineGhost(delta) {
       if (!isOnlineMode || !opponentState) return;
       ensurePlayer2();
+      if (opponentState.alive === false) { player2Group.visible = false; return; } // 對手已陣亡，影子分身退場
       player2Group.visible = true;
       const tx = opponentState.x || 0;
       const ty = opponentState.y || 0;
@@ -2645,6 +2668,7 @@
       if (onlineRaceStarted) return; // 重複的開始訊息不重啟
       onlineRaceEnded = false;
       localAlive = true;
+      opponentFinished = false;
       onlineRaceStarted = true;
       try {
         startGame();
@@ -4507,7 +4531,7 @@
     }
 
     function endGame() {
-      // 線上競速中陣亡：先回報對手，等待判定後再顯示結果
+      // 線上競速中陣亡：先回報對手；對手若已先結束就立即結算，否則等待對手陣亡後再結算
       if (isOnlineMode && onlineRaceStarted && !onlineRaceEnded) {
         isPlaying = false;
         localAlive = false;
@@ -4518,7 +4542,15 @@
         groundShadow2.visible = false;
         playPlayerAnimation('die', THREE.LoopOnce);
         sendOnlineState();
-        showFloatingMessage('已陣亡，等待對手結果…', '#f87171');
+        if (opponentFinished || (opponentState && opponentState.alive === false)) {
+          opponentFinished = true;
+          onlineSend({ type: 'finish', score: Math.floor(score), seconds: Math.floor(runSeconds) });
+          const mine = Math.floor(score);
+          const theirs = opponentState ? Math.floor(opponentState.score || 0) : 0;
+          endOnlineRace(mine > theirs ? true : mine < theirs ? false : 'draw');
+        } else {
+          showFloatingMessage('已陣亡，等待對手結果…', '#f87171');
+        }
         return;
       }
       isPlaying = false;
