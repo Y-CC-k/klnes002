@@ -46,6 +46,9 @@
   .blue .go { background:linear-gradient(135deg,#38bdf8,#818cf8); }
   .pink .go { background:linear-gradient(135deg,#ffd93d,#ff5da2); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
   .purple .go { background:linear-gradient(135deg,#a78bfa,#38bdf8); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
+  .card.green:hover { border-color:#4ade80; box-shadow:0 22px 50px rgba(74,222,128,.30); }
+  .green .num { background:#052e16; color:#86efac; border:2px solid #22c55e; }
+  .green .go { background:linear-gradient(135deg,#4ade80,#38bdf8); color:#0f1724; }
   footer { text-align:center; margin-top:20px; font-size:12px; color:#6f86a5; }
 </style>
 </head>
@@ -54,40 +57,49 @@
   <header>
     <div class="badge">THREE.JS 遊戲大廳</div>
     <h1><span class="a">英文1200字</span><span class="b">遊戲學習網</span></h1>
-    <p class="sub">點下方卡片即可進入遊戲：<br>英文單字跑酷、1–30 人字母磚搶佔、打字防禦塔，都在同一頁任君挑選！</p>
+    <p class="sub">點下方卡片即可進入遊戲：<br>六角海洋積木沙盒、英文單字跑酷、1–30 人字母磚搶佔、打字防禦塔，都在同一頁任君挑選！</p>
   </header>
 
   <div class="grid" id="game-grid">
-    <a class="card blue" href="./threejs-space-runner.html">
+    <a class="card green" href="./hex-ocean-sandbox.html">
       <span class="num">1</span>
+      <h2>🏝️ 六邊形無限海洋積木沙盒</h2>
+      <div class="en">HEX OCEAN SANDBOX · SINGLE LAYER</div>
+      <p>在無限海洋上鋪設六角磚擴建土地，積木人可在地上行走、跳躍與旋轉視角自由建造；地圖存於 Firebase 雲端，重新整理也不會消失。</p>
+      <div class="tags"><span class="tag">🧱 沙盒建造</span><span class="tag">🌊 無限海洋</span><span class="tag">☁️ 雲端存圖</span></div>
+      <span class="go">▶ 進入遊戲一</span>
+    </a>
+
+    <a class="card blue" href="./threejs-space-runner.html">
+      <span class="num">2</span>
       <h2>🚀 槺榔英文單字跑酷賽</h2>
       <div class="en">WORD RUNNER · THREE.JS SPACE RUNNER</div>
       <p>在太空賽道上奔跑躲避障礙、收集字母拼出英文單字，手速與記憶一起考驗；成績透過本資料夾的 <b>server.js</b> 寫入排行榜，支援雙人同機對戰。</p>
       <div class="tags"><span class="tag">🔤 英文學習</span><span class="tag">🕹️ 單人 / 雙人同機</span><span class="tag">🏆 排行榜</span></div>
-      <span class="go">▶ 進入遊戲一</span>
+      <span class="go">▶ 進入遊戲二</span>
     </a>
 
     <a class="card pink" href="./spell-survival-3d.html">
-      <span class="num">2</span>
+      <span class="num">3</span>
       <h2>🍬 糖豆人3D・拼字生存戰</h2>
       <div class="en">SPELL SURVIVAL · FALL GUYS STYLE</div>
       <p><b>1–30 人</b>同場限時搶佔字母磚塊：看中文意思，依正確順序踩亮每個字母拼完單字，沒拼完就掉進史萊姆池、被關進中央圓圈原地跳。每位糖豆人都有 <b>#01–#30 號碼布</b>，也可用單機機器人練習。</p>
       <div class="tags"><span class="tag">🔤 英文學習</span><span class="tag">👥 多人連線</span><span class="tag">🕹️ 單機機器人</span><span class="tag">Firebase</span></div>
-      <span class="go">▶ 進入遊戲二</span>
+      <span class="go">▶ 進入遊戲三</span>
     </a>
 
     <a class="card purple" href="./word-defense-tower.html">
-      <span class="num">3</span>
+      <span class="num">4</span>
       <h2>🏰 單字防禦塔</h2>
       <div class="en">WORD DEFENSE TOWER · TYPING GAME</div>
       <p>史萊姆從三方進攻中央防禦塔，打出任一怪物頭頂的完整英文單字（不需按 Enter）立刻雷射擊毀，連擊加分！打到擊殺時唸出英文發音，可單人或 1–5 人合作守城。</p>
       <div class="tags"><span class="tag">🔤 英文學習</span><span class="tag">👥 1–5 人合作</span><span class="tag">⌨️ 打字練習</span><span class="tag">🔊 發音朗讀</span></div>
-      <span class="go">▶ 進入遊戲三</span>
+      <span class="go">▶ 進入遊戲四</span>
     </a>
 
   </div>
 
-  <footer>three games · one folder · Three.js</footer>
+  <footer>four games · one folder · Three.js</footer>
 </div>
 </body>
 </html>

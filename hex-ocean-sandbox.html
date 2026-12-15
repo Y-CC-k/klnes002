@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js + Rapier3D 單層六邊形無限海洋積木地圖</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #87ceeb; }
+    #status {
+      position: fixed; top: 62px; right: 16px; z-index: 10;
+      background: rgba(15, 23, 42, 0.8); color: #e2e8f0;
+      padding: 10px 14px; border-radius: 10px; backdrop-filter: blur(6px);
+      font-size: 13px;
+    }
+    #palette {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; gap: 10px; align-items: center;
+      background: rgba(15, 23, 42, 0.82);
+      padding: 10px 16px; border-radius: 999px; backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+    .swatch {
+      width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch.active { border-color: #ffffff; transform: scale(1.18); }
+    #settingsBtn {
+      position: fixed; top: 16px; right: 16px; z-index: 30;
+      background: #334155; color: #fff; border: 1px solid #64748b;
+      border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    }
+    #settingsBtn:hover { background: #475569; }
+    #netStatus { color: #7dd3fc; font-weight: 900; }
+    #dbHost { word-break: break-all; }
+    .mini-btn { pointer-events: auto; background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; margin-top: 8px; width: 100%; }
+    .mini-btn:hover { background: #475569; }
+    #settingsPanel input[type="text"] {
+      width: 100%; padding: 9px 12px; margin-top: 4px; border-radius: 10px;
+      border: 1.5px solid #64748b; background: #0f172a; color: #fff; font-size: 14px; outline: none;
+    }
+    #settingsPanel input[type="text"]:focus { border-color: #38bdf8; }
+    #settingsOverlay {
+      position: fixed; inset: 0; z-index: 30; display: none;
+      align-items: flex-start; justify-content: flex-end;
+      background: rgba(2, 6, 23, 0.55); pointer-events: auto;
+      padding: 106px 16px 14px;
+    }
+    #settingsOverlay.on { display: flex; }
+    #settingsPanel {
+      width: min(430px, 92vw); max-height: 88vh; overflow-y: auto;
+      background: rgba(15, 23, 42, 0.97); color: #e2e8f0;
+      border: 2px solid rgba(255,255,255,.22); border-radius: 16px;
+      padding: 16px 18px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      font-size: 13.5px;
+    }
+    #settingsPanel h2 { font-size: 16px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    #settingsClose {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+      color: #fff; font-weight: 900; font-size: 16px; line-height: 1; padding: 0; cursor: pointer;
+    }
+    #settingsClose:hover { background: rgba(225,29,72,.5); }
+    #settingsPanel .row { line-height: 1.7; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+    #settingsPanel .row:last-child { border-bottom: none; }
+    #settingsPanel b { color: #fff; }
+    #settingsPanel .key { display: inline-block; padding: 0 6px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 6px; font-weight: 800; font-size: 11.5px; color: #fff; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <button id="settingsBtn">⚙️ 設定 / 操作說明</button>
+  <div id="status">載入物理引擎中...</div>
+  <div id="palette"></div>
+  <div id="settingsOverlay">
+    <div id="settingsPanel">
+      <h2><span>⚙️ 設定</span><button id="settingsClose" title="關閉（Esc）">×</button></h2>
+      <div class="row"><b>👤 暱稱</b>：<input id="nickInput" type="text" maxlength="12" placeholder="輸入暱稱" /></div>
+      <div class="row"><b>🏠 房號</b>：<input id="roomInput" type="text" maxlength="32" placeholder="輸入房號（例：room2）" /></div>
+      <button id="settingsApplyBtn" class="mini-btn">設定 / 輸入套用</button>
+      <div class="row"><b>🚶 移動</b>：<span class="key">WASD</span> / 方向鍵</div>
+      <div class="row"><b>⬆️ 跳躍</b>：<span class="key">空白鍵</span></div>
+      <div class="row"><b>🧱 鋪磚</b>：滑鼠左鍵（須與已有土地相連，可按住拖曳連續鋪設）</div>
+      <div class="row"><b>🧹 移除</b>：滑鼠右鍵（可按住拖曳）</div>
+      <div class="row"><b>🎥 鏡頭</b>：<span class="key">Q</span> / <span class="key">E</span> 旋轉視角、滑鼠按住拖曳旋轉、滾輪縮放</div>
+      <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去</div>
+      <div class="row"><b>🌐 連線</b>：<span id="netStatus">🌐 本機單人模式</span></div>
+      <button id="authBtn" class="mini-btn" style="display:none">登出</button>
+      <div class="row"><b>🗄️ 主機</b>：<span id="dbHost">—</span></div>
+      <div class="row"><b>📶 延遲</b>：<span id="pingText">尚未測試</span></div>
+      <button id="pingBtn" class="mini-btn">📡 測試連線</button>
+      <button id="reconnectBtn" class="mini-btn">🔌 重新連線</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import RAPIER from 'https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js';
+
+    const statusEl = document.getElementById('status');
+    const netStatusEl = document.getElementById('netStatus');
+
+    const FIREBASE_CONFIG = (() => {
+      const base = {
+        apiKey: 'AIzaSyCUXXNAWOPs1t0Oxl5H4uHBljnY4gomshU',
+        authDomain: 'klnes-a22f1.firebaseapp.com',
+        databaseURL: 'https://klnes-a22f1-default-rtdb.asia-southeast1.firebasedatabase.app',
+        projectId: 'klnes-a22f1',
+        storageBucket: 'klnes-a22f1.firebasestorage.app',
+        messagingSenderId: '763557290875',
+        appId: '1:763557290875:web:b3481058bb30c25d22d3de',
+        measurementId: 'G-7342ZGXZN2',
+      };
+      try {
+        const raw = new URLSearchParams(location.search).get('fbconfig');
+        if (raw) return { ...base, ...JSON.parse(decodeURIComponent(raw)) };
+      } catch (e) { /* 忽略損壞的網址參數 */ }
+      return base;
+    })();
+    const firebaseConfigured = Object.values(FIREBASE_CONFIG).every(
+      (v) => typeof v === 'string' && v.length > 0 && !v.includes('YOUR_')
+    );
+    const storedRoomId = (() => {
+      try { return localStorage.getItem('hexRoomId') || sessionStorage.getItem('hexRoomId'); } catch (e) { return null; }
+    })();
+    const ROOM_ID = (new URLSearchParams(location.search).get('room') || storedRoomId || 'room2')
+      .replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'room2';
+    let ownPlayerId = (() => {
+      try {
+        const savedNick = localStorage.getItem('hexNickname');
+        if (savedNick) return 'nick:' + savedNick.slice(0, 12);
+        let id = sessionStorage.getItem('hexOceanPlayerId');
+        if (!id) {
+          id = (crypto.randomUUID ? crypto.randomUUID() : 'p' + Date.now() + Math.random().toString(16).slice(2));
+          sessionStorage.setItem('hexOceanPlayerId', id);
+        }
+        return id;
+      } catch (e) {
+        return 'p' + Date.now() + Math.random().toString(16).slice(2);
+      }
+    })();
+    let net = null;
+    let netConnected = false;
+    let netSetupFailed = false;
+    let onlineCount = 0;
+    let loggedOutFlag = false;
+    const settingsOverlayEl = document.getElementById('settingsOverlay');
+    document.getElementById('settingsBtn')?.addEventListener('click', () => settingsOverlayEl?.classList.add('on'));
+    document.getElementById('settingsClose')?.addEventListener('click', () => settingsOverlayEl?.classList.remove('on'));
+    settingsOverlayEl?.addEventListener('click', (e) => {
+      if (e.target === settingsOverlayEl) settingsOverlayEl.classList.remove('on');
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Escape') settingsOverlayEl?.classList.remove('on');
+    });
+    const dbHostEl = document.getElementById('dbHost');
+    if (dbHostEl) {
+      try { dbHostEl.textContent = new URL(FIREBASE_CONFIG.databaseURL).host; }
+      catch (e) { dbHostEl.textContent = FIREBASE_CONFIG.databaseURL || '—'; }
+    }
+    document.getElementById('pingBtn')?.addEventListener('click', async () => {
+      const pingEl = document.getElementById('pingText');
+      if (!pingEl) return;
+      if (!net) { pingEl.textContent = loggedOutFlag ? '尚未登入' : '未連線（本機模式）'; return; }
+      pingEl.textContent = '測試中…';
+      try {
+        const t0 = performance.now();
+        await net.get(net.tilesRef);
+        pingEl.textContent = `已連線 · ${Math.max(1, Math.round(performance.now() - t0))} ms`;
+      } catch (e) {
+        pingEl.textContent = '連線失敗';
+      }
+    });
+    document.getElementById('reconnectBtn')?.addEventListener('click', () => {
+      if (loggedOutFlag) {
+        try { sessionStorage.removeItem('hexLoggedOut'); } catch (e) { /* ignore */ }
+      }
+      location.reload();
+    });
+    const nickInputEl = document.getElementById('nickInput');
+    const roomInputEl = document.getElementById('roomInput');
+    try {
+      const savedNick = localStorage.getItem('hexNickname');
+      if (nickInputEl && savedNick) nickInputEl.value = savedNick;
+    } catch (e) { /* ignore */ }
+    if (roomInputEl) roomInputEl.value = ROOM_ID;
+    document.getElementById('settingsApplyBtn')?.addEventListener('click', () => {
+      const nick = (nickInputEl?.value || '').trim().slice(0, 12);
+      try {
+        if (nick) localStorage.setItem('hexNickname', nick);
+        else localStorage.removeItem('hexNickname');
+      } catch (e) { /* ignore */ }
+      if (nick) ownPlayerId = 'nick:' + nick;
+      const newRoom = (roomInputEl?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+      if (newRoom && newRoom !== ROOM_ID) {
+        try {
+          localStorage.setItem('hexRoomId', newRoom);
+          sessionStorage.setItem('hexRoomId', newRoom);
+          sessionStorage.removeItem('hexLoggedOut');
+        } catch (e) { /* ignore */ }
+        location.reload();
+        return;
+      }
+      settingsOverlayEl?.classList.remove('on');
+    });
+
+    async function init() {
+      await RAPIER.init();
+      const world = new RAPIER.World({ x: 0.0, y: -22.0, z: 0.0 });
+
+      const scene = new THREE.Scene();
+      const skyColor = new THREE.Color(0x9be2ff);
+      scene.background = skyColor;
+      scene.fog = new THREE.FogExp2(0x9be2ff, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 1000);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      document.body.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const dirLight = new THREE.DirectionalLight(0xfff8e7, 1.0);
+      dirLight.position.set(18, 32, 14);
+      scene.add(dirLight);
+
+      const HEX_RADIUS = 1.0;
+      const HEX_HEIGHT = 0.55;
+      const SQRT3 = Math.sqrt(3);
+
+      function hexToWorld(q, r) {
+        return {
+          x: HEX_RADIUS * 1.5 * q,
+          z: HEX_RADIUS * SQRT3 * (r + q * 0.5),
+        };
+      }
+
+      function worldToHex(x, z) {
+        const qf = (2 / 3) * x / HEX_RADIUS;
+        const rf = (-x / 3 + (SQRT3 / 3) * z) / HEX_RADIUS;
+        const sf = -qf - rf;
+
+        let q = Math.round(qf);
+        let r = Math.round(rf);
+        let s = Math.round(sf);
+
+        const qDiff = Math.abs(q - qf);
+        const rDiff = Math.abs(r - rf);
+        const sDiff = Math.abs(s - sf);
+
+        if (qDiff > rDiff && qDiff > sDiff) q = -r - s;
+        else if (rDiff > sDiff) r = -q - s;
+        return { q, r };
+      }
+
+      let hexGeo = new THREE.CylinderGeometry(HEX_RADIUS * 0.985, HEX_RADIUS * 0.985, HEX_HEIGHT, 6);
+      hexGeo.rotateY(Math.PI / 6);
+
+      const hexMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+      const MAX_TILES = 10000;
+      const hexInstanced = new THREE.InstancedMesh(hexGeo, hexMat, MAX_TILES);
+      hexInstanced.count = 0;
+      scene.add(hexInstanced);
+
+      const biomes = [
+        { name: '草地', color: '#4caf50' },
+        { name: '沙灘', color: '#fdd835' },
+        { name: '石板路', color: '#90a4ae' },
+        { name: '木棧橋', color: '#a1887f' },
+        { name: '紅磚屋基', color: '#e57373' },
+      ];
+      let selectedColor = biomes[0].color;
+      const paletteEl = document.getElementById('palette');
+      biomes.forEach((b, i) => {
+        const btn = document.createElement('div');
+        btn.className = 'swatch' + (i === 0 ? ' active' : '');
+        btn.style.background = b.color;
+        btn.title = b.name;
+        btn.onclick = () => {
+          document.querySelectorAll('.swatch').forEach(el => el.classList.remove('active'));
+          btn.classList.add('active');
+          selectedColor = b.color;
+        };
+        paletteEl.appendChild(btn);
+      });
+
+      const remotePlayers = new Map();
+      const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+      const tileMap = new Map();
+      const dummy = new THREE.Object3D();
+
+      function updateStatus() {
+        statusEl.textContent = `已鋪設六角磚：${tileMap.size} 塊`;
+      }
+
+      function rebuildInstances() {
+        let idx = 0;
+        for (const tile of tileMap.values()) {
+          dummy.position.set(tile.wx, 0, tile.wz);
+          dummy.updateMatrix();
+          hexInstanced.setMatrixAt(idx, dummy.matrix);
+          hexInstanced.setColorAt(idx, tile.color);
+          idx++;
+        }
+        hexInstanced.count = idx;
+        hexInstanced.instanceMatrix.needsUpdate = true;
+        if (hexInstanced.instanceColor) hexInstanced.instanceColor.needsUpdate = true;
+        hexInstanced.computeBoundingSphere();
+        updateStatus();
+      }
+
+      function addWallTile(tile, dirIdx) {
+        const [dq, dr] = HEX_DIRS[dirIdx];
+        const n = hexToWorld(tile.q + dq, tile.r + dr);
+        const dx = n.x - tile.wx;
+        const dz = n.z - tile.wz;
+        const len = Math.hypot(dx, dz);
+        const edgeX = -dz / len;
+        const edgeZ = dx / len;
+        const angle = Math.atan2(-edgeZ, edgeX);
+        const collider = world.createCollider(
+          RAPIER.ColliderDesc.cuboid(HEX_RADIUS * 0.75, 2.5, 0.15)
+            .setTranslation(dx / 2, 1.0, dz / 2)
+            .setRotation({ x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) }),
+          tile.body
+        );
+        tile.walls.set(dirIdx, collider);
+      }
+
+      function addHexTile(q, r, hexColor = selectedColor, allowIsolated = false, syncDB = true) {
+        const key = `${q},${r}`;
+        if (tileMap.has(key)) return;
+        if (!allowIsolated) {
+          const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+          const connected = dirs.some(([dq, dr]) => tileMap.has(`${q + dq},${r + dr}`));
+          if (!connected) return;
+        }
+
+        const { x: wx, z: wz } = hexToWorld(q, r);
+        const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(wx, 0, wz));
+        const collider = world.createCollider(
+          RAPIER.ColliderDesc.cylinder(HEX_HEIGHT * 0.5, HEX_RADIUS * 0.92),
+          body
+        );
+
+        tileMap.set(key, {
+          q, r, wx, wz,
+          color: new THREE.Color(hexColor),
+          body, collider,
+          walls: new Map(),
+        });
+        const tile = tileMap.get(key);
+        HEX_DIRS.forEach(([dq, dr], dirIdx) => {
+          const neighbor = tileMap.get(`${q + dq},${r + dr}`);
+          if (neighbor) {
+            const opp = (dirIdx + 3) % 6;
+            const wall = neighbor.walls.get(opp);
+            if (wall) {
+              world.removeCollider(wall, true);
+              neighbor.walls.delete(opp);
+            }
+          } else {
+            addWallTile(tile, dirIdx);
+          }
+        });
+        rebuildInstances();
+        if (syncDB) syncTileAdd(tile);
+      }
+
+      function removeHexTile(q, r, syncDB = true) {
+        const key = `${q},${r}`;
+        const tile = tileMap.get(key);
+        if (!tile || tileMap.size <= 1) return;
+        world.removeRigidBody(tile.body);
+        tileMap.delete(key);
+        HEX_DIRS.forEach(([dq, dr], dirIdx) => {
+          const neighbor = tileMap.get(`${tile.q + dq},${tile.r + dr}`);
+          const opp = (dirIdx + 3) % 6;
+          if (neighbor && !neighbor.walls.has(opp)) addWallTile(neighbor, opp);
+        });
+        rebuildInstances();
+        if (syncDB) syncTileRemove(q, r);
+      }
+
+      function updateNetStatus() {
+        if (!netStatusEl) return;
+        if (loggedOutFlag) {
+          netStatusEl.textContent = '🌐 已登出（本機模式）';
+        } else if (!firebaseConfigured) {
+          netStatusEl.textContent = '🌐 本機單人模式（尚未設定 Firebase）';
+        } else if (netSetupFailed) {
+          netStatusEl.textContent = '🌐 Firebase 連線失敗（本機模式）';
+        } else {
+          netStatusEl.textContent = `🌐 ${netConnected ? '已連線' : '連線中…'} · 房間 ${ROOM_ID} · 線上 ${onlineCount} 人（地圖存雲端）`;
+        }
+        updateAuthButton();
+      }
+
+      function updateAuthButton() {
+        const btn = document.getElementById('authBtn');
+        if (!btn) return;
+        if (!firebaseConfigured || netSetupFailed) { btn.style.display = 'none'; return; }
+        btn.style.display = 'block';
+        btn.textContent = loggedOutFlag ? '登入' : '登出';
+      }
+
+      async function handleAuthButton() {
+        if (loggedOutFlag) {
+          try { sessionStorage.removeItem('hexLoggedOut'); } catch (e) { /* ignore */ }
+          location.reload();
+          return;
+        }
+        if (!net) return;
+        try { sessionStorage.setItem('hexLoggedOut', '1'); } catch (e) { /* ignore */ }
+        try { await net.remove(net.playerRef); } catch (e) { /* ignore */ }
+        location.reload();
+      }
+
+      document.getElementById('authBtn')?.addEventListener('click', () => { handleAuthButton(); });
+
+      function syncTileAdd(tile) {
+        if (!net) return;
+        net.set(net.ref(net.db, `SProoms/${ROOM_ID}/tiles/${tile.q}_${tile.r}`), {
+          q: tile.q, r: tile.r,
+          color: '#' + tile.color.getHexString(),
+          updatedBy: ownPlayerId, ts: Date.now(),
+        }).catch(() => {});
+      }
+
+      function syncTileRemove(q, r) {
+        if (!net) return;
+        net.remove(net.ref(net.db, `SProoms/${ROOM_ID}/tiles/${q}_${r}`)).catch(() => {});
+      }
+
+      async function setupFirebase() {
+        if (!firebaseConfigured) return null;
+        try { loggedOutFlag = sessionStorage.getItem('hexLoggedOut') === '1'; } catch (e) { /* ignore */ }
+        if (loggedOutFlag) return null;
+        try {
+          const [{ initializeApp }, {
+            getDatabase, ref, set, remove, onValue, get,
+            onChildAdded, onChildChanged, onChildRemoved, onDisconnect,
+          }] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
+          ]);
+          const app = initializeApp(FIREBASE_CONFIG);
+          const db = getDatabase(app);
+          const tilesRef = ref(db, `SProoms/${ROOM_ID}/tiles`);
+          const playersRef = ref(db, `SProoms/${ROOM_ID}/players`);
+          const playerRef = ref(db, `SProoms/${ROOM_ID}/players/${ownPlayerId}`);
+          onChildAdded(playersRef, (snap) => upsertRemotePlayer(snap.key, snap.val()));
+          onChildChanged(playersRef, (snap) => upsertRemotePlayer(snap.key, snap.val()));
+          onChildRemoved(playersRef, (snap) => removeRemotePlayer(snap.key));
+          onValue(playersRef, (snap) => {
+            const v = snap.val();
+            onlineCount = v ? Object.keys(v).length : 0;
+            updateNetStatus();
+          });
+          onValue(ref(db, '.info/connected'), (snap) => {
+            netConnected = snap.val() === true;
+            if (netConnected) {
+              onDisconnect(playerRef).remove().catch(() => {});
+              let nickNow = '';
+              try { nickNow = localStorage.getItem('hexNickname') || ''; } catch (e) { /* ignore */ }
+              set(playerRef, { nick: nickNow, x: 0, y: 2, z: 0, heading: Math.PI, walkPhase: 0, grounded: false, updatedAt: Date.now() }).catch(() => {});
+            }
+            updateNetStatus();
+          });
+          window.addEventListener('beforeunload', () => { remove(playerRef).catch(() => {}); });
+          return { db, ref, set, remove, onValue, get, tilesRef, playersRef, playerRef };
+        } catch (err) {
+          console.warn('Firebase 初始化失敗，改用本機單人模式', err);
+          netSetupFailed = true;
+          updateNetStatus();
+          return null;
+        }
+      }
+
+      function reconcileTiles(data) {
+        const remote = data || {};
+        for (const key of Array.from(tileMap.keys())) {
+          if (!remote[key]) {
+            const t = tileMap.get(key);
+            if (t) removeHexTile(t.q, t.r, false);
+          }
+        }
+        Object.entries(remote).forEach(([key, val]) => {
+          if (!val || typeof val !== 'object') return;
+          const parts = key.split('_');
+          const q = Number.isFinite(val.q) ? val.q : parseInt(parts[0], 10);
+          const r = Number.isFinite(val.r) ? val.r : parseInt(parts[1], 10);
+          if (!Number.isFinite(q) || !Number.isFinite(r)) return;
+          const existing = tileMap.get(`${q},${r}`);
+          if (!existing) {
+            addHexTile(q, r, val.color || '#4caf50', true, false);
+          } else if (val.color && ('#' + existing.color.getHexString()).toLowerCase() !== String(val.color).toLowerCase()) {
+            existing.color.set(val.color);
+            rebuildInstances();
+          }
+        });
+      }
+
+      const AVATAR_COLORS = [
+        { torso: 0x1e88e5, backpack: 0xff7043 },
+        { torso: 0x43a047, backpack: 0xfdd835 },
+        { torso: 0x8e24aa, backpack: 0x00acc1 },
+        { torso: 0xfb8c00, backpack: 0x3949ab },
+        { torso: 0xe53935, backpack: 0x00897b },
+        { torso: 0x00acc1, backpack: 0xec407a },
+      ];
+      function pickAvatarColors(id) {
+        let h = 0;
+        for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+        return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+      }
+
+      function upsertRemotePlayer(id, val) {
+        if (!id || id === ownPlayerId || !val) return;
+        const now = val.updatedAt || Date.now();
+        const target = new THREE.Vector3(val.x || 0, val.y || 0, val.z || 0);
+        let p = remotePlayers.get(id);
+        if (!p) {
+          const built = buildSlimePerson(pickAvatarColors(id));
+          built.group.position.copy(target);
+          scene.add(built.group);
+          p = {
+            ...built,
+            target: target.clone(),
+            heading: val.heading || 0, headingTarget: val.heading || 0,
+            walkPhase: val.walkPhase || 0, walkBlend: 0, speed: 0,
+            grounded: val.grounded !== false, updatedAt: now,
+          };
+          remotePlayers.set(id, p);
+        } else {
+          const dist = Math.hypot(target.x - p.target.x, target.z - p.target.z);
+          const dtSnap = Math.max((now - p.updatedAt) / 1000, 0.05);
+          p.speed = dist / dtSnap;
+          if (dist > 6) p.group.position.copy(target);
+          p.target.copy(target);
+          p.headingTarget = val.heading ?? p.headingTarget;
+          p.walkPhase = val.walkPhase ?? p.walkPhase;
+          p.grounded = val.grounded !== false;
+          p.updatedAt = now;
+        }
+      }
+
+      function removeRemotePlayer(id) {
+        const p = remotePlayers.get(id);
+        if (!p) return;
+        scene.remove(p.group);
+        remotePlayers.delete(id);
+      }
+
+      function updateRemotePlayers(dt) {
+        const dtEff = dt > 0 ? dt : 0.016;
+        const tNow = performance.now() / 1000;
+        for (const p of remotePlayers.values()) {
+          p.group.position.x = THREE.MathUtils.damp(p.group.position.x, p.target.x, 12, dtEff);
+          p.group.position.y = THREE.MathUtils.damp(p.group.position.y, p.target.y, 12, dtEff);
+          p.group.position.z = THREE.MathUtils.damp(p.group.position.z, p.target.z, 12, dtEff);
+          const diff = Math.atan2(Math.sin(p.headingTarget - p.heading), Math.cos(p.headingTarget - p.heading));
+          p.heading += diff * (1 - Math.exp(-12 * dtEff));
+          p.group.rotation.y = p.heading;
+          const distXZ = Math.hypot(p.target.x - p.group.position.x, p.target.z - p.group.position.z);
+          const moving = p.grounded && p.speed > 0.4 && distXZ > 0.05;
+          p.walkBlend = THREE.MathUtils.damp(p.walkBlend, moving ? 1 : 0, 10, dtEff);
+          const sy = !p.grounded ? 1.18
+            : moving ? 1 + Math.sin(p.walkPhase * 2) * 0.10 * p.walkBlend
+            : 1 + Math.sin(tNow * 2.2) * 0.03;
+          p.bodyGroup.scale.set(1 - (sy - 1) * 0.5, sy, 1 - (sy - 1) * 0.5);
+          p.model.position.y = moving ? Math.abs(Math.sin(p.walkPhase)) * 0.07 * p.walkBlend : 0;
+        }
+      }
+
+      function seedRandomCluster() {
+        const tiles = [{ q: 0, r: 0 }];
+        const occupied = new Set(['0,0']);
+        while (tiles.length < 6) {
+          const base = tiles[Math.floor(Math.random() * tiles.length)];
+          const [dq, dr] = HEX_DIRS[Math.floor(Math.random() * HEX_DIRS.length)];
+          const q = base.q + dq;
+          const r = base.r + dr;
+          const key = `${q},${r}`;
+          if (!occupied.has(key)) {
+            occupied.add(key);
+            tiles.push({ q, r });
+          }
+        }
+        tiles.forEach((t, i) => {
+          const color = i === 0 ? '#4caf50' : (Math.random() < 0.35 ? '#fdd835' : '#4caf50');
+          addHexTile(t.q, t.r, color, true);
+        });
+      }
+      net = await setupFirebase();
+      updateNetStatus();
+      if (net) {
+        let tilesReady = false;
+        setTimeout(() => {
+          if (!tilesReady) { tilesReady = true; seedRandomCluster(); }
+        }, 4000);
+        net.onValue(net.tilesRef, (snap) => {
+          if (!tilesReady) {
+            tilesReady = true;
+            if (!snap.exists()) { seedRandomCluster(); return; }
+            reconcileTiles(snap.val());
+            if (!tileMap.has('0,0')) addHexTile(0, 0, '#4caf50', true);
+            return;
+          }
+          reconcileTiles(snap.val());
+        }, (err) => {
+          console.warn('Firebase 地圖同步失敗，改用本機模式', err);
+          netSetupFailed = true;
+          updateNetStatus();
+          if (!tilesReady) { tilesReady = true; seedRandomCluster(); }
+        });
+      } else {
+        seedRandomCluster();
+      }
+
+      const OCEAN_SIZE = 1200;
+      const OCEAN_SEGMENTS = 300;
+      const OCEAN_SEG_SIZE = OCEAN_SIZE / OCEAN_SEGMENTS;
+      const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGMENTS, OCEAN_SEGMENTS);
+      oceanGeo.rotateX(-Math.PI / 2);
+      const waveGLSL = `
+        float waveHeight(vec2 p, float t) {
+          return sin(p.x * 0.45 + t * 2.0) * 0.08
+               + cos(p.y * 0.40 + t * 1.6) * 0.08;
+        }
+      `;
+      const oceanUniforms = {
+        uTime: { value: 0 },
+        uDeep: { value: new THREE.Color('#0277bd') },
+        uShallow: { value: new THREE.Color('#29b6f6') },
+        uHorizon: { value: new THREE.Color('#9be2ff') },
+        uFogDensity: { value: 0.0085 },
+      };
+      const oceanMat = new THREE.ShaderMaterial({
+        uniforms: oceanUniforms,
+        transparent: true,
+        vertexShader: `
+          uniform float uTime;
+          varying vec3 vWorldPos;
+          ${waveGLSL}
+          void main() {
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            worldPos.y += waveHeight(worldPos.xz, uTime);
+            vWorldPos = worldPos.xyz;
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uDeep;
+          uniform vec3 uShallow;
+          uniform vec3 uHorizon;
+          uniform float uFogDensity;
+          varying vec3 vWorldPos;
+          ${waveGLSL}
+          void main() {
+            float wave = waveHeight(vWorldPos.xz, uTime);
+            float t = clamp(0.42 + wave * 0.85, 0.0, 1.0);
+            vec3 col = mix(uDeep, uShallow, t);
+            float foam = smoothstep(0.15, 0.16, wave);
+            col = mix(col, vec3(1.0), foam * 0.08);
+            float dist = distance(vWorldPos, cameraPosition);
+            float fogFactor = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
+            col = mix(col, uHorizon, clamp(fogFactor, 0.0, 1.0));
+            gl_FragColor = vec4(col, 0.94);
+            #include <colorspace_fragment>
+          }
+        `,
+      });
+      const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+      oceanMesh.position.y = -0.15;
+      oceanMesh.frustumCulled = false;
+      scene.add(oceanMesh);
+
+      const skyUniforms = {
+        uTime: { value: 0 },
+        uHorizon: { value: new THREE.Color('#9be2ff') },
+        uZenith: { value: new THREE.Color('#1565c0') },
+        uSunDir: { value: new THREE.Vector3(18, 32, 14).normalize() },
+        uSunColor: { value: new THREE.Color('#fff2bf') },
+      };
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: `
+          varying vec3 vDir;
+          void main() {
+            vDir = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uTime;
+          uniform vec3 uHorizon;
+          uniform vec3 uZenith;
+          uniform vec3 uSunDir;
+          uniform vec3 uSunColor;
+          varying vec3 vDir;
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p);
+            vec2 f = fract(p);
+            vec2 u = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+          }
+          float fbm(vec2 p) {
+            float v = 0.0;
+            float amp = 0.5;
+            for (int i = 0; i < 4; i++) {
+              v += amp * noise(p);
+              p = p * 2.03 + vec2(11.3, 7.7);
+              amp *= 0.5;
+            }
+            return v;
+          }
+          void main() {
+            vec3 dir = normalize(vDir);
+            float h = dir.y;
+            vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.4));
+            col = mix(col, uHorizon, (1.0 - smoothstep(-0.25, 0.0, h)) * 0.6);
+            float sunAmt = max(dot(dir, uSunDir), 0.0);
+            col += uSunColor * (pow(sunAmt, 350.0) * 1.1 + pow(sunAmt, 8.0) * 0.16);
+            if (dir.y > 0.01) {
+              vec2 uv = dir.xz / (dir.y + 0.12) * 1.35 + vec2(uTime * 0.008, uTime * 0.004);
+              float cloud = smoothstep(0.55, 0.75, fbm(uv));
+              float horizonFade = smoothstep(0.01, 0.12, dir.y);
+              col = mix(col, vec3(1.0), cloud * 0.72 * horizonFade);
+            }
+            float haze = pow(1.0 - clamp(abs(h), 0.0, 1.0), 6.0);
+            col = mix(col, uHorizon, haze * 0.65);
+            gl_FragColor = vec4(col, 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+      });
+      const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(850, 32, 15), skyMat);
+      skyMesh.frustumCulled = false;
+      skyMesh.renderOrder = -1;
+      scene.add(skyMesh);
+
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      const buildPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const intersectPoint = new THREE.Vector3();
+
+      let hoveredHex = null;
+
+      let dragLastX = null;
+      window.addEventListener('mousemove', (e) => {
+        if (dragLastX !== null) {
+          camAngle += (e.clientX - dragLastX) * 0.005;
+          dragLastX = e.clientX;
+        }
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+
+        if (raycaster.ray.intersectPlane(buildPlane, intersectPoint)) {
+          hoveredHex = worldToHex(intersectPoint.x, intersectPoint.z);
+        } else {
+          hoveredHex = null;
+        }
+      });
+
+      window.addEventListener('contextmenu', (e) => e.preventDefault());
+      window.addEventListener('mousedown', (e) => {
+        if (e.button === 0) dragLastX = e.clientX;
+        if (!hoveredHex) return;
+        if (e.button === 0) {
+          addHexTile(hoveredHex.q, hoveredHex.r, selectedColor);
+        } else if (e.button === 2) {
+          removeHexTile(hoveredHex.q, hoveredHex.r);
+        }
+      });
+      window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) dragLastX = null;
+      });
+      window.addEventListener('blur', () => {
+        dragLastX = null;
+      });
+
+      const playerRadius = 0.28;
+      const playerHalfH = 0.38;
+
+      function buildSlimePerson(colors = {}) {
+        const color = colors.torso ?? 0x43a047;
+        const group = new THREE.Group();
+        const model = new THREE.Group();
+        group.add(model);
+        const bodyGroup = new THREE.Group();
+        bodyGroup.position.y = -0.66;
+        model.add(bodyGroup);
+
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 24, 18),
+          new THREE.MeshStandardMaterial({
+            color, roughness: 0.3, transparent: true, opacity: 0.88,
+            emissive: color, emissiveIntensity: 0.12,
+          })
+        );
+        body.scale.set(1.15, 0.88, 1.0);
+        body.position.y = 0.32;
+        bodyGroup.add(body);
+
+        function slimePart(colorHex, radius, sx, sy, sz, x, y, z, opacity = 1) {
+          const mesh = new THREE.Mesh(
+            new THREE.SphereGeometry(radius, 16, 12),
+            new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45, transparent: opacity < 1, opacity })
+          );
+          mesh.scale.set(sx, sy, sz);
+          mesh.position.set(x, y, z);
+          bodyGroup.add(mesh);
+          return mesh;
+        }
+        slimePart(0xffffff, 0.07, 1, 0.6, 0.3, -0.15, 0.54, 0.20, 0.85);
+        slimePart(0xf8bbd0, 0.055, 1, 0.7, 0.4, -0.24, 0.27, 0.25);
+        slimePart(0xf8bbd0, 0.055, 1, 0.7, 0.4, 0.24, 0.27, 0.25);
+        slimePart(0xffffff, 0.095, 1, 1, 0.55, -0.14, 0.38, 0.27);
+        slimePart(0xffffff, 0.095, 1, 1, 0.55, 0.14, 0.38, 0.27);
+        slimePart(0x212121, 0.048, 1, 1, 1, -0.14, 0.39, 0.325);
+        slimePart(0x212121, 0.048, 1, 1, 1, 0.14, 0.39, 0.325);
+        const mouth = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.035, 0.02),
+          new THREE.MeshStandardMaterial({ color: 0x212121, roughness: 0.5 })
+        );
+        mouth.position.set(0, 0.24, 0.335);
+        bodyGroup.add(mouth);
+
+        return { group, model, bodyGroup, body };
+      }
+
+      function buildBlockPerson() {
+        const group = new THREE.Group();
+        const model = new THREE.Group();
+        group.add(model);
+
+        function block(color, w, h, d, x, y, z, parent = model) {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(w, h, d),
+            new THREE.MeshStandardMaterial({ color, roughness: 0.55 })
+          );
+          mesh.position.set(x, y, z);
+          parent.add(mesh);
+          return mesh;
+        }
+        function makeLimb(px, py) {
+          const pivot = new THREE.Group();
+          pivot.position.set(px, py, 0);
+          model.add(pivot);
+          return pivot;
+        }
+
+        const legR = makeLimb(-0.13, -0.24);
+        const legL = makeLimb(0.13, -0.24);
+        block(0x37474f, 0.17, 0.42, 0.19, 0, -0.21, 0, legR);
+        block(0x37474f, 0.17, 0.42, 0.19, 0, -0.21, 0, legL);
+        block(0xd84315, 0.18, 0.09, 0.28, 0, -0.375, 0.04, legR);
+        block(0xd84315, 0.18, 0.09, 0.28, 0, -0.375, 0.04, legL);
+
+        block(0x263238, 0.44, 0.18, 0.25, 0, -0.19, 0);
+        block(0x1e88e5, 0.46, 0.48, 0.26, 0, 0.12, 0);
+        block(0xff7043, 0.34, 0.40, 0.14, 0, 0.14, -0.21);
+
+        const armR = makeLimb(-0.31, 0.30);
+        const armL = makeLimb(0.31, 0.30);
+        block(0x1e88e5, 0.14, 0.40, 0.16, 0, -0.18, 0, armR);
+        block(0x1e88e5, 0.14, 0.40, 0.16, 0, -0.18, 0, armL);
+        block(0xf2c078, 0.13, 0.13, 0.15, 0, -0.43, 0, armR);
+        block(0xf2c078, 0.13, 0.13, 0.15, 0, -0.43, 0, armL);
+
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 0.36, 0);
+        model.add(headGroup);
+        block(0xf2c078, 0.38, 0.36, 0.38, 0, 0.17, 0, headGroup);
+        block(0x4e342e, 0.42, 0.12, 0.42, 0, 0.36, 0, headGroup);
+        block(0x212121, 0.05, 0.07, 0.02, -0.09, 0.20, 0.20, headGroup);
+        block(0x212121, 0.05, 0.07, 0.02, 0.09, 0.20, 0.20, headGroup);
+        block(0xe0a45c, 0.09, 0.11, 0.08, 0, 0.12, 0.21, headGroup);
+        block(0x212121, 0.12, 0.03, 0.02, 0, 0.03, 0.20, headGroup);
+
+        return { group, model, legL, legR, armL, armR, headGroup };
+      }
+
+      const { group: playerMesh, model: playerModel, legL, legR, armL, armR, headGroup } = buildBlockPerson();
+      scene.add(playerMesh);
+
+      const playerBody = world.createRigidBody(
+        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 2, 0)
+      );
+      const playerCollider = world.createCollider(
+        RAPIER.ColliderDesc.capsule(playerHalfH, playerRadius),
+        playerBody
+      );
+
+      const controller = world.createCharacterController(0.02);
+      controller.enableSnapToGround(0.25);
+
+      const keys = {};
+      window.addEventListener('keydown', (e) => (keys[e.code] = true));
+      window.addEventListener('keyup', (e) => (keys[e.code] = false));
+
+      let camAngle = 0;
+      let camDist = 11;
+      window.addEventListener('wheel', (e) => {
+        camDist = Math.max(5, Math.min(28, camDist + e.deltaY * 0.01));
+      });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      let verticalVel = 0;
+      let walkPhase = 0;
+      let walkBlend = 0;
+      let heading = Math.PI;
+      let prevPlayerPos = null;
+      let lastSupportedPos = null;
+      let lastPlayerSync = 0;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        oceanUniforms.uTime.value = clock.elapsedTime;
+        skyUniforms.uTime.value = clock.elapsedTime;
+
+        if (keys['KeyQ']) camAngle += 1.8 * dt;
+        if (keys['KeyE']) camAngle -= 1.8 * dt;
+
+        let forward = 0, right = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) forward += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) right += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) right -= 1;
+
+        const speed = 5.5;
+        const sin = Math.sin(camAngle);
+        const cos = Math.cos(camAngle);
+        const moveX = (right * cos - forward * sin) * speed;
+        const moveZ = (-right * sin - forward * cos) * speed;
+
+        const grounded = controller.computedGrounded();
+        if (grounded && verticalVel <= 0) {
+          verticalVel = -0.1;
+          if (keys['Space']) verticalVel = 7.8;
+        } else {
+          verticalVel += -22.0 * dt;
+        }
+
+        controller.computeColliderMovement(playerCollider, {
+          x: moveX * dt,
+          y: verticalVel * dt,
+          z: moveZ * dt,
+        });
+        const corr = controller.computedMovement();
+        const pos = playerBody.translation();
+        let nextPos = { x: pos.x + corr.x, y: pos.y + corr.y, z: pos.z + corr.z };
+
+        if (prevPlayerPos) {
+          const prevHex = worldToHex(prevPlayerPos.x, prevPlayerPos.z);
+          const nextHex = worldToHex(nextPos.x, nextPos.z);
+          const nextOnTile = tileMap.has(`${nextHex.q},${nextHex.r}`);
+          if (!nextOnTile && lastSupportedPos) {
+            const prevNearLand = tileMap.has(`${prevHex.q},${prevHex.r}`)
+              || HEX_DIRS.some(([dq, dr]) => tileMap.has(`${prevHex.q + dq},${prevHex.r + dr}`));
+            if (prevNearLand) {
+              nextPos.x = lastSupportedPos.x;
+              nextPos.z = lastSupportedPos.z;
+            }
+          }
+        }
+        {
+          const finalHex = worldToHex(nextPos.x, nextPos.z);
+          if (tileMap.has(`${finalHex.q},${finalHex.r}`)) {
+            lastSupportedPos = { x: nextPos.x, z: nextPos.z };
+          }
+        }
+
+        if (nextPos.y < -3.5) {
+          const firstTile = tileMap.values().next().value;
+          nextPos = { x: firstTile ? firstTile.wx : 0, y: 2.5, z: firstTile ? firstTile.wz : 0 };
+          verticalVel = 0;
+        }
+
+        playerBody.setNextKinematicTranslation(nextPos);
+        world.step();
+
+        playerMesh.position.set(nextPos.x, nextPos.y, nextPos.z);
+
+        const dtEff = dt > 0 ? dt : 0.016;
+        let actualSpeed = 0;
+        if (prevPlayerPos && dt > 0) {
+          const dx = nextPos.x - prevPlayerPos.x;
+          const dz = nextPos.z - prevPlayerPos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 2) {
+            actualSpeed = dist / dt;
+            if (actualSpeed > 0.4) {
+              const targetHeading = Math.atan2(dx, dz);
+              const diff = Math.atan2(Math.sin(targetHeading - heading), Math.cos(targetHeading - heading));
+              heading += diff * (1 - Math.exp(-12 * dt));
+            }
+          }
+        }
+        prevPlayerPos = { x: nextPos.x, z: nextPos.z };
+        playerMesh.rotation.y = heading;
+
+        const moving = grounded && actualSpeed > 0.4;
+        walkBlend = THREE.MathUtils.damp(walkBlend, moving ? 1 : 0, 10, dtEff);
+        if (moving) walkPhase += actualSpeed * dt * 4.6;
+        const swing = Math.sin(walkPhase);
+        const tNow = clock.elapsedTime;
+        let targetLegL, targetLegR, targetArmL, targetArmR;
+        if (!grounded) {
+          targetLegL = -0.5;
+          targetLegR = 0.3;
+          targetArmL = -2.4;
+          targetArmR = -2.4;
+        } else {
+          targetLegL = swing * 0.7 * walkBlend;
+          targetLegR = -swing * 0.7 * walkBlend;
+          targetArmL = -swing * 0.65 * walkBlend;
+          targetArmR = swing * 0.65 * walkBlend;
+        }
+        legL.rotation.x = THREE.MathUtils.damp(legL.rotation.x, targetLegL, 18, dtEff);
+        legR.rotation.x = THREE.MathUtils.damp(legR.rotation.x, targetLegR, 18, dtEff);
+        armL.rotation.x = THREE.MathUtils.damp(armL.rotation.x, targetArmL, 18, dtEff);
+        armR.rotation.x = THREE.MathUtils.damp(armR.rotation.x, targetArmR, 18, dtEff);
+        playerModel.position.y = Math.abs(Math.sin(walkPhase)) * 0.06 * walkBlend
+          + Math.max(0, Math.sin(tNow * 2)) * 0.015 * (1 - walkBlend);
+        headGroup.rotation.z = Math.sin(walkPhase) * 0.04 * walkBlend;
+        headGroup.rotation.x = moving ? 0.05 : Math.sin(tNow * 1.6) * 0.04;
+
+        if (net && clock.elapsedTime - lastPlayerSync > 0.1) {
+          lastPlayerSync = clock.elapsedTime;
+          let nickNow = '';
+          try { nickNow = localStorage.getItem('hexNickname') || ''; } catch (e) { /* ignore */ }
+          net.set(net.playerRef, {
+            nick: nickNow,
+            x: nextPos.x, y: nextPos.y, z: nextPos.z,
+            heading, walkPhase, grounded,
+            updatedAt: Date.now(),
+          }).catch(() => {});
+        }
+        oceanMesh.position.x = Math.floor(nextPos.x / OCEAN_SEG_SIZE) * OCEAN_SEG_SIZE;
+        oceanMesh.position.z = Math.floor(nextPos.z / OCEAN_SEG_SIZE) * OCEAN_SEG_SIZE;
+
+        const targetCamPos = new THREE.Vector3(
+          nextPos.x + Math.sin(camAngle) * camDist,
+          nextPos.y + camDist * 0.52,
+          nextPos.z + Math.cos(camAngle) * camDist
+        );
+        camera.position.lerp(targetCamPos, 0.12);
+        camera.lookAt(nextPos.x, nextPos.y + 0.3, nextPos.z);
+        skyMesh.position.copy(camera.position);
+        updateRemotePlayers(dt);
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "SProoms": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
