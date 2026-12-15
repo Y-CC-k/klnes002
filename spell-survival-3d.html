@@ -56,7 +56,7 @@
   #dock-left .collapse-bar,#dock-right .collapse-bar{pointer-events:auto;margin-bottom:0;background:rgba(20,16,46,.88);border:2px solid rgba(255,255,255,.22);border-radius:999px;padding:5px 6px 5px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(6px)}
   #dock-left .bar-title,#dock-right .bar-title{display:inline}
   /* 題目牌（上方中央） */
-  #question-card{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(560px,94vw);padding:10px 18px 12px;text-align:center;border:3px solid rgba(255,217,61,.9);background:linear-gradient(180deg,rgba(76,29,149,.92),rgba(30,16,64,.94))}
+  #question-card{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(440px,92vw);padding:10px 16px 12px;text-align:center;border:3px solid rgba(255,217,61,.9);background:linear-gradient(180deg,rgba(76,29,149,.92),rgba(30,16,64,.94))}
   #q-toprow{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#c4b5fd;font-weight:800}
   #mode-badge{background:#7c3aed;color:#fff;border-radius:999px;padding:2px 10px;font-size:12px}
   #q-meaning{font-size:clamp(26px,5vw,38px);font-weight:900;line-height:1.15;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);margin:2px 0}
@@ -93,6 +93,7 @@
   #free-start-btn:active{transform:translateY(2px)}
   #free-host-status{font-size:11.5px;color:#94a3b8;line-height:1.5;margin-top:6px}
   #free-count-hint{font-size:12px;color:#fbbf24;font-weight:800;margin-top:4px}
+  #free-panel input[type=range]{width:100%;accent-color:#38bdf8;margin:4px 0 2px}
   .mini-btn{pointer-events:auto;background:#334155;color:#fff;border:1px solid #64748b;border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:800;margin-top:8px}
   .mini-btn:hover{background:#475569}
   /* 右側：排行榜 + 小地圖 */
@@ -123,7 +124,13 @@
   #controls-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.85);background:rgba(15,10,40,.55);border-radius:999px;padding:5px 14px;white-space:nowrap}
   .key{display:inline-block;padding:0 6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:6px;font-weight:800;font-size:11.5px}
   /* 主持人面板 */
-  #host-panel{position:absolute;right:12px;top:316px;width:252px;max-height:calc(100vh - 340px);overflow-y:auto;padding:12px;pointer-events:auto;border:2px solid rgba(245,158,11,.8)}
+  /* 主持人控制台改為設定視窗（按鈕開啟，平時不佔畫面） */
+  #host-settings-btn{pointer-events:auto;width:100%;padding:10px;border-radius:14px;border:2px solid rgba(245,158,11,.85);background:rgba(69,39,5,.88);color:#fde68a;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #host-settings-btn:hover{filter:brightness(1.25)}
+  #host-settings-overlay{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(8,4,26,.62);backdrop-filter:blur(3px);padding:14px;pointer-events:auto}
+  #host-panel{position:relative;width:min(430px,94vw);max-height:88vh;overflow-y:auto;padding:16px;pointer-events:auto;border:2px solid rgba(245,158,11,.8)}
+  #host-settings-close{flex-shrink:0;width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:900;font-size:16px;line-height:1;padding:0;cursor:pointer}
+  #host-settings-close:hover{background:rgba(239,68,68,.5)}
   #host-panel select,#host-panel input[type=text]{width:100%;padding:8px 9px;margin:4px 0 8px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-size:13.5px}
   #host-panel input[type=range]{width:100%;accent-color:#f59e0b;margin:2px 0 4px}
   #host-panel label{font-size:12px;color:#cbd5e1;font-weight:800}
@@ -154,7 +161,7 @@
   .result-list{font-size:13.5px;line-height:1.9;max-height:220px;overflow-y:auto}
   @media (max-width:900px){
     #right-rail{width:196px} #minimap-wrap{display:none}
-    #host-panel{top:auto;bottom:118px;width:min(320px,92vw);max-height:42vh}
+    #host-panel{width:min(430px,94vw)}
     #controls-hint{display:none}
     #me-panel{min-width:0;padding:8px 10px} #me-panel .row.hide-sm{display:none}
     #free-panel{top:auto;bottom:158px;width:212px}
@@ -166,7 +173,7 @@
     .slot{width:26px;height:34px;font-size:19px}
     #toast{bottom:168px;font-size:14px}
     .howto{grid-template-columns:1fr}
-    #host-panel{bottom:168px}
+    /* 主持人設定為置中視窗，手機版沿用同一寬度 */
   }
 </style>
 </head>
@@ -237,6 +244,11 @@
       <option value="all">全部週次</option>
     </select>
     <div id="free-count-hint">題庫載入中…</div>
+    <div id="free-bot-wrap" style="display:none;">
+      <label>🤖 機器人數量（拉軸調整）</label>
+      <input type="range" id="free-bot-count" min="0" max="29" step="1" value="11" />
+      <div id="free-bot-count-label" style="font-size:11.5px;color:#94a3b8;">你 #01 + 11 位機器人 = 共 12 人</div>
+    </div>
     <button id="free-start-btn">▶️ 用所選年級週次開始練習</button>
     <div id="free-host-status">主持人不在線，可自行開回合</div>
   </div>
@@ -247,10 +259,12 @@
       <h3><span>🏆 即時戰況</span><span id="leader-count" style="color:#94a3b8;font-size:12px;">0 人</span></h3>
       <div id="leader-list"><div style="color:#64748b;font-size:13px;">尚無玩家入場</div></div>
     </div>
+    <button id="host-settings-btn" style="display:none;" title="開啟主持人設定">⚙️ 主持人設定</button>
   </div>
 
-  <div id="host-panel" class="panel" style="display:none;">
-    <h3><span>👑 主持人控制台</span><span id="host-online-count" style="color:#4ade80;font-size:12px;"></span></h3>
+  <div id="host-settings-overlay" style="display:none;">
+  <div id="host-panel" class="panel">
+    <h3><span>👑 主持人設定</span><span id="host-online-count" style="color:#4ade80;font-size:12px;"></span><button id="host-settings-close" title="關閉設定（Esc）">×</button></h3>
     <label>📖 單字來源（document 題庫）</label>
     <select id="word-source-select">
       <option value="all" selected>全部年級（document 三～六年級）</option>
@@ -287,6 +301,7 @@
     <div id="host-bank-info">題庫讀取中…</div>
     <button class="host-btn util" id="host-reset-btn">🔄 分數全部歸零（新場次）</button>
     <button class="host-btn danger" id="host-clear-btn">🧹 結束活動並清場（全員離場）</button>
+  </div>
   </div>
 
   <div id="center-announce"></div>
@@ -385,6 +400,12 @@ const sfx={
   finish:()=>{ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.32,'triangle',0.24),i*110)); },
   splash:()=>{ tone(220,0.4,'sine',0.22,60); tone(140,0.5,'triangle',0.18,50); },
   click:()=>tone(660,0.08,'sine',0.12),
+  land:()=>tone(150,0.14,'triangle',0.16,70),
+  step:()=>tone(170+Math.random()*50,0.07,'triangle',0.045,120),
+  collapse:()=>tone(520,0.18,'sine',0.14,220),
+  expand:()=>tone(260,0.18,'sine',0.14,560),
+  swoosh:()=>tone(300,0.22,'sine',0.13,760),
+  warn:()=>tone(880,0.09,'square',0.13),
 };
 
 /* ================= 全域狀態 ================= */
@@ -416,7 +437,7 @@ let selectedColor = PALETTE[hashStr(G.myId)%PALETTE.length];
   // 開始圖卡的 26 個字母磚（A–Z）
   const strip=$('alpha-strip');
   if(strip){
-    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach((ch,i)=>{
+    'abcdefghijklmnopqrstuvwxyz'.split('').forEach((ch,i)=>{
       const s=document.createElement('span'); s.className='alpha-tile';
       s.style.background=PALETTE[i%PALETTE.length]; s.textContent=ch;
       strip.appendChild(s);
@@ -551,7 +572,7 @@ const tileBodyGeo=new RoundedBoxGeometry(2.35,0.55,2.35,3,0.14);
 const tileLetterGeo=new THREE.PlaneGeometry(1.95,1.95);
 const letterTexCache=new Map();
 function letterTexture(letter){
-  letter=letter.toUpperCase();
+  // 顯示大小寫與單字原文一致（不強制轉大寫）
   if(letterTexCache.has(letter)) return letterTexCache.get(letter);
   const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
   x.font='900 158px "Arial Black", Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
@@ -578,7 +599,7 @@ function createTiles(tileList){
     group.position.set(td.x,0.28,td.z);
     group.scale.setScalar(0.01);
     scene.add(group);
-    const tile={id:td.id,letter:String(td.letter).toUpperCase(),x:td.x,z:td.z,color:td.color,group,bodyMat,letterMat,
+    const tile={id:td.id,letter:String(td.letter),x:td.x,z:td.z,color:td.color,group,bodyMat,letterMat,
       baseY:0.28,spawnAt:now+i*55,bounceAt:0,wrongUntil:0,claimedByMe:false,claimedByOther:null,idx:i};
     G.tiles.push(tile); G.tileById.set(tile.id,tile);
   });
@@ -640,7 +661,7 @@ function genTileLayout(wordEntry,mode){
   }
   for(let i=pts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [pts[i],pts[j]]=[pts[j],pts[i]]; }
   for(let i=letters.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [letters[i],letters[j]]=[letters[j],letters[i]]; }
-  return letters.map((ch,i)=>({ id:'t'+i+'_'+Math.random().toString(36).slice(2,6), letter:ch.toUpperCase(),
+  return letters.map((ch,i)=>({ id:'t'+i+'_'+Math.random().toString(36).slice(2,6), letter:ch,
     x:pts[i].x, z:pts[i].z, color:PALETTE[Math.floor(Math.random()*PALETTE.length)] }));
 }
 
@@ -890,6 +911,8 @@ function renderFreePanelVisibility(){
   el.style.display=show?'block':'none';
   const st=$('free-host-status');
   if(st) st.textContent=G.mode==='local'?'單機練習：可自由選年級週次開局':(G.hostOnline?`主持人${G.hostName?' '+G.hostName:''} 在線中（由主持人出題）`:'目前無主持人，可自行開回合練習');
+  const bw=$('free-bot-wrap');
+  if(bw) bw.style.display=G.mode==='local'?'block':'none'; // 機器人拉軸只在單機練習出現
 }
 async function startFreePractice(){
   if(!G.joined||G.spectator) return;
@@ -1054,7 +1077,7 @@ async function finishMe(){
   G.me._pendingPoints=points;
   playWinFX(G.me);
   announce('🎉 拼完了！存活！');
-  toast(`✅ ${G.round.word.toUpperCase()} 完成！+${points} 分`);
+  toast(`✅ ${G.round.word} 完成！+${points} 分`);
   sfx.finish();
   renderMePanel(); renderLeaderboard(); renderQuestionHUD();
   if(G.mode==='firebase'&&myPlayerRef&&!G.spectator){
@@ -1126,7 +1149,7 @@ function updateFalling(dt){
       b.heading=Math.atan2(-dp.x,-dp.z);
       b.group.scale.set(1,1,1); b.group.visible=true; b.group.position.copy(dp);
       b.inDeathCircle=true; b.celebrateAt=performance.now()+250;
-      if(b===G.me) toast('⭕ 你被關進中央圓圈區了，只能原地跳跳看別人拼！');
+      if(b===G.me){ sfx.land(); toast('⭕ 你被關進中央圓圈區了，只能原地跳跳看別人拼！'); }
       G.falling.splice(i,1);
     }
   }
@@ -1142,17 +1165,18 @@ async function tryStepOnTile(bean,tile,isMe){
   if(now-bean.lastStepAt<330) return;
   if(tile.id===bean.lastStepTile && now-bean.lastStepAt<900) return;
   bean.lastStepAt=now; bean.lastStepTile=tile.id;
-  const word=G.round.word.toUpperCase();
+  const word=G.round.word.toUpperCase(); // 比對用大寫；顯示用原文大小寫
+  const displayWord=G.round.word;
   const expected=word[bean.progress];
   if(!expected) return;
   // 自己已踩亮的磚不能再算一次
   if(bean.claimed.has(tile.id)) return;
-  const isCorrect = tile.letter===expected;
+  const isCorrect = tile.letter.toUpperCase()===expected;
   if(isCorrect){
     // 獨佔模式：已被別人搶走
     if(G.round.mode==='exclusive' && G.claims && G.claims[tile.id] && G.claims[tile.id].pid!==bean.id){
       tile.wrongUntil=now+420;
-      if(isMe){ sfx.wrong(); toast(`⚔️ 「${tile.letter}」已被 ${escapeHtml(G.claims[tile.id].name||'別人')} 搶佔！找別塊 ${expected}`); bean.slowUntil=Date.now()+380; }
+      if(isMe){ sfx.wrong(); toast(`⚔️ 「${tile.letter}」已被 ${escapeHtml(G.claims[tile.id].name||'別人')} 搶佔！找別塊 ${displayWord[bean.progress]}`); bean.slowUntil=Date.now()+380; }
       return;
     }
     if(isMe && G.round.mode==='exclusive' && G.mode==='firebase' && !steppingLock){
@@ -1213,13 +1237,13 @@ async function tryStepOnTile(bean,tile,isMe){
 /* ================= 輸入 ================= */
 const keys=new Set();
 let joyVec={x:0,y:0};
-let jumpBufferUntil=0, lastGroundedAt=0;
+let jumpBufferUntil=0, lastGroundedAt=0, nextFootstepAt=0;
 addEventListener('keydown',e=>{
   if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   keys.add(e.code);
   if(e.code==='Space'){ e.preventDefault(); jumpBufferUntil=performance.now()+150; ensureAudio(); }
   if(e.code==='KeyF') tryDive();
-  if(e.code==='KeyC'){ G.camYaw=G.me?G.me.heading+Math.PI:0; }
+  if(e.code==='KeyC'){ G.camYaw=G.me?G.me.heading+Math.PI:0; sfx.swoosh(); }
   if(e.code==='KeyM') toggleMute();
 });
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -1325,7 +1349,7 @@ function updateLocalPlayer(dt,nowMs){
   // 地面
   const gh=groundHeightAt(b.pos.x,b.pos.z);
   if(b.pos.y<=gh){
-    if(!b.grounded&&b.vy<-4) b.landSquash=nowP+140;
+    if(!b.grounded&&b.vy<-4){ b.landSquash=nowP+140; sfx.land(); }
     b.pos.y=gh; b.vy=0;
     if(!b.grounded){ b.grounded=true; }
     lastGroundedAt=nowP;
@@ -1345,6 +1369,9 @@ function updateLocalPlayer(dt,nowMs){
   // 慶祝跳躍
   if(b.status==='finished'&&nowP>b.celebrateAt){ b.celebrateAt=nowP+700+Math.random()*800; if(b.grounded){ b.vy=5.4; b.grounded=false; sfx.jump(); } }
   beanAnim(b,dt,nowMs);
+  // 走路/奔跑腳步聲（落地時停，衝刺時較快）
+  const hSpeed=Math.hypot(b.vel.x,b.vel.z);
+  if(b.grounded&&hSpeed>3&&nowP>nextFootstepAt){ nextFootstepAt=nowP+(hSpeed>11?230:330); sfx.step(); }
   syncPositionToFirebase(nowMs);
 }
 /* Firebase 位置同步（節流） */
@@ -1370,7 +1397,7 @@ function updateBots(dt,nowMs){
       if(nowP>b.thinkAt||!b.targetTile){
         b.thinkAt=nowP+280+Math.random()*250;
         const expected=G.round.word.toUpperCase()[b.progress];
-        const correct=G.tiles.filter(t=>t.letter===expected&&!b.claimed.has(t.id));
+        const correct=G.tiles.filter(t=>t.letter.toUpperCase()===expected&&!b.claimed.has(t.id));
         if(correct.length&&Math.random()<0.86){
           correct.sort((a,c2)=>Math.hypot(a.x-b.pos.x,a.z-b.pos.z)-Math.hypot(c2.x-b.pos.x,c2.z-b.pos.z));
           b.targetTile=Math.random()<0.7?correct[0]:correct[Math.floor(Math.random()*Math.min(3,correct.length))];
@@ -1479,7 +1506,7 @@ function renderQuestionHUD(){
     $('timer-phase').textContent='等待中'; $('timer-text').textContent='--'; $('timer-bar').style.width='0%';
     return;
   }
-  const word=round.word.toUpperCase();
+  const word=round.word; // 字母格顯示與單字原文同大小寫
   $('q-meaning').textContent=`「${round.meaning}」`;
   const clueParts=[];
   if(round.gradeName) clueParts.push(round.gradeName);
@@ -1563,8 +1590,7 @@ function drawMinimap(){
   mmCtx.fillStyle='#123a6b'; mmCtx.beginPath(); mmCtx.arc(c,c,c-2,0,7); mmCtx.fill();
   mmCtx.fillStyle='#3aa7ff'; mmCtx.beginPath(); mmCtx.arc(c,c,(ARENA_R)*scale,0,7); mmCtx.fill();
   mmCtx.fillStyle='#fff'; mmCtx.beginPath(); mmCtx.arc(c,c,3.1*scale,0,7); mmCtx.fill();
-  mmCtx.fillStyle='#cbd5e1'; mmCtx.font='bold 12px Arial'; mmCtx.textAlign='center';
-  const [podX,podY]=mapPt(0,4.1); mmCtx.fillText('頒獎台',podX,podY);
+  mmCtx.textAlign='center';
   for(const t of G.tiles){
     const [x,y]=mapPt(t.x,t.z), s=3.8*scale; // 字母位置提示加大：磚塊標記與字母一起放大
     mmCtx.fillStyle=t.claimedByMe?(G.myColor||'#22c55e'):(t.claimedByOther?(t.claimedByOther.color||'#64748b'):t.color);
@@ -1613,7 +1639,7 @@ function updateCamera(dt,now){
   camera.lookAt(look);
 }
 /* 計時器 / 階段切換（每 100ms） */
-let lastCountSec=-1;
+let lastCountSec=-1, lastWarnSec=-1;
 function tickHUD(){
   if(!G.joined) return;
   layoutPanelDocks(); // 收合小卡的置頂停靠列跟隨同側展開卡片高度
@@ -1627,8 +1653,11 @@ function tickHUD(){
     $('timer-bar').style.width='100%'; $('timer-bar').className='';
     $('timer-text').className='';
   } else if(ph==='playing'){
-    if(G.lastPhaseShown!=='playing:'+G.roundId){ G.lastPhaseShown='playing:'+G.roundId; announce('GO! 💨'); sfx.go(); lastCountSec=-1; renderQuestionHUD(); }
+    if(G.lastPhaseShown!=='playing:'+G.roundId){ G.lastPhaseShown='playing:'+G.roundId; announce('GO! 💨'); sfx.go(); lastCountSec=-1; lastWarnSec=-1; renderQuestionHUD(); }
     const rem=remainingSec();
+    // 最後 5 秒警示滴答（一秒一聲，歸零前提醒史萊姆要上來了）
+    const secLeft=Math.ceil(rem);
+    if(secLeft<=5&&secLeft>=1&&secLeft!==lastWarnSec){ lastWarnSec=secLeft; sfx.warn(); }
     const total=G.round.durationSec||30;
     const pct=clamp(rem/total*100,0,100);
     const bar=$('timer-bar'); bar.style.width=pct+'%';
@@ -1670,7 +1699,7 @@ function startRevealSequence(){
   const word=G.round.word.toUpperCase();
   const used=new Set();
   const sequence=word.split('').map(ch=>{
-    const t=G.tiles.find(tt=>tt.letter===ch&&!used.has(tt.id));
+    const t=G.tiles.find(tt=>tt.letter.toUpperCase()===ch&&!used.has(tt.id));
     if(t) used.add(t.id);
     return t||null;
   });
@@ -1687,12 +1716,12 @@ function startRevealSequence(){
 function showResults(){
   if(!G.round) return;
   G.resultShownFor=G.round.roundId;
-  const word=G.round.word.toUpperCase();
+  const word=G.round.word; // 答案顯示與字母磚同大小寫（原文）
   const entries=allBeanEntries();
   const survivors=entries.filter(e=>e.status==='finished').sort((a,b)=>(a.finishedAt||0)-(b.finishedAt||0));
   const eliminated=entries.filter(e=>e.status!=='finished').sort((a,b)=>(b.progress-a.progress));
   $('result-title').textContent= survivors.length?'🎉 回合結束！有 '+survivors.length+' 人拼完存活':'🫠 回合結束！全員掉進史萊姆…';
-  $('result-answer').innerHTML=`正確答案：<span class="ans">${escapeHtml(G.round.word.toUpperCase())}</span> ＝ ${escapeHtml(G.round.meaning)}${G.round.sentence?`<br><span style="font-size:14px;color:#cbd5e1;">📖 ${escapeHtml(G.round.sentence)}${G.round.phonetic?`（${escapeHtml(G.round.phonetic)}）`:''}</span>`:''}`;
+  $('result-answer').innerHTML=`正確答案：<span class="ans">${escapeHtml(G.round.word)}</span> ＝ ${escapeHtml(G.round.meaning)}${G.round.sentence?`<br><span style="font-size:14px;color:#cbd5e1;">📖 ${escapeHtml(G.round.sentence)}${G.round.phonetic?`（${escapeHtml(G.round.phonetic)}）`:''}</span>`:''}`;
   $('result-survivors').innerHTML=survivors.length?survivors.map((e,i)=>`${i===0?'👑 ':''}${i+1}. <b style="color:#ffd93d">${displayBeanNumber(e)}</b> <span style="color:${escapeHtml(e.color)}">●</span> ${escapeHtml(e.name)} <span style="color:#94a3b8">（${e.finishedAt?new Date(e.finishedAt).toLocaleTimeString('zh-TW',{hour12:false,minute:'2-digit',second:'2-digit'}):''} 拼完）</span>`).join('<br>'):'<span style="color:#64748b">沒有人拼完…下次加油！</span>';
   $('result-eliminated').innerHTML=eliminated.length?eliminated.map(e=>`🫠 <b style="color:#ffd93d">${displayBeanNumber(e)}</b> ${escapeHtml(e.name)} <span style="color:#94a3b8">拼到 ${e.progress}/${word.length}</span>`).join('<br>'):'<span style="color:#64748b">全員存活！太厲害了</span>';
   $('result-panel').classList.add('on');
@@ -1828,7 +1857,8 @@ async function enterFirebase(opts={}){
   roundRef=ref(db,`${roomPath()}/round`);
   $('login-screen').style.display='none';
   $('hud').classList.add('on');
-  $('host-panel').style.display=(G.isHost)?'block':'none';
+  $('host-settings-btn').style.display=G.isHost?'block':'none';
+  closeHostSettings();
   $('local-bot-wrap').style.display='none';
   if(!G.spectator){
     myPlayerRef=ref(db,`${roomPath()}/players/${G.myId}`);
@@ -1902,7 +1932,9 @@ function setBotCount(n,announceChange=true){
     G.bots.push(b);
   }
   const slider=$('bot-count'); if(slider) slider.value=String(n);
+  const freeSlider=$('free-bot-count'); if(freeSlider) freeSlider.value=String(n);
   const label=$('bot-count-label'); if(label) label.textContent=`目前共 ${n+1} 人（你 #01 + ${n} 位機器人）`;
+  const freeLabel=$('free-bot-count-label'); if(freeLabel) freeLabel.textContent=`你 #01 + ${n} 位機器人 = 共 ${n+1} 人`;
   renderLeaderboard(); renderMePanel();
   if(announceChange) toast(`🤖 已調整：你 #01 + ${n} 位機器人，共 ${n+1} 人`);
 }
@@ -1917,7 +1949,7 @@ function enterLocal(opts={}){
   G.joined=true; G.exiting=false;
   $('login-screen').style.display='none';
   $('hud').classList.add('on');
-  $('host-panel').style.display='block';
+  $('host-settings-btn').style.display='block';
   $('local-bot-wrap').style.display='block';
   G.myNumber=1;
   G.me=makeBean(G.myColor,G.myName,G.myId,true,1);
@@ -1953,7 +1985,8 @@ function exitToLogin(wasCleared=false){
   try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
   $('hud').classList.remove('on');
   $('result-panel').classList.remove('on');
-  $('host-panel').style.display='none';
+  $('host-settings-btn').style.display='none';
+  closeHostSettings();
   $('local-bot-wrap').style.display='none';
   $('free-panel').style.display='none';
   G.hostOnline=false; G.hostName='';
@@ -1974,10 +2007,10 @@ $('exit-btn').addEventListener('click',async ()=>{
 });
 
 /* 登入按鈕 */
-$('join-player-btn').addEventListener('click',()=>enterFirebase({isHost:false}));
-$('join-host-btn').addEventListener('click',()=>enterFirebase({isHost:true}));
-$('join-spectate-btn').addEventListener('click',()=>enterFirebase({spectator:true}));
-$('join-local-btn').addEventListener('click',()=>enterLocal());
+$('join-player-btn').addEventListener('click',()=>{ ensureAudio(); sfx.click(); enterFirebase({isHost:false}); });
+$('join-host-btn').addEventListener('click',()=>{ ensureAudio(); sfx.click(); enterFirebase({isHost:true}); });
+$('join-spectate-btn').addEventListener('click',()=>{ ensureAudio(); sfx.click(); enterFirebase({spectator:true}); });
+$('join-local-btn').addEventListener('click',()=>{ ensureAudio(); sfx.click(); enterLocal(); });
 [$('room-input'),$('name-input')].forEach(el=>el.addEventListener('keydown',e=>{ if(e.key==='Enter') enterFirebase({isHost:false}); }));
 
 /* 主持人控制台 */
@@ -1986,6 +2019,20 @@ function hostStartFromEntry(entry){
   if(G.mode==='local') startRoundLocal(entry);
   else if(G.mode==='firebase'&&G.isHost) startRoundFirebase(entry);
 }
+/* 主持人設定視窗開關（平時以按鈕呈現，點開才看得到控制台） */
+function openHostSettings(){
+  const o=document.getElementById('host-settings-overlay'); if(o) o.style.display='flex';
+  // 單機練習時設定視窗只留機器人拉軸（出題改用左側自由練習面板的年級週次）
+  const isLocal=G.mode==='local';
+  document.querySelectorAll('#host-panel > label, #host-panel > select').forEach(el=>{ el.style.display=isLocal?'none':''; });
+  const bi=document.getElementById('host-bank-info'); if(bi) bi.style.display=isLocal?'none':'';
+  sfx.swoosh();
+}
+function closeHostSettings(){ const o=document.getElementById('host-settings-overlay'); if(o) o.style.display='none'; }
+$('host-settings-btn').addEventListener('click',e=>{ e.stopPropagation(); ensureAudio(); openHostSettings(); });
+$('host-settings-close').addEventListener('click',()=>{ sfx.click(); closeHostSettings(); });
+$('host-settings-overlay').addEventListener('click',e=>{ if(e.target===$('host-settings-overlay')) closeHostSettings(); });
+document.addEventListener('keydown',e=>{ if(e.code==='Escape') closeHostSettings(); });
 $('host-start-btn').addEventListener('click',()=>hostStartFromEntry(pickRandomWord()));
 $('host-end-btn').addEventListener('click',async ()=>{
   if(G.mode==='local'){ if(G.round){ G.round.phase='finished'; G.lastPhaseShown=''; handleRoundTimeout(); } }
@@ -2020,6 +2067,14 @@ $('bot-count').addEventListener('input',e=>{
 $('bot-count').addEventListener('change',e=>{
   if(G.mode==='local') setBotCount(parseInt(e.target.value,10));
 });
+$('free-bot-count').addEventListener('input',e=>{
+  const n=clamp(parseInt(e.target.value,10)||0,0,MAX_PLAYERS-1);
+  $('free-bot-count-label').textContent=`你 #01 + ${n} 位機器人 = 共 ${n+1} 人`;
+  const hs=$('bot-count'); if(hs) hs.value=String(n);
+});
+$('free-bot-count').addEventListener('change',e=>{
+  if(G.mode==='local') setBotCount(parseInt(e.target.value,10));
+});
 $('word-source-select').addEventListener('change',()=>{ sfx.click(); refreshWordSourceWeeks(); renderBankInfo(); toast(`📖 單字來源已切換，目前共 ${effectivePickBank().length} 題`); });
 $('word-source-week-select').addEventListener('change',()=>{ sfx.click(); renderBankInfo(); toast(`📖 週次已切換，目前共 ${effectivePickBank().length} 題`); });
 $('free-grade-select').addEventListener('change',()=>{ sfx.click(); refreshFreeWeekOptions(); });
@@ -2034,7 +2089,6 @@ const COLLAPSIBLE_PANELS=[
   {id:'free-panel',title:'🎯 自由練習',side:'left'},
   {id:'minimap-wrap',title:'🗺️ 小地圖',side:'right'},
   {id:'leader-panel',title:'🏆 即時戰況',side:'right'},
-  {id:'host-panel',title:'👑 主持人控制台',side:'right'},
 ];
 function loadPanelState(){ try{ return JSON.parse(localStorage.getItem('spell-panels-v1'))||{}; }catch(e){ return {}; } }
 function ensurePanelDocks(){
@@ -2086,7 +2140,7 @@ function initPanelCollapse(){
     bar.dataset.panelId=cfg.id; bar.dataset.order=String(idx);
     bar.innerHTML=`<span class="bar-title">${cfg.title}</span><span class="spacer"></span>`;
     const btn=document.createElement('button'); btn.type='button'; btn.className='panel-toggle-btn'; btn.title='關閉此卡片'; btn.textContent='×';
-    btn.addEventListener('click',e=>{ e.stopPropagation(); ensureAudio(); sfx.click(); setPanelCollapsed(cfg.id,!el.classList.contains('collapsed')); });
+    btn.addEventListener('click',e=>{ e.stopPropagation(); ensureAudio(); const next=!el.classList.contains('collapsed'); setPanelCollapsed(cfg.id,next); if(next) sfx.collapse(); else sfx.expand(); });
     bar.appendChild(btn);
     el.insertBefore(bar,el.firstChild);
     setPanelCollapsed(cfg.id,!!state[cfg.id]);
@@ -2099,7 +2153,7 @@ function makeDemoTiles(){
   const word='SPELL';
   const pos=[];
   for(let i=0;i<9;i++){ const a=i/9*Math.PI*2; pos.push({x:Math.cos(a)*11,z:Math.sin(a)*11}); }
-  const letters=['S','P','E','L','L','★','🍬','3','D'];
+  const letters=['s','p','e','l','l','★','🍬','3','d'];
   createTiles(letters.map((ch,i)=>({id:'demo'+i,letter:ch,x:pos[i].x,z:pos[i].z,color:PALETTE[i%PALETTE.length]})));
 }
 initPanelCollapse();
