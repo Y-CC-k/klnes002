@@ -94,7 +94,7 @@ const server = http.createServer((req, res) => {
   }
 
   // 靜態檔案（遊戲本體與模型/單字資料）
-  const rel = url.pathname === '/' ? '/threejs-space-runner.html' : url.pathname;
+  const rel = url.pathname === '/' ? '/index.html' : url.pathname; // 根路徑顯示遊戲大廳（分項選用），不再直接跳轉單一遊戲
   const filePath = path.join(ROOT, decodeURIComponent(rel));
   if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
   fs.stat(filePath, (err, stat) => {

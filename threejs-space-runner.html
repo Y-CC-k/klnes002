@@ -539,7 +539,7 @@
       from { box-shadow: 0 0 8px rgba(52, 211, 153, 0.3); }
       to { box-shadow: 0 0 18px rgba(52, 211, 153, 0.8); }
     }
-    #sound-toggle, #help-toggle {
+    #sound-toggle, #help-toggle, #home-btn {
       pointer-events: auto;
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -553,7 +553,20 @@
       align-items: center;
       justify-content: center;
     }
-    #sound-toggle:hover, #help-toggle:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
+    #sound-toggle:hover, #help-toggle:hover, #home-btn:hover { background: rgba(30, 41, 59, 0.9); border-color: #38bdf8; }
+    /* 返回頁首鍵（HUD 內，連回 threejs-demo 遊戲大廳 index.html） */
+    #home-btn { text-decoration: none; font-size: 15px; font-weight: 800; gap: 6px; }
+    @media (max-width: 900px) {
+      #home-btn { padding: 0 12px; }
+      #home-btn .home-label { display: none; }
+    }
+    /* 開始/結束畫面上的返回頁首連結（遮罩上也看得到） */
+    #home-link {
+      margin-top: 12px; text-decoration: none; color: #e2e8f0; font-size: 14px; font-weight: 800;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 999px; padding: 8px 20px; backdrop-filter: blur(6px); transition: all .15s;
+    }
+    #home-link:hover { background: rgba(30, 41, 59, 0.95); border-color: #38bdf8; color: #fff; }
     /* 遊戲說明詳細視窗 */
     #help-overlay {
       position: absolute;
@@ -1055,6 +1068,7 @@
       <div class="score-value" id="high-score">0</div>
     </div>
     <div class="hud-right">
+      <a id="home-btn" href="./index.html" title="返回頁首（threejs-demo 遊戲大廳）">🏠<span class="home-label">頁首</span></a>
       <button id="sound-toggle" title="切換音效（M）">🔊</button>
     </div>
   </div>
@@ -1074,6 +1088,7 @@
       <div class="info-card">
         <div class="card-title">📖 遊戲說明</div>
         <p class="subtitle" id="overlay-desc">操控騎士穿梭在無盡星際軌道，閃避迎面而來的聖誕節障礙物，挑戰最高分！</p>
+        <a id="home-link" href="./index.html" title="返回頁首（threejs-demo 遊戲大廳）">🏠 返回頁首（遊戲大廳）</a>
         <div class="controls-hint">
           <div>鍵盤：<span class="key">A</span> / <span class="key">←</span> 左移，<span class="key">D</span> / <span class="key">→</span> 右移</div>
           <div>跳躍：<span class="key">Space</span> / <span class="key">↑</span> / <span class="key">W</span>，俯衝：<span class="key">S</span> / <span class="key">↓</span>，<span class="key">M</span> 靜音</div>
@@ -1086,6 +1101,7 @@
                 <option value="a">A 方塊小人</option>
                 <option value="b" selected>B 騎士</option>
                 <option value="c">C 圓球夥伴</option>
+                <option value="d">D 積木小人</option>
               </select>
             </label>
             <label>賽道
@@ -2363,7 +2379,7 @@
     let playerActions = {};
 
     function playAnimFor(mixer, actions, name, loop = THREE.LoopRepeat) {
-      let action = actions[name] || actions['idle'];
+      let action = actions[name] || (name === 'sprint' ? actions.walk : null) || actions['idle'];
       if (!action || !mixer) return;
       Object.values(actions).forEach((a) => a.stop());
       action.reset();
@@ -2378,13 +2394,13 @@
     const gltfLoader = new GLTFLoader();
     gltfLoader.setMeshoptDecoder(MeshoptDecoder); // b.glb 使用 Meshopt 壓縮
 
-    // 可選角色：A 方塊小人（a.glb）／B 騎士（b.glb，有骨架動畫）／C 圓球夥伴（c.glb）
+    // 可選角色：A 方塊小人（a.glb）／B 騎士（b.glb，有骨架動畫）／C 圓球夥伴（c.glb）／D 積木小人（d.glb，有 walk/jump 動畫）
     let playerModel = null;
     let playerLoadToken = 0;
     let currentCharacter = 'b';
     try {
       const savedChar = localStorage.getItem('spaceRunnerCharacter');
-      if (savedChar === 'a' || savedChar === 'b' || savedChar === 'c') currentCharacter = savedChar;
+      if (savedChar === 'a' || savedChar === 'b' || savedChar === 'c' || savedChar === 'd') currentCharacter = savedChar;
     } catch (e) {}
 
     function loadPlayerCharacter(charId) {
@@ -2484,7 +2500,7 @@
       );
     }
     function ensurePlayer2() {
-      const desired = opponentChar || ['b', 'a', 'c'].find((c) => c !== currentCharacter) || 'b';
+      const desired = opponentChar || ['b', 'a', 'c', 'd'].find((c) => c !== currentCharacter) || 'b';
       if (player2CharId !== desired) loadPlayer2Character(desired);
     }
 
