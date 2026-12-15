@@ -41,6 +41,43 @@
       border: 1.5px solid #64748b; background: #0f172a; color: #fff; font-size: 14px; outline: none;
     }
     #settingsPanel input[type="text"]:focus { border-color: #38bdf8; }
+    #settingsPanel select {
+      width: 100%; padding: 9px; margin: 4px 0; border-radius: 10px;
+      border: 1.5px solid #64748b; background: #0f172a; color: #fff; font-size: 14px;
+    }
+    #quizOverlay {
+      position: fixed; inset: 0; z-index: 40; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(2, 6, 23, 0.55); pointer-events: auto; padding: 14px;
+    }
+    #quizOverlay.on { display: flex; }
+    #quizCard {
+      width: min(420px, 94vw);
+      background: rgba(15, 23, 42, 0.97); color: #e2e8f0;
+      border: 2px solid rgba(56,189,248,.75); border-radius: 18px;
+      padding: 18px; box-shadow: 0 8px 24px rgba(0,0,0,.35); text-align: center;
+    }
+    #quizHead { display: flex; justify-content: space-between; align-items: center; font-weight: 900; color: #38bdf8; font-size: 15px; }
+    #quizClose {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
+      color: #fff; font-weight: 900; cursor: pointer;
+    }
+    #quizClose:hover { background: rgba(225,29,72,.5); }
+    #quizMeta { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+    #quizPrompt { font-size: 36px; font-weight: 900; margin: 10px 0 2px; color: #fff; }
+    #quizPrompt.quiz-pop { animation: quizPop .3s ease; }
+    @keyframes quizPop { 40% { transform: scale(1.18); color: #ffd93d; } }
+    #quizHint { font-size: 13px; color: #94a3b8; min-height: 18px; cursor: pointer; }
+    #quizInput {
+      width: 100%; padding: 12px 14px; margin-top: 10px; border-radius: 12px;
+      border: 2px solid #64748b; background: #0f172a; color: #fff;
+      font-size: 18px; font-weight: 800; text-align: center; outline: none; text-transform: lowercase;
+    }
+    #quizInput:focus { border-color: #38bdf8; }
+    #quizError { min-height: 20px; font-size: 13px; color: #fca5a5; margin-top: 6px; font-weight: 700; }
+    .quizBtns { display: flex; gap: 10px; margin-top: 8px; }
+    .quizBtns .mini-btn { margin-top: 0; }
     #settingsOverlay {
       position: fixed; inset: 0; z-index: 30; display: none;
       align-items: flex-start; justify-content: flex-end;
@@ -80,12 +117,37 @@
   <button id="settingsBtn">⚙️ 設定 / 操作說明</button>
   <div id="status">載入物理引擎中...</div>
   <div id="palette"></div>
+  <div id="quizOverlay">
+    <div id="quizCard">
+      <div id="quizHead"><span id="quizTitle">📝 回答正確才能蓋地</span><button id="quizClose" title="取消（Esc）">×</button></div>
+      <div id="quizMeta"></div>
+      <div id="quizPrompt"></div>
+      <div id="quizHint" title="點選讀音"></div>
+      <button id="quizSpeakBtn" class="mini-btn">🔊 讀音</button>
+      <input id="quizInput" type="text" autocomplete="off" autocapitalize="none" placeholder="輸入英文單字" />
+      <div id="quizError"></div>
+      <div class="quizBtns">
+        <button id="quizCancel" class="mini-btn">取消</button>
+        <button id="quizSubmit" class="mini-btn">送出答案</button>
+      </div>
+    </div>
+  </div>
   <div id="settingsOverlay">
     <div id="settingsPanel">
       <h2><span>⚙️ 設定</span><button id="settingsClose" title="關閉（Esc）">×</button></h2>
       <div class="row"><b>👤 暱稱</b>：<input id="nickInput" type="text" maxlength="12" placeholder="輸入暱稱" /></div>
       <div class="row"><b>🏠 房號</b>：<input id="roomInput" type="text" maxlength="32" placeholder="輸入房號（例：room2）" /></div>
       <button id="settingsApplyBtn" class="mini-btn">設定 / 輸入套用</button>
+      <div class="row"><b>📚 年級</b>：<select id="gradeSelect">
+        <option value="all">全部年級（三～七年級）</option>
+        <option value="3" selected>三年級</option>
+        <option value="4">四年級</option>
+        <option value="5">五年級</option>
+        <option value="6">六年級</option>
+        <option value="7">七年級</option>
+      </select></div>
+      <div class="row"><b>🗓️ 週次</b>：<select id="weekSelect"><option value="all">全部週次</option></select></div>
+      <div class="row" id="bankInfo">📖 題庫載入中…</div>
       <div class="row"><b>🚶 移動</b>：<span class="key">WASD</span> / 方向鍵</div>
       <div class="row"><b>⬆️ 跳躍</b>：<span class="key">空白鍵</span></div>
       <div class="row"><b>🧱 鋪磚</b>：滑鼠左鍵（須與已有土地相連，可按住拖曳連續鋪設）</div>
@@ -94,6 +156,7 @@
       <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去</div>
       <div class="row"><b>🌐 連線</b>：<span id="netStatus">🌐 本機單人模式</span></div>
       <button id="authBtn" class="mini-btn" style="display:none">登出</button>
+      <div class="row"><b>❤️ 血量</b>：<span id="hpText">30</span> / 30</div>
       <div class="row"><b>🗄️ 主機</b>：<span id="dbHost">—</span></div>
       <div class="row"><b>📶 延遲</b>：<span id="pingText">尚未測試</span></div>
       <button id="pingBtn" class="mini-btn">📡 測試連線</button>
@@ -200,6 +263,7 @@
         else localStorage.removeItem('hexNickname');
       } catch (e) { /* ignore */ }
       if (nick) ownPlayerId = 'nick:' + nick;
+      window.dispatchEvent(new CustomEvent('hexNicknameChanged', { detail: nick }));
       const newRoom = (roomInputEl?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
       if (newRoom && newRoom !== ROOM_ID) {
         try {
@@ -533,12 +597,17 @@
           const built = buildSlimePerson(pickAvatarColors(id));
           built.group.position.copy(target);
           scene.add(built.group);
+          const nameText = val.nick || ('史萊姆・' + String(id).slice(0, 4));
+          built.nameSprite = makeNameSprite(nameText);
+          built.nameSprite.position.y = 1.05;
+          built.group.add(built.nameSprite);
           p = {
             ...built,
             target: target.clone(),
             heading: val.heading || 0, headingTarget: val.heading || 0,
             walkPhase: val.walkPhase || 0, walkBlend: 0, speed: 0,
             grounded: val.grounded !== false, updatedAt: now,
+            nameText, nameSprite: built.nameSprite,
           };
           remotePlayers.set(id, p);
         } else {
@@ -551,6 +620,11 @@
           p.walkPhase = val.walkPhase ?? p.walkPhase;
           p.grounded = val.grounded !== false;
           p.updatedAt = now;
+          const newNameText = val.nick || ('史萊姆・' + String(id).slice(0, 4));
+          if (newNameText !== p.nameText) {
+            p.nameText = newNameText;
+            p.nameSprite?.userData.setText(newNameText);
+          }
         }
       }
 
@@ -780,14 +854,227 @@
         }
       });
 
+      const quizOverlayEl = document.getElementById('quizOverlay');
+      const quizTitleEl = document.getElementById('quizTitle');
+      const quizMetaEl = document.getElementById('quizMeta');
+      const quizPromptEl = document.getElementById('quizPrompt');
+      const quizHintEl = document.getElementById('quizHint');
+      const quizInputEl = document.getElementById('quizInput');
+      const quizErrorEl = document.getElementById('quizError');
+      const gradeSelectEl = document.getElementById('gradeSelect');
+      const weekSelectEl = document.getElementById('weekSelect');
+      const bankInfoEl = document.getElementById('bankInfo');
+      const FALLBACK_WORDS = [
+        ['cat', '貓'], ['dog', '狗'], ['bird', '鳥'], ['fish', '魚'], ['apple', '蘋果'], ['water', '水'],
+        ['happy', '開心的'], ['tiger', '老虎'], ['panda', '熊貓'], ['rabbit', '兔子'], ['banana', '香蕉'],
+        ['orange', '橘子'], ['school', '學校'], ['teacher', '老師'], ['friend', '朋友'], ['sun', '太陽'],
+        ['book', '書'], ['egg', '蛋'], ['milk', '牛奶'], ['mountain', '山'], ['river', '河流'], ['rainbow', '彩虹'],
+      ].map(([word, zh]) => ({ word, chinese: zh, phonetic: '', gradeName: '備案題庫', week: 1 }));
+      let docBank = {};
+      let docLoaded = false;
+      let pendingAction = null;
+      let currentWord = null;
+      let lastQuizWord = null;
+      let quizQuestionNo = 0;
+      let playerHp = (() => {
+        try {
+          const v = parseInt(localStorage.getItem('hexPlayerHp'), 10);
+          if (Number.isFinite(v)) return Math.max(0, Math.min(30, v));
+        } catch (e) { /* ignore */ }
+        return 30;
+      })();
+      function savePlayerHp() {
+        try { localStorage.setItem('hexPlayerHp', String(playerHp)); } catch (e) { /* ignore */ }
+      }
+      function updateHpText() {
+        const el = document.getElementById('hpText');
+        if (el) el.textContent = String(playerHp);
+        if (quizMetaEl && currentWord) {
+          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+        }
+      }
+      updateHpText();
+
+      function docWordsFor(sel) {
+        const grades = sel === 'all' ? [3, 4, 5, 6, 7] : [parseInt(sel, 10)];
+        let merged = [];
+        grades.forEach((g) => { if (docBank[g]) merged.push(...docBank[g]); });
+        const seen = new Set();
+        return merged.filter((w) => {
+          const k = w.word + '|' + w.chinese;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+      }
+      function poolFor() {
+        let list = docWordsFor(gradeSelectEl?.value || 'all');
+        const wk = weekSelectEl?.value || 'all';
+        if (wk !== 'all') list = list.filter((w) => String(w.week) === String(wk));
+        if (!list.length) list = docWordsFor(gradeSelectEl?.value || 'all');
+        if (!list.length) list = FALLBACK_WORDS;
+        return list;
+      }
+      function renderBankInfo() {
+        if (!bankInfoEl) return;
+        const counts = [3, 4, 5, 6, 7].map((g) => `${g}年級:${(docBank[g] || []).length}`).join(' · ');
+        const total = [3, 4, 5, 6, 7].reduce((s, g) => s + ((docBank[g] || []).length), 0);
+        const warn = docLoaded && total === 0 ? ' ⚠️ 題庫載入失敗，目前改用備案題庫。' : '';
+        bankInfoEl.textContent = `📚 document 題庫（${counts}）｜目前選取共 ${poolFor().length} 題${warn}`;
+      }
+      function populateWeekSelect() {
+        if (!weekSelectEl) return;
+        const prev = weekSelectEl.value;
+        const weeks = [...new Set(docWordsFor(gradeSelectEl?.value || 'all').map((w) => w.week).filter((w) => w !== undefined && w !== null && w !== ''))].sort((a, b) => Number(a) - Number(b));
+        weekSelectEl.innerHTML = '<option value="all">全部週次</option>' + weeks.map((w) => `<option value="${w}">第${w}週</option>`).join('');
+        if (prev !== 'all' && [...weekSelectEl.options].some((o) => o.value === prev)) weekSelectEl.value = prev;
+        else if (weeks.length) weekSelectEl.value = String(weeks[0]);
+      }
+      async function loadDocumentBank() {
+        const out = {};
+        await Promise.all([3, 4, 5, 6, 7].map(async (g) => {
+          try {
+            const res = await fetch(`./document/grade${g}.json`, { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const list = [];
+            const seen = new Set();
+            for (const wk of (Array.isArray(data.weeks) ? data.weeks : [])) {
+              for (const it of (wk.content || [])) {
+                const w = String(it.word || '').trim().toLowerCase();
+                const zh = String(it.chinese || '').trim();
+                if (!w || !zh) continue;
+                const key = w + '|' + zh;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                list.push({ word: w, chinese: zh, phonetic: String(it.phonetic || ''), gradeName: String(data.gradeName || (g + '年級')), week: wk.week });
+              }
+            }
+            out[g] = list;
+          } catch (e) {
+            out[g] = [];
+          }
+        }));
+        docBank = out;
+        docLoaded = true;
+        populateWeekSelect();
+        renderBankInfo();
+      }
+      loadDocumentBank();
+      gradeSelectEl?.addEventListener('change', () => { populateWeekSelect(); renderBankInfo(); });
+      weekSelectEl?.addEventListener('change', () => { renderBankInfo(); });
+
+      function pickRandomWord() {
+        let pool = poolFor().filter((w) => w.word !== lastQuizWord);
+        if (!pool.length) pool = poolFor();
+        if (!pool.length) return FALLBACK_WORDS[0];
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        lastQuizWord = pick.word;
+        return pick;
+      }
+      function openQuiz() {
+        currentWord = pickRandomWord(); quizQuestionNo++;
+        quizTitleEl.textContent = pendingAction?.type === 'remove' ? '🧹 回答正確才能打掉土地' : '🧱 回答正確才能新增土地';
+        quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+        quizPromptEl.textContent = currentWord.chinese;
+        quizHintEl.textContent = currentWord.phonetic ? `/${currentWord.phonetic.replace(/^\/|\/$/g, '')}/` : '';
+        quizInputEl.value = '';
+        quizErrorEl.textContent = '';
+        quizOverlayEl?.classList.add('on');
+        setTimeout(() => quizInputEl?.focus(), 50);
+      }
+      function cancelQuiz() {
+        pendingAction = null;
+        currentWord = null;
+        quizOverlayEl?.classList.remove('on');
+      }
+      function submitQuiz() {
+        if (!pendingAction || !currentWord) return;
+        const ans = (quizInputEl?.value || '').trim().toLowerCase();
+        if (ans !== currentWord.word.toLowerCase()) {
+          playerHp = Math.max(0, playerHp - 2);
+          savePlayerHp();
+          if (playerHp <= 0) {
+            playerHp = 30;
+            savePlayerHp();
+            quizErrorEl.textContent = '💔 血量歸零，已補滿 30，這次不蓋地';
+            updateHpText();
+            pendingAction = null;
+            currentWord = null;
+            quizOverlayEl?.classList.remove('on');
+            return;
+          }
+          quizErrorEl.textContent = `❌ 不對喔，血量 -2（剩 ${playerHp}），換下一題`;
+          currentWord = pickRandomWord(); quizQuestionNo++;
+          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+          quizPromptEl.textContent = currentWord.chinese;
+          quizPromptEl.classList.remove('quiz-pop');
+          void quizPromptEl.offsetWidth;
+          quizPromptEl.classList.add('quiz-pop');
+          quizHintEl.textContent = currentWord.phonetic ? `/${currentWord.phonetic.replace(/^\/|\/$/g, '')}/` : '';
+          quizInputEl.value = '';
+          updateHpText();
+          quizInputEl?.focus();
+          return;
+        }
+        playerHp = Math.min(30, playerHp + 1);
+        savePlayerHp();
+        const action = pendingAction;
+        cancelQuiz();
+        updateHpText();
+        if (action.type === 'add') addHexTile(action.q, action.r, selectedColor);
+        else removeHexTile(action.q, action.r);
+      }
+      function requestTileAction(type, q, r) {
+        if (type === 'add') {
+          if (tileMap.has(`${q},${r}`)) return;
+          const connected = HEX_DIRS.some(([dq, dr]) => tileMap.has(`${q + dq},${r + dr}`));
+          if (!connected) return;
+        } else {
+          if (!tileMap.has(`${q},${r}`) || tileMap.size <= 1) return;
+        }
+        pendingAction = { type, q, r };
+        openQuiz();
+      }
+      document.getElementById('quizSubmit')?.addEventListener('click', submitQuiz);
+      document.getElementById('quizCancel')?.addEventListener('click', cancelQuiz);
+      document.getElementById('quizClose')?.addEventListener('click', cancelQuiz);
+      quizInputEl?.addEventListener('keydown', (e) => {
+        if (e.code === 'Enter') submitQuiz();
+        e.stopPropagation();
+      });
+      function speakCurrentWord() {
+        if (!currentWord || !('speechSynthesis' in window)) return;
+        try {
+          speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(currentWord.word);
+          u.lang = 'en-US';
+          u.rate = 0.9;
+          u.pitch = 1;
+          const voices = speechSynthesis.getVoices();
+          const v = voices.find((x) => /^en[-_]/i.test(x.lang) || /english/i.test(x.name)) || voices[0];
+          if (v) { u.voice = v; u.lang = v.lang; }
+          speechSynthesis.speak(u);
+        } catch (e) { /* ignore */ }
+      }
+      document.getElementById('quizSpeakBtn')?.addEventListener('click', speakCurrentWord);
+      quizHintEl?.addEventListener('click', speakCurrentWord);
+      if ('speechSynthesis' in window) {
+        try { speechSynthesis.addEventListener('voiceschanged', () => {}); } catch (e) { /* ignore */ }
+      }
+      quizOverlayEl?.addEventListener('click', (e) => {
+        if (e.target === quizOverlayEl) cancelQuiz();
+      });
+
       window.addEventListener('contextmenu', (e) => e.preventDefault());
       window.addEventListener('mousedown', (e) => {
+        if (e.target !== renderer.domElement) return;
         if (e.button === 0) dragLastX = e.clientX;
         if (!hoveredHex) return;
         if (e.button === 0) {
-          addHexTile(hoveredHex.q, hoveredHex.r, selectedColor);
+          requestTileAction('add', hoveredHex.q, hoveredHex.r);
         } else if (e.button === 2) {
-          removeHexTile(hoveredHex.q, hoveredHex.r);
+          requestTileAction('remove', hoveredHex.q, hoveredHex.r);
         }
       });
       window.addEventListener('mouseup', (e) => {
@@ -847,6 +1134,35 @@
         return { group, model, bodyGroup, body };
       }
 
+      function makeNameSprite(text) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 64;
+        const ctx = canvas.getContext('2d');
+        const draw = (t) => {
+          ctx.clearRect(0, 0, 256, 64);
+          ctx.fillStyle = 'rgba(15,23,42,0.82)';
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') ctx.roundRect(18, 10, 220, 44, 22);
+          else ctx.rect(18, 10, 220, 44);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.75)';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '900 30px "Segoe UI","Microsoft JhengHei",sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t || '', 128, 34);
+        };
+        draw(text);
+        const tex = new THREE.CanvasTexture(canvas);
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        sprite.scale.set(1.7, 0.425, 1);
+        sprite.userData.setText = (t) => { draw(t); tex.needsUpdate = true; };
+        return sprite;
+      }
+
       function buildBlockPerson() {
         const group = new THREE.Group();
         const model = new THREE.Group();
@@ -901,6 +1217,14 @@
 
       const { group: playerMesh, model: playerModel, legL, legR, armL, armR, headGroup } = buildBlockPerson();
       scene.add(playerMesh);
+      const localNameSprite = makeNameSprite((() => {
+        try { return localStorage.getItem('hexNickname') || '小槺榔'; } catch (e) { return '小槺榔'; }
+      })());
+      localNameSprite.position.y = 1.2;
+      playerMesh.add(localNameSprite);
+      window.addEventListener('hexNicknameChanged', (e) => {
+        localNameSprite.userData.setText(e.detail || '小槺榔');
+      });
 
       const playerBody = world.createRigidBody(
         RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 2, 0)
@@ -914,7 +1238,13 @@
       controller.enableSnapToGround(0.25);
 
       const keys = {};
-      window.addEventListener('keydown', (e) => (keys[e.code] = true));
+      window.addEventListener('keydown', (e) => {
+        if (quizOverlayEl?.classList.contains('on')) {
+          if (e.code === 'Escape') cancelQuiz();
+          return;
+        }
+        keys[e.code] = true;
+      });
       window.addEventListener('keyup', (e) => (keys[e.code] = false));
 
       let camAngle = 0;
