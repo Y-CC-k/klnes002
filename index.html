@@ -22,7 +22,7 @@
   h1 .a { color:#38bdf8; } h1 .b { color:#ff7ab0; }
   .sub { color:#a9bbd2; font-size:14.5px; margin-top:10px; line-height:1.7; }
 
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
   @media (max-width:760px){ .grid{ grid-template-columns:1fr; } }
   .card { display:block; position:relative; text-decoration:none; color:inherit; border-radius:24px; padding:26px 24px 76px;
     border:2px solid rgba(255,255,255,.16); background:rgba(255,255,255,.055);
@@ -30,10 +30,12 @@
   .card:hover { transform:translateY(-5px); }
   .card.blue:hover { border-color:#38bdf8; box-shadow:0 22px 50px rgba(56,189,248,.30); }
   .card.pink:hover { border-color:#ff7ab0; box-shadow:0 22px 50px rgba(255,93,162,.32); }
+  .card.purple:hover { border-color:#a78bfa; box-shadow:0 22px 50px rgba(167,139,250,.32); }
   .num { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
     font-weight:900; font-size:16px; margin-bottom:12px; }
   .blue .num { background:#082f49; color:#7dd3fc; border:2px solid #38bdf8; }
   .pink .num { background:#500724; color:#ff9ec4; border:2px solid #ec4899; }
+  .purple .num { background:#2e1065; color:#c4b5fd; border:2px solid #8b5cf6; }
   .card h2 { font-size:24px; font-weight:900; margin-bottom:4px; }
   .card .en { font-size:12px; letter-spacing:1.5px; color:#8fa3bd; margin-bottom:12px; font-weight:700; }
   .card p { font-size:14px; line-height:1.75; color:#c3d2e6; min-height:74px; }
@@ -43,10 +45,7 @@
   .go { position:absolute; right:24px; bottom:22px; display:inline-block; font-weight:900; font-size:15px; border-radius:999px; padding:11px 24px; color:#0f1724; }
   .blue .go { background:linear-gradient(135deg,#38bdf8,#818cf8); }
   .pink .go { background:linear-gradient(135deg,#ffd93d,#ff5da2); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
-  .note { margin-top:26px; background:rgba(5,5,16,.72); border:1px solid rgba(255,255,255,.13); border-radius:18px;
-    padding:16px 20px; font-size:13px; line-height:1.9; color:#a9bbd2; }
-  .note b { color:#e6edf6; }
-  .note code { background:rgba(255,255,255,.10); border-radius:6px; padding:1px 7px; color:#ffd93d; font-family:'Consolas',monospace; font-size:12.5px; }
+  .purple .go { background:linear-gradient(135deg,#a78bfa,#38bdf8); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
   footer { text-align:center; margin-top:20px; font-size:12px; color:#6f86a5; }
 </style>
 </head>
@@ -55,7 +54,7 @@
   <header>
     <div class="badge">THREE.JS 遊戲大廳</div>
     <h1><span class="a">英文1200字</span><span class="b">遊戲學習網</span></h1>
-    <p class="sub">點下方卡片即可進入遊戲：<br>英文單字跑酷、1–30 人字母磚搶佔，都在同一頁任君挑選！</p>
+    <p class="sub">點下方卡片即可進入遊戲：<br>英文單字跑酷、1–30 人字母磚搶佔、打字防禦塔，都在同一頁任君挑選！</p>
   </header>
 
   <div class="grid" id="game-grid">
@@ -77,14 +76,18 @@
       <span class="go">▶ 進入遊戲二</span>
     </a>
 
+    <a class="card purple" href="./word-defense-tower.html">
+      <span class="num">3</span>
+      <h2>🏰 單字防禦塔</h2>
+      <div class="en">WORD DEFENSE TOWER · TYPING GAME</div>
+      <p>史萊姆從三方進攻中央防禦塔，打出任一怪物頭頂的完整英文單字（不需按 Enter）立刻雷射擊毀，連擊加分！打到擊殺時唸出英文發音，可單人或 1–5 人合作守城。</p>
+      <div class="tags"><span class="tag">🔤 英文學習</span><span class="tag">👥 1–5 人合作</span><span class="tag">⌨️ 打字練習</span><span class="tag">🔊 發音朗讀</span></div>
+      <span class="go">▶ 進入遊戲三</span>
+    </a>
+
   </div>
 
-  <div class="note">
-    🖥️ <b>啟動方式</b>：在本資料夾執行 <code>node server.js</code>，開 <code>http://localhost:8765/</code> 就是這頁（遊戲學習網首頁）。<br>
-    ☁️ <b>遊戲二連線提示</b>：若出現 Firebase「權限被拒」，請把 <code>spell-survival-firebase.rules.json</code> 貼到 Firebase Console → Realtime Database → Rules 並發佈；不想設定也能用遊戲二內建的單機練習。
-  </div>
-
-  <footer>two games · one folder · Three.js</footer>
+  <footer>three games · one folder · Three.js</footer>
 </div>
 </body>
 </html>

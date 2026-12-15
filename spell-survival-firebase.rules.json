@@ -4,6 +4,10 @@
       ".read": true,
       ".write": true
     },
+    "tdRooms": {
+      ".read": true,
+      ".write": true
+    },
     "rooms": {
       ".read": true,
       ".write": true
