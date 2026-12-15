@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <link rel="icon" href="data:," />
-<title>Three.js 遊戲大廳｜分項選用</title>
+<title>英文1200字遊戲學習網</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI','Microsoft JhengHei',system-ui,sans-serif; }
   body {
@@ -22,23 +22,14 @@
   h1 .a { color:#38bdf8; } h1 .b { color:#ff7ab0; }
   .sub { color:#a9bbd2; font-size:14.5px; margin-top:10px; line-height:1.7; }
 
-  /* 分項選用（分類篩選） */
-  .filters { display:flex; justify-content:center; flex-wrap:wrap; gap:9px; margin:22px 0 26px; }
-  .chip { border:2px solid rgba(255,255,255,.22); background:rgba(255,255,255,.06); color:#c3d2e6;
-    border-radius:999px; padding:8px 20px; font-size:14px; font-weight:800; cursor:pointer; transition:all .15s; }
-  .chip:hover { border-color:rgba(255,255,255,.5); color:#fff; }
-  .chip.active { background:linear-gradient(135deg,#38bdf8,#818cf8); border-color:#7dd3fc; color:#0f172a; box-shadow:0 4px 18px rgba(56,189,248,.45); }
-  .chip.active.pink { background:linear-gradient(135deg,#ffd93d,#ff5da2); border-color:#ffb1d1; color:#fff; box-shadow:0 4px 18px rgba(255,93,162,.45); }
-
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
   @media (max-width:760px){ .grid{ grid-template-columns:1fr; } }
-  .card { display:block; text-decoration:none; color:inherit; border-radius:24px; padding:26px 24px 22px;
+  .card { display:block; position:relative; text-decoration:none; color:inherit; border-radius:24px; padding:26px 24px 76px;
     border:2px solid rgba(255,255,255,.16); background:rgba(255,255,255,.055);
     box-shadow:0 18px 44px rgba(0,0,0,.42); transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .2s; }
   .card:hover { transform:translateY(-5px); }
   .card.blue:hover { border-color:#38bdf8; box-shadow:0 22px 50px rgba(56,189,248,.30); }
   .card.pink:hover { border-color:#ff7ab0; box-shadow:0 22px 50px rgba(255,93,162,.32); }
-  .card.hidden { display:none; }
   .num { display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%;
     font-weight:900; font-size:16px; margin-bottom:12px; }
   .blue .num { background:#082f49; color:#7dd3fc; border:2px solid #38bdf8; }
@@ -49,11 +40,9 @@
   .tags { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 16px; }
   .tag { font-size:11.5px; font-weight:800; border-radius:999px; padding:3px 10px; background:rgba(255,255,255,.09);
     border:1px solid rgba(255,255,255,.18); color:#dbe7f5; }
-  .go { display:inline-block; font-weight:900; font-size:15px; border-radius:999px; padding:11px 24px; color:#0f1724; }
+  .go { position:absolute; right:24px; bottom:22px; display:inline-block; font-weight:900; font-size:15px; border-radius:999px; padding:11px 24px; color:#0f1724; }
   .blue .go { background:linear-gradient(135deg,#38bdf8,#818cf8); }
   .pink .go { background:linear-gradient(135deg,#ffd93d,#ff5da2); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
-  .empty { grid-column:1/-1; text-align:center; color:#8fa3bd; font-size:14px; padding:18px; display:none; }
-  .empty.show { display:block; }
   .note { margin-top:26px; background:rgba(5,5,16,.72); border:1px solid rgba(255,255,255,.13); border-radius:18px;
     padding:16px 20px; font-size:13px; line-height:1.9; color:#a9bbd2; }
   .note b { color:#e6edf6; }
@@ -65,19 +54,12 @@
 <div class="wrap">
   <header>
     <div class="badge">THREE.JS 遊戲大廳</div>
-    <h1><span class="a">太空跑酷</span> ＋ <span class="b">拼字生存戰</span></h1>
-    <p class="sub">先用上方分項選用分類，再點卡片進入遊戲：<br>英文單字跑酷、1–30 人字母磚搶佔，都在同一頁任君挑選！</p>
+    <h1><span class="a">英文1200字</span><span class="b">遊戲學習網</span></h1>
+    <p class="sub">點下方卡片即可進入遊戲：<br>英文單字跑酷、1–30 人字母磚搶佔，都在同一頁任君挑選！</p>
   </header>
 
-  <nav class="filters" id="filters">
-    <button class="chip active" data-filter="all">🎮 全部遊戲</button>
-    <button class="chip" data-filter="english">🔤 英文學習</button>
-    <button class="chip" data-filter="single">🕹️ 單人遊戲</button>
-    <button class="chip pink" data-filter="multi">👥 多人連線</button>
-  </nav>
-
   <div class="grid" id="game-grid">
-    <a class="card blue" href="./threejs-space-runner.html" data-cats="english single">
+    <a class="card blue" href="./threejs-space-runner.html">
       <span class="num">1</span>
       <h2>🚀 槺榔英文單字跑酷賽</h2>
       <div class="en">WORD RUNNER · THREE.JS SPACE RUNNER</div>
@@ -86,7 +68,7 @@
       <span class="go">▶ 進入遊戲一</span>
     </a>
 
-    <a class="card pink" href="./spell-survival-3d.html" data-cats="english multi">
+    <a class="card pink" href="./spell-survival-3d.html">
       <span class="num">2</span>
       <h2>🍬 糖豆人3D・拼字生存戰</h2>
       <div class="en">SPELL SURVIVAL · FALL GUYS STYLE</div>
@@ -95,36 +77,14 @@
       <span class="go">▶ 進入遊戲二</span>
     </a>
 
-    <div class="empty" id="empty-hint">這個分類目前沒有遊戲，換個分項試試 👀</div>
   </div>
 
   <div class="note">
-    🖥️ <b>啟動方式</b>：在本資料夾執行 <code>node server.js</code>，開 <code>http://localhost:8765/</code> 就是這頁（首頁分項選用）。<br>
+    🖥️ <b>啟動方式</b>：在本資料夾執行 <code>node server.js</code>，開 <code>http://localhost:8765/</code> 就是這頁（遊戲學習網首頁）。<br>
     ☁️ <b>遊戲二連線提示</b>：若出現 Firebase「權限被拒」，請把 <code>spell-survival-firebase.rules.json</code> 貼到 Firebase Console → Realtime Database → Rules 並發佈；不想設定也能用遊戲二內建的單機練習。
   </div>
 
   <footer>two games · one folder · Three.js</footer>
 </div>
-
-<script>
-  // 分項選用：點分類 chip 篩選卡片
-  const chips = document.querySelectorAll('#filters .chip');
-  const cards = document.querySelectorAll('#game-grid .card');
-  const emptyHint = document.getElementById('empty-hint');
-  chips.forEach(chip => {
-    chip.addEventListener('click', () => {
-      chips.forEach(c => c.classList.remove('active'));
-      chip.classList.add('active');
-      const f = chip.dataset.filter;
-      let visible = 0;
-      cards.forEach(card => {
-        const show = f === 'all' || (card.dataset.cats || '').split(' ').includes(f);
-        card.classList.toggle('hidden', !show);
-        if (show) visible++;
-      });
-      emptyHint.classList.toggle('show', visible === 0);
-    });
-  });
-</script>
 </body>
 </html>

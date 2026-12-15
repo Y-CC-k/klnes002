@@ -76,7 +76,7 @@
   #timer-text.danger{color:#fca5a5;animation:blink .5s infinite}
   @keyframes blink{50%{opacity:.45}}
   /* 左上：我的狀態 */
-  #me-panel{position:absolute;top:12px;left:12px;padding:10px 14px;min-width:168px;pointer-events:auto}
+  #me-panel{position:absolute;top:12px;left:12px;padding:10px 14px;width:252px;pointer-events:auto}
   #me-panel .nm{font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
   #me-dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-block}
   #me-panel .row{font-size:13px;color:#cbd5e1;margin-top:3px}
@@ -85,7 +85,7 @@
   #me-progress-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.15);margin-top:6px;overflow:hidden}
   #me-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#4ade80);transition:width .25s}
   /* 自由練習面板（無主持人時自選年級週次） */
-  #free-panel{position:absolute;left:12px;top:212px;width:228px;padding:12px;pointer-events:auto;border:2px solid rgba(56,189,248,.75)}
+  #free-panel{position:absolute;left:12px;top:212px;width:252px;padding:12px;pointer-events:auto;border:2px solid rgba(56,189,248,.75)}
   #free-panel h3{margin:0 0 4px;font-size:14.5px;color:#7dd3fc}
   #free-panel label{display:block;font-size:12px;color:#cbd5e1;font-weight:800;margin-top:8px}
   #free-panel select{width:100%;padding:8px 9px;margin-top:4px;border-radius:10px;border:1.5px solid #475569;background:#0f172a;color:#fff;font-size:13.5px}
@@ -125,7 +125,7 @@
   .key{display:inline-block;padding:0 6px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);border-radius:6px;font-weight:800;font-size:11.5px}
   /* 主持人面板 */
   /* 主持人控制台改為設定視窗（按鈕開啟，平時不佔畫面） */
-  #host-settings-btn{pointer-events:auto;width:100%;padding:10px;border-radius:14px;border:2px solid rgba(245,158,11,.85);background:rgba(69,39,5,.88);color:#fde68a;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #host-settings-btn{pointer-events:auto;position:absolute;left:12px;top:12px;z-index:24;width:252px;padding:10px 18px;border-radius:14px;border:2px solid rgba(245,158,11,.85);background:rgba(69,39,5,.88);color:#fde68a;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.35)}
   #host-settings-btn:hover{filter:brightness(1.25)}
   #host-settings-overlay{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;background:rgba(8,4,26,.62);backdrop-filter:blur(3px);padding:14px;pointer-events:auto}
   #host-panel{position:relative;width:min(430px,94vw);max-height:88vh;overflow-y:auto;padding:16px;pointer-events:auto;border:2px solid rgba(245,158,11,.8)}
@@ -163,8 +163,9 @@
     #right-rail{width:196px} #minimap-wrap{display:none}
     #host-panel{width:min(430px,94vw)}
     #controls-hint{display:none}
-    #me-panel{min-width:0;padding:8px 10px} #me-panel .row.hide-sm{display:none}
-    #free-panel{top:auto;bottom:158px;width:212px}
+    #me-panel{width:196px;padding:8px 10px} #me-panel .row.hide-sm{display:none}
+    #free-panel{top:auto;bottom:158px;width:196px}
+    #host-settings-btn{top:12px;width:196px}
     .leader-prog{display:none}
   }
   @media (max-width:640px){
@@ -193,7 +194,7 @@
     <div class="login-btns">
       <button class="btn btn-player" id="join-player-btn">🙋 玩家入場</button>
       <button class="btn btn-host" id="join-host-btn">👑 主持人入場</button>
-      <button class="btn btn-local" id="join-local-btn">🤖 單機練習（機器人可調至 30 人）</button>
+      <button class="btn btn-local" id="join-local-btn">🤖 單機練習（機器人最多 10 隻）</button>
       <button class="btn btn-spectate" id="join-spectate-btn">🖥️ 大眾觀看（投影）</button>
     </div>
     <div id="login-error"></div>
@@ -233,8 +234,8 @@
     <div style="font-size:11.5px;color:#94a3b8;line-height:1.5;">沒有主持人也能自己選年級、週次開一回合來練拼字！</div>
     <label>年級（document 題庫）</label>
     <select id="free-grade-select">
-      <option value="all" selected>全部年級（三～六年級）</option>
-      <option value="3">三年級</option>
+      <option value="all">全部年級（三～六年級）</option>
+      <option value="3" selected>三年級</option>
       <option value="4">四年級</option>
       <option value="5">五年級</option>
       <option value="6">六年級</option>
@@ -246,20 +247,22 @@
     <div id="free-count-hint">題庫載入中…</div>
     <div id="free-bot-wrap" style="display:none;">
       <label>🤖 機器人數量（拉軸調整）</label>
-      <input type="range" id="free-bot-count" min="0" max="29" step="1" value="11" />
-      <div id="free-bot-count-label" style="font-size:11.5px;color:#94a3b8;">你 #01 + 11 位機器人 = 共 12 人</div>
+      <input type="range" id="free-bot-count" min="0" max="10" step="1" value="10" />
+      <div id="free-bot-count-label" style="font-size:11.5px;color:#94a3b8;">你 #01 + 10 位機器人 = 共 11 人（最多 10 隻）</div>
     </div>
-    <button id="free-start-btn">▶️ 用所選年級週次開始練習</button>
+    <button id="free-start-btn">▶️ 開始練習</button>
+    <button id="free-bgm-btn" class="mini-btn" style="width:100%;margin-top:8px;">🎵 背景音樂：開（自由練習）</button>
     <div id="free-host-status">主持人不在線，可自行開回合</div>
   </div>
 
+  <button id="host-settings-btn" style="display:none;" title="開啟主持人設定">⚙️ 主持人設定</button>
+
   <div id="right-rail">
-    <div id="minimap-wrap" class="panel"><canvas id="minimap" width="156" height="156"></canvas></div>
+    <div id="minimap-wrap" class="panel"><canvas id="minimap" width="232" height="232"></canvas></div>
     <div id="leader-panel" class="panel">
       <h3><span>🏆 即時戰況</span><span id="leader-count" style="color:#94a3b8;font-size:12px;">0 人</span></h3>
       <div id="leader-list"><div style="color:#64748b;font-size:13px;">尚無玩家入場</div></div>
     </div>
-    <button id="host-settings-btn" style="display:none;" title="開啟主持人設定">⚙️ 主持人設定</button>
   </div>
 
   <div id="host-settings-overlay" style="display:none;">
@@ -267,8 +270,8 @@
     <h3><span>👑 主持人設定</span><span id="host-online-count" style="color:#4ade80;font-size:12px;"></span><button id="host-settings-close" title="關閉設定（Esc）">×</button></h3>
     <label>📖 單字來源（document 題庫）</label>
     <select id="word-source-select">
-      <option value="all" selected>全部年級（document 三～六年級）</option>
-      <option value="3">三年級（grade3.json）</option>
+      <option value="all">全部年級（document 三～六年級）</option>
+      <option value="3" selected>三年級（grade3.json）</option>
       <option value="4">四年級（grade4.json）</option>
       <option value="5">五年級（grade5.json）</option>
       <option value="6">六年級（grade6.json）</option>
@@ -293,8 +296,8 @@
     </select>
     <div id="local-bot-wrap" style="display:none;">
       <label>🤖 單機機器人數量 <span id="bot-count-label" style="color:#fbbf24;">目前共 12 人</span></label>
-      <input type="range" id="bot-count" min="0" max="29" step="1" value="11" />
-      <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">你（#01）+ 機器人（#02–#30）= 總人數，滑動後放開即調整</div>
+      <input type="range" id="bot-count" min="0" max="10" step="1" value="10" />
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">你（#01）+ 機器人（#02–#11）= 總人數（最多 10 隻），滑動後放開即調整</div>
     </div>
     <button class="host-btn start" id="host-start-btn" style="background:linear-gradient(135deg,#f59e0b,#ec4899);">🎲 隨機單字開始下一回合</button>
     <button class="host-btn end" id="host-end-btn">⏹️ 立刻結束本回合（史萊姆！）</button>
@@ -407,6 +410,39 @@ const sfx={
   swoosh:()=>tone(300,0.22,'sine',0.13,760),
   warn:()=>tone(880,0.09,'square',0.13),
 };
+
+/* 背景音樂（自由練習）：WebAudio 合成循環琶音＋低音，無外部音樂檔；跟隨全域靜音 */
+let bgmEnabled=true, bgmTimer=null, bgmGain=null, bgmStep=0, bgmNextAt=0;
+const BGM_CHORDS=[{root:48,off:[0,4,7,12]},{root:45,off:[0,3,7,12]},{root:41,off:[0,4,7,12]},{root:43,off:[0,4,7,12]}]; // C Am F G
+const BGM_PATTERN=[0,1,2,1,0,1,2,3];
+function midiFreq(m){ return 440*Math.pow(2,(m-69)/12); }
+function bgmNote(freq,at,dur,type,vol){
+  const ctx=audioCtx; if(!ctx||!bgmGain) return;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type=type; o.frequency.setValueAtTime(freq,at);
+  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+0.03); g.gain.exponentialRampToValueAtTime(0.001,at+dur);
+  o.connect(g); g.connect(bgmGain); o.start(at); o.stop(at+dur+0.05);
+}
+function bgmPlayStep(step,at){
+  const bar=Math.floor(step/8)%4; const ch=BGM_CHORDS[bar]; const pos=step%8;
+  if(pos===0) bgmNote(midiFreq(ch.root),at,0.9,'sine',0.10);
+  bgmNote(midiFreq(ch.root+12+ch.off[BGM_PATTERN[pos]]),at,0.26,'triangle',0.05);
+  if(pos%4===0) bgmNote(midiFreq(ch.root+24),at,0.5,'sine',0.022);
+}
+function startBGM(){
+  if(!bgmEnabled||bgmTimer) return;
+  const ctx=ensureAudio(); if(!ctx) return;
+  if(!bgmGain){ bgmGain=ctx.createGain(); bgmGain.gain.value=muted?0:0.9; bgmGain.connect(ctx.destination); }
+  bgmStep=0; bgmNextAt=ctx.currentTime+0.08;
+  const stepDur=60/112/2;
+  bgmTimer=setInterval(()=>{
+    if(!audioCtx) return;
+    while(bgmNextAt<audioCtx.currentTime+0.35){ bgmPlayStep(bgmStep,bgmNextAt); bgmStep++; bgmNextAt+=stepDur; }
+  },90);
+  updateBgmBtn();
+}
+function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
+function updateBgmBtn(){ const b=document.getElementById('free-bgm-btn'); if(b) b.textContent=bgmEnabled?'🎵 背景音樂：開（自由練習）':'🎵 背景音樂：關'; }
 
 /* ================= 全域狀態 ================= */
 const G = {
@@ -872,6 +908,7 @@ function refreshWordSourceWeeks(){
   const prev=sel.value;
   sel.innerHTML='<option value="all">全部週次</option>'+weeks.map(w=>`<option value="${w}">第${w}週</option>`).join('');
   if(weeks.some(w=>String(w)===String(prev))) sel.value=prev;
+  else if(weeks.length) sel.value=String(weeks[0]); // 初始預設該年級第一週
 }
 
 /* 自由練習（無主持人時自選年級＋週次） */
@@ -903,6 +940,7 @@ function refreshFreeWeekOptions(){
   const prev=sel.value;
   sel.innerHTML='<option value="all">全部週次</option>'+weeks.map(w=>`<option value="${w}">第${w}週</option>`).join('');
   if(weeks.some(w=>String(w)===String(prev))) sel.value=prev;
+  else if(weeks.length) sel.value=String(weeks[0]); // 初始預設：三年級第一週（該年級第一週）
   updateFreeCountHint();
 }
 function renderFreePanelVisibility(){
@@ -923,6 +961,7 @@ async function startFreePractice(){
   if(!entry){ toast('⚠️ 找不到可練的單字（document 題庫可能未載入），請改用備案題庫'); return; }
   if(G.mode==='local'){
     startRoundLocal(entry);
+    startBGM();
     toast(`🎯 自由練習：${entry.gradeName||''} ${entry.week?('第'+entry.week+'週 '):''}${entry.zh}（${entry.word.length} 個字母）`);
     return;
   }
@@ -935,6 +974,7 @@ async function startFreePractice(){
   }catch(e){ /* 讀不到 host 節點時視為無主持人 */ }
   if(G.round&&(phaseNow()==='playing')&&!confirm('目前有一回合正在進行，確定換一題重新開始自由練習？')) return;
   await startRoundFirebase(entry,{allowNonHost:true});
+  startBGM();
   toast(`🎯 自由練習開始：${entry.gradeName||''} ${entry.week?('第'+entry.week+'週 '):''}${entry.zh}（${entry.word.length} 個字母）`);
 }
 
@@ -1287,7 +1327,7 @@ function tryDive(){
   if(b.grounded){ b.vy=4.2; b.grounded=false; }
   sfx.dive();
 }
-function toggleMute(){ muted=!muted; $('mute-btn').textContent=muted?'🔇 音效關':'🔊 音效開'; }
+function toggleMute(){ muted=!muted; $('mute-btn').textContent=muted?'🔇 音效關':'🔊 音效開'; if(bgmGain) bgmGain.gain.value=muted?0:0.9; }
 $('mute-btn').addEventListener('click',()=>{ ensureAudio(); toggleMute(); });
 
 /* ================= 本地玩家物理 ================= */
@@ -1579,20 +1619,29 @@ function renderLeaderboard(){
 /* 小地圖 */
 const mmCtx=$('minimap').getContext('2d');
 function drawMinimap(){
-  const S=156, c=S/2, scale=S/(ARENA_R*2+6);
+  const S=232, c=S/2, scale=S/(ARENA_R*2+6); // 卡片放大：畫布 232px（zoomScale 依此自動放大圖面）
   // 方位與地圖同方向：小地圖隨鏡頭旋轉，畫面上方永遠是角色前方（W 鍵方向）
   let cyaw=0;
   if(G.me&&!G.spectator) cyaw=G.camYaw;
   else cyaw=Math.atan2(camera.position.x,camera.position.z); // 觀戰鏡頭由場地位置推導
   const cosY=Math.cos(cyaw), sinY=Math.sin(cyaw);
-  const mapPt=(x,z)=>[c+(x*cosY-z*sinY)*scale, c+(x*sinY+z*cosY)*scale];
+  // 卡片大小不變、圖面放大到填滿卡片：整座場地完整呈現不裁切，避免部分字母被遮住
+  const focus={x:0,z:0};
+  const zoomScale=S/(ARENA_R*2+1);
+  const mapPt=(x,z)=>{
+    const dx=x-focus.x, dz=z-focus.z;
+    return [c+(dx*cosY-dz*sinY)*zoomScale, c+(dx*sinY+dz*cosY)*zoomScale];
+  };
   mmCtx.clearRect(0,0,S,S);
+  const [cenX,cenY]=mapPt(0,0);
   mmCtx.fillStyle='#123a6b'; mmCtx.beginPath(); mmCtx.arc(c,c,c-2,0,7); mmCtx.fill();
-  mmCtx.fillStyle='#3aa7ff'; mmCtx.beginPath(); mmCtx.arc(c,c,(ARENA_R)*scale,0,7); mmCtx.fill();
-  mmCtx.fillStyle='#fff'; mmCtx.beginPath(); mmCtx.arc(c,c,3.1*scale,0,7); mmCtx.fill();
+  mmCtx.fillStyle='#ff69b4'; mmCtx.beginPath(); mmCtx.arc(cenX,cenY,ARENA_R*zoomScale,0,7); mmCtx.fill(); // 史萊姆池（場外）
+  mmCtx.fillStyle='#3aa7ff'; mmCtx.beginPath(); mmCtx.arc(cenX,cenY,ARENA_R*zoomScale,0,7); mmCtx.fill();
+  mmCtx.fillStyle='#fff'; mmCtx.beginPath(); mmCtx.arc(cenX,cenY,3.1*zoomScale,0,7); mmCtx.fill();
   mmCtx.textAlign='center';
   for(const t of G.tiles){
-    const [x,y]=mapPt(t.x,t.z), s=3.8*scale; // 字母位置提示加大：磚塊標記與字母一起放大
+    const [x,y]=mapPt(t.x,t.z), s=clamp(3.8*zoomScale,12,20); // 圖面放大：磚塊標記與字母跟著放大（超出卡片範圍跳過）
+    if(x<-18||x>S+18||y<-18||y>S+18) continue;
     mmCtx.fillStyle=t.claimedByMe?(G.myColor||'#22c55e'):(t.claimedByOther?(t.claimedByOther.color||'#64748b'):t.color);
     mmCtx.fillRect(x-s/2,y-s/2,s,s);
     mmCtx.font=`900 ${Math.max(11,s*0.82)}px Arial`;
@@ -1611,9 +1660,9 @@ function drawMinimap(){
   };
   // 只顯示字母位置圖：不畫其他玩家/機器人，僅保留自己的位置與方向箭頭作對照
   if(G.me&&!G.spectator) dot(G.me.pos,G.me.color,true);
-  // N（北）跟著地圖旋轉，永遠指向世界北方
+  // N（北）跟著地圖旋轉，永遠指向世界北方（固定在卡片邊緣方位）
   mmCtx.fillStyle='#fff'; mmCtx.font='900 16px Arial';
-  const [nx,ny]=mapPt(0,-19.5); mmCtx.fillText('N',nx,ny+5);
+  mmCtx.fillText('N',c+sinY*(c-14),c-cosY*(c-14)+5);
 }
 /* 相機 */
 const camTarget=new THREE.Vector3(0,1,0);
@@ -1920,7 +1969,7 @@ async function enterFirebase(opts={}){
   toast(G.spectator?'🖥️ 大眾觀看模式：鏡頭自動環繞場地':`🎉 歡迎 ${formatBeanNumber(G.myNumber)} ${G.myName}！${G.isHost?'你是主持人（也是參賽者），可以直接開始第一回合':'先自由走動熱身，等主持人開始'}`,2800);
 }
 function setBotCount(n,announceChange=true){
-  n=clamp(parseInt(n,10)||0,0,MAX_PLAYERS-1);
+  n=clamp(parseInt(n,10)||0,0,10); // 單機練習機器人最多 10 隻
   const scores={}; G.bots.forEach(b=>{ scores[b.id]=b.score||0; });
   while(G.bots.length>n){ const b=G.bots.pop(); disposeBean(b); }
   while(G.bots.length<n){
@@ -1955,12 +2004,13 @@ function enterLocal(opts={}){
   G.me=makeBean(G.myColor,G.myName,G.myId,true,1);
   const sp=spawnPosFor(G.myId,1); G.me.pos.copy(sp);
   G.localScores={[G.myId]:0};
-  // 機器人預設 11 位（#02–#12），主持人面板可調整為 0–29 位，湊滿 1–30 人
+  // 機器人預設 10 位（#02–#11），拉軸可調整為 0–10 位（單機練習最多 10 隻）
   G.bots=[];
-  setBotCount(11,false);
+  setBotCount(10,false);
   saveSession();
   renderBankInfo(); renderMePanel(); renderLeaderboard(); renderQuestionHUD(); renderFreePanelVisibility(); refreshFreeWeekOptions();
-  toast('🤖 單機練習：你 #01 + 11 位機器人共 12 人，可在左側自由練習自選年級週次，或用主持人面板隨機出題！',3000);
+  startBGM(); // 單機自由練習背景音樂自動開始
+  toast('🤖 單機練習：你 #01 + 10 位機器人共 11 人（最多 10 隻），可在左側自由練習自選年級週次！',3000);
   announce('READY?');
 }
 function exitToLogin(wasCleared=false){
@@ -1989,6 +2039,7 @@ function exitToLogin(wasCleared=false){
   closeHostSettings();
   $('local-bot-wrap').style.display='none';
   $('free-panel').style.display='none';
+  stopBGM();
   G.hostOnline=false; G.hostName='';
   G.myNumber=0;
   $('login-screen').style.display='flex';
@@ -2061,14 +2112,14 @@ $('host-clear-btn').addEventListener('click',async ()=>{
   }catch(e){ console.error(e); toast('⚠️ 清場失敗，請檢查 Firebase 規則'); }
 });
 $('bot-count').addEventListener('input',e=>{
-  const n=clamp(parseInt(e.target.value,10)||0,0,MAX_PLAYERS-1);
+  const n=clamp(parseInt(e.target.value,10)||0,0,10);
   $('bot-count-label').textContent=`目前共 ${n+1} 人（你 #01 + ${n} 位機器人）`;
 });
 $('bot-count').addEventListener('change',e=>{
   if(G.mode==='local') setBotCount(parseInt(e.target.value,10));
 });
 $('free-bot-count').addEventListener('input',e=>{
-  const n=clamp(parseInt(e.target.value,10)||0,0,MAX_PLAYERS-1);
+  const n=clamp(parseInt(e.target.value,10)||0,0,10);
   $('free-bot-count-label').textContent=`你 #01 + ${n} 位機器人 = 共 ${n+1} 人`;
   const hs=$('bot-count'); if(hs) hs.value=String(n);
 });
@@ -2080,6 +2131,7 @@ $('word-source-week-select').addEventListener('change',()=>{ sfx.click(); render
 $('free-grade-select').addEventListener('change',()=>{ sfx.click(); refreshFreeWeekOptions(); });
 $('free-week-select').addEventListener('change',()=>{ sfx.click(); updateFreeCountHint(); });
 $('free-start-btn').addEventListener('click',()=>startFreePractice());
+$('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); bgmEnabled=!bgmEnabled; if(bgmEnabled){ startBGM(); sfx.click(); } else { stopBGM(); } updateBgmBtn(); });
 $('mode-select').addEventListener('change',()=>{ sfx.click(); });
 $('duration-select').addEventListener('change',()=>{ sfx.click(); });
 
@@ -2087,7 +2139,6 @@ $('duration-select').addEventListener('change',()=>{ sfx.click(); });
 const COLLAPSIBLE_PANELS=[
   {id:'me-panel',title:'👤 我的狀態',side:'left'},
   {id:'free-panel',title:'🎯 自由練習',side:'left'},
-  {id:'minimap-wrap',title:'🗺️ 小地圖',side:'right'},
   {id:'leader-panel',title:'🏆 即時戰況',side:'right'},
 ];
 function loadPanelState(){ try{ return JSON.parse(localStorage.getItem('spell-panels-v1'))||{}; }catch(e){ return {}; } }
@@ -2103,8 +2154,19 @@ function layoutPanelDocks(){
   const left=document.getElementById('dock-left'), right=document.getElementById('dock-right');
   if(!left||!right) return;
   const me=document.getElementById('me-panel');
+  const freeEl=document.getElementById('free-panel');
+  const hostBtn=document.getElementById('host-settings-btn');
+  // 主持人設定置頂左側（寬度與左側小卡一致）：它在最上方，我的狀態往下排
+  const hostBtnVisible=!!(hostBtn&&hostBtn.offsetHeight>0);
+  if(me) me.style.top=hostBtnVisible?((hostBtn.offsetTop+hostBtn.offsetHeight+10)+'px'):'12px';
   const meOpen=!!(me&&!me.classList.contains('collapsed')&&me.offsetHeight>0);
-  left.style.top=meOpen?((me.offsetTop+me.offsetHeight+10)+'px'):'12px';
+  const leftBaseTop=hostBtnVisible?(hostBtn.offsetTop+hostBtn.offsetHeight+10):12;
+  // 左側小卡自動上下排列：自由練習緊貼「我的狀態」下方（收合時補到主持人按鈕下方），避免部分疊到
+  if(freeEl&&window.innerWidth>900&&!freeEl.classList.contains('collapsed')&&freeEl.offsetHeight>0){
+    freeEl.style.top=(meOpen?(me.offsetTop+me.offsetHeight+12):leftBaseTop)+'px';
+  }
+  const visibleLeft=[hostBtn,me,freeEl].filter(p=>p&&!p.classList.contains('collapsed')&&p.offsetHeight>0);
+  left.style.top=visibleLeft.length?((visibleLeft[visibleLeft.length-1].offsetTop+visibleLeft[visibleLeft.length-1].offsetHeight+10)+'px'):'12px';
   const rail=document.getElementById('right-rail');
   const railKids=rail?[...rail.querySelectorAll('.panel')]:[];
   const railOpen=railKids.some(p=>!p.classList.contains('collapsed')&&p.offsetHeight>0);
