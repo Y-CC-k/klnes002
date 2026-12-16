@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="沙漠古蹟 3D Roguelike 冒險：積木探險家在 90×90 太空浮島中擊敗混合造型怪物、通過過關路口前往下一層，每第 10 層有一隻 BOSS。右鍵拖曳可 3D 旋轉視角，滾輪縮放，R 重置視角。" />
-  <meta name="keywords" content="Three.js, 3D Roguelike, 沙漠浮島, 太空, 糖豆人, BOSS, 過關路口" />
-  <meta property="og:title" content="沙漠古蹟 3D Roguelike 冒險" />
+  <meta name="description" content="天空浮島冒險：積木探險家在 90×90 太空浮島中擊敗混合造型怪物、通過過關路口前往下一層，每第 10 層有一隻 BOSS。右鍵拖曳可 3D 旋轉視角，滾輪縮放，R 重置視角。" />
+  <meta name="keywords" content="Three.js, 天空浮島, 沙漠浮島, 太空, 糖豆人, BOSS, 過關路口" />
+  <meta property="og:title" content="天空浮島冒險" />
   <meta property="og:description" content="積木探險家 × 90×90 太空浮島 × 混合造型怪物，右鍵拖曳即可 3D 觀看遊戲視角。" />
-  <title>沙漠古蹟 3D Roguelike 冒險</title>
+  <title>天空浮島冒險</title>
   <style>
     * { box-sizing: border-box; user-select: none; }
     body {
@@ -142,6 +142,32 @@
     .card-icon { font-size: 40px; margin-bottom: 10px; }
     .card-title { font-size: 18px; font-weight: bold; color: #f4a261; margin-bottom: 8px; }
     .card-desc { font-size: 13px; color: #faedcd; line-height: 1.5; }
+    .quiz-card {
+      width: min(480px, 92vw);
+      background: linear-gradient(160deg, #123043, #0b1c2c);
+      border: 2px solid #67e8f9;
+      border-radius: 18px;
+      padding: 26px 28px;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.6), 0 0 24px rgba(34, 211, 238, 0.35);
+    }
+    .quiz-badge { display: inline-block; background: rgba(34,211,238,0.18); border: 1px solid #67e8f9; color: #a5f3fc; border-radius: 99px; padding: 3px 14px; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
+    #quiz-chinese { font-size: 30px; font-weight: 900; color: #fff; }
+    #quiz-meta { font-size: 13px; color: #7dd3fc; margin-top: 4px; }
+    #quiz-sentence { color: #e2e8f0; margin: 14px 0 4px; line-height: 1.6; font-size: 15px; }
+    #quiz-prompt { color: #94a3b8; font-size: 13px; margin: 10px 0 8px; }
+    #quiz-input { width: 100%; padding: 12px; font-size: 18px; text-align: center; border-radius: 10px; border: 2px solid #38bdf8; background: #082f49; color: #fff; outline: none; }
+    #quiz-input:focus { border-color: #ffd60a; }
+    .quiz-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .quiz-btns button { padding: 10px 22px; border-radius: 10px; border: 1px solid #67e8f9; font-size: 15px; font-weight: bold; cursor: pointer; }
+    #quiz-submit { background: linear-gradient(135deg, #22d3ee, #38bdf8); color: #082f49; }
+    #quiz-skip { background: transparent; color: #a5f3fc; }
+    #quiz-feedback { min-height: 22px; margin-top: 10px; font-size: 14px; color: #fca5a5; }
+    .quiz-note { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+    .start-panel { width: min(440px, 92vw); }
+    .start-row { display: flex; align-items: center; gap: 10px; margin: 10px 0; justify-content: center; }
+    .start-row label { color: #faedcd; font-size: 14px; font-weight: bold; min-width: 64px; text-align: right; }
+    .start-row select { flex: 1; max-width: 240px; padding: 9px 10px; font-size: 15px; border-radius: 8px; border: 2px solid #d4a373; background: #241409; color: #fff; }
     .btn-restart {
       padding: 12px 28px;
       font-size: 16px;
@@ -241,7 +267,7 @@
   </div>
 
   <header id="page-header">
-    <div class="title">🏜️ 沙漠古蹟 3D Roguelike 冒險</div>
+    <div class="title">🏝️ 天空浮島冒險</div>
     <div class="sub">90×90 太空浮島 · 混合造型怪物 · 每 10 層 BOSS · 右鍵拖曳 3D 視角（滾輪縮放 · R 重置）</div>
   </header>
 
@@ -251,6 +277,49 @@
   <div id="minimap-wrap" class="panel">
     <canvas id="minimap" width="160" height="160"></canvas>
     <div id="minimap-coord">浮島地圖 (0, 0)</div>
+  </div>
+
+  <!-- 開始畫面：遊戲開始前先選年級與週次英文範圍 -->
+  <div id="start-overlay" class="overlay active">
+    <div class="quiz-card start-panel">
+      <div style="font-size:34px">🏝️</div>
+      <h2 style="color:#e9c46a;margin:6px 0 4px;">天空浮島冒險</h2>
+      <p style="color:#faedcd;font-size:13.5px;line-height:1.7;margin:0 0 14px;">探索 90×90 太空浮島，擊敗怪物、收集學習水晶答英文，穿過過關路口前往下一層！</p>
+      <div class="start-row">
+        <label for="sel-grade">📚 年級</label>
+        <select id="sel-grade">
+          <option value="3">三年級</option>
+          <option value="4">四年級</option>
+          <option value="5">五年級</option>
+          <option value="6">六年級</option>
+          <option value="7">七年級</option>
+        </select>
+      </div>
+      <div class="start-row">
+        <label for="sel-week">🗓️ 週次</label>
+        <select id="sel-week"></select>
+      </div>
+      <button id="btn-start" type="button" class="btn-restart" style="margin-top:16px;width:100%;">▶ 開始冒險</button>
+      <div class="quiz-note">學習水晶會出所選範圍的單字題 · 右鍵拖曳可 3D 旋轉視角</div>
+    </div>
+  </div>
+
+  <!-- 學習水晶卡：碰到水晶時暫停，顯示中文與例句，填入英文單字後送出（單字來自 document/gradeN.json） -->
+  <div id="quiz-overlay" class="overlay">
+    <div class="quiz-card">
+      <div class="quiz-badge">💎 學習水晶</div>
+      <div id="quiz-chinese">—</div>
+      <div id="quiz-meta"></div>
+      <div id="quiz-sentence">—</div>
+      <div id="quiz-prompt">打出這個單字的英文：</div>
+      <input id="quiz-input" type="text" maxlength="40" placeholder="輸入英文單字" autocomplete="off" autocapitalize="none" spellcheck="false" />
+      <div id="quiz-feedback"></div>
+      <div class="quiz-btns">
+        <button id="quiz-submit" type="button">送出答案</button>
+        <button id="quiz-skip" type="button">跳過這題</button>
+      </div>
+      <div class="quiz-note">答對：回復 20 生命 + 攻擊力 +3 · 答錯不懲罰（可看提示重打）</div>
+    </div>
   </div>
 
   <!-- 三選一強化介面 -->
@@ -516,6 +585,46 @@
     }
 
     // 5. 隨機生成沙漠浮空島嶼關卡
+    // 學習水晶（參考 threejs-space-runner）：八面體拉伸水晶 + 金環底座，程序生成無外部模型
+    const crystalGeo = new THREE.OctahedronGeometry(0.72);
+    crystalGeo.scale(1, 1.6, 1);
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0x67e8f9, emissive: 0x0e7490, emissiveIntensity: 1.3,
+      roughness: 0.25, metalness: 0.1, flatShading: true
+    });
+    const crystalBaseGeo = new THREE.TorusGeometry(0.95, 0.09, 12, 32);
+    crystalBaseGeo.rotateX(Math.PI / 2);
+    const crystalBaseMat = new THREE.MeshStandardMaterial({
+      color: 0xfbbf24, emissive: 0xb45309, emissiveIntensity: 0.9,
+      roughness: 0.35, metalness: 0.6
+    });
+    let crystals = [];
+
+    function spawnCrystalOnIsland() {
+      for (let attempt = 0; attempt < 30; attempt++) {
+        const ang = Math.random() * Math.PI * 2;
+        const edgeR = islandRadiusAt(ang);
+        const dist = 5 + Math.random() * Math.max(2, edgeR - 8.5);
+        const cx = Math.cos(ang) * dist;
+        const cz = Math.sin(ang) * dist;
+        if (obstacles.some(ob => Math.hypot(ob.x - cx, ob.z - cz) < 2.4)) continue;
+        if (portal && Math.hypot(portal.x - cx, portal.z - cz) < 3.5) continue;
+        if (crystals.some(c => Math.hypot(c.group.position.x - cx, c.group.position.z - cz) < 4)) continue;
+        const group = new THREE.Group();
+        const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+        crystal.position.y = 1.35;
+        crystal.castShadow = true;
+        const base = new THREE.Mesh(crystalBaseGeo, crystalBaseMat);
+        base.position.y = 0.09;
+        group.add(crystal, base);
+        group.position.set(cx, 0, cz);
+        worldGroup.add(group);
+        crystals.push({ group, crystal, phase: Math.random() * Math.PI * 2 });
+        return true;
+      }
+      return false;
+    }
+
     function generateLevel() {
       while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
       projectiles.forEach(p => scene.remove(p.mesh));
@@ -524,6 +633,7 @@
       enemies = [];
       projectiles = [];
       enemyBullets = [];
+      crystals = [];
 
       const biome = biomes[Math.floor(Math.random() * biomes.length)];
       document.getElementById('ui-biome').textContent = biome.name;
@@ -943,6 +1053,8 @@
         spawnEnemy(type, ex, ez);
       }
 
+      for (let i = 0; i < 3; i++) spawnCrystalOnIsland(); // 每層 3 顆學習水晶
+
       updateHUD();
       showBanner(isBossFloor ? `⚠️ 第 ${state.floor} 層：BOSS 降臨！` : `第 ${state.floor} 層：${biome.name}`);
       placePropDecor(); // 本關小浮島/路口旁擺放 GLB 造型物件（範本未載完時為空，載完會自動補擺）
@@ -1348,6 +1460,151 @@
       }
     }
 
+    // 6b. 學習水晶答題（單字來自 document/grade3~7.json，依樓層輪替年級；載入失敗用內建備用字表）
+    const FALLBACK_WORDS = [
+      { word: 'apple', chinese: '蘋果', phonetic: '/ˈæp.əl/', pos: 'n.', sentence: 'I eat an apple every day.', grade: 3 },
+      { word: 'pencil', chinese: '鉛筆', phonetic: '/ˈpen.səl/', pos: 'n.', sentence: 'The pencil is long.', grade: 3 },
+      { word: 'sky', chinese: '天空', phonetic: '/skaɪ/', pos: 'n.', sentence: 'The color of the sky is blue.', grade: 3 },
+      { word: 'dog', chinese: '狗', phonetic: '/dɒɡ/', pos: 'n.', sentence: 'I have a dog and a cat.', grade: 3 },
+      { word: 'book', chinese: '書', phonetic: '/bʊk/', pos: 'n.', sentence: 'This book is interesting.', grade: 4 },
+      { word: 'water', chinese: '水', phonetic: '/ˈwɔː.tər/', pos: 'n.', sentence: 'I drink water every day.', grade: 4 },
+      { word: 'friend', chinese: '朋友', phonetic: '/frend/', pos: 'n.', sentence: 'He is my best friend.', grade: 5 },
+      { word: 'mountain', chinese: '山', phonetic: '/ˈmaʊn.tɪn/', pos: 'n.', sentence: 'The mountain is very high.', grade: 5 },
+      { word: 'island', chinese: '島', phonetic: '/ˈaɪ.lənd/', pos: 'n.', sentence: 'We live on an island.', grade: 6 },
+      { word: 'crystal', chinese: '水晶', phonetic: '/ˈkrɪs.təl/', pos: 'n.', sentence: 'The crystal is blue.', grade: 6 },
+      { word: 'adventure', chinese: '冒險', phonetic: '/ədˈven.tʃər/', pos: 'n.', sentence: 'This adventure is exciting.', grade: 7 },
+      { word: 'beautiful', chinese: '美麗的', phonetic: '/ˈbjuː.tɪ.fəl/', pos: 'adj.', sentence: 'The island is beautiful.', grade: 7 }
+    ];
+    let wordPool = FALLBACK_WORDS;
+    let learnData = {}; // grade -> parsed json（document/gradeN.json）
+    let quizGrade = 3, quizWeek = 1; // 開始畫面選定的範圍（預設三年級第 1 週）
+
+    function populateWeekSelect() {
+      const sel = document.getElementById('sel-week');
+      const g = learnData[quizGrade];
+      let weeks = [];
+      if (g && Array.isArray(g.weeks) && g.weeks.length) {
+        weeks = [...g.weeks].sort((a, b) => a.week - b.week).map(w => ({
+          value: w.week,
+          label: w.weekLabel || `第 ${w.week} 週`
+        }));
+      } else {
+        const ws = [...new Set(wordPool.filter(w => w.grade === quizGrade).map(w => w.week || 1))].sort((a, b) => a - b);
+        weeks = (ws.length ? ws : [1]).map(w => ({ value: w, label: `第 ${w} 週` }));
+      }
+      sel.innerHTML = '';
+      weeks.forEach(wk => {
+        const opt = document.createElement('option');
+        opt.value = String(wk.value);
+        opt.textContent = wk.label;
+        sel.appendChild(opt);
+      });
+      if (!weeks.some(w => w.value === quizWeek)) quizWeek = weeks.length ? weeks[0].value : 1;
+      sel.value = String(quizWeek);
+    }
+
+    Promise.all([3, 4, 5, 6, 7].map(g =>
+      fetch(`document/grade${g}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+    )).then(datas => {
+      const all = [];
+      datas.forEach((d, i) => {
+        const grade = i + 3;
+        if (!d || !Array.isArray(d.weeks)) return;
+        learnData[grade] = d;
+        d.weeks.forEach(w => (w.content || []).forEach(c => {
+          if (c && c.word && c.chinese) all.push({ ...c, grade, week: w.week });
+        }));
+      });
+      if (all.length) wordPool = all;
+      populateWeekSelect();
+    });
+
+    // 開始畫面：選年級/週次後開始（開始前遊戲暫停）
+    state.paused = true;
+    const selGradeEl = document.getElementById('sel-grade');
+    const selWeekEl = document.getElementById('sel-week');
+    selGradeEl.addEventListener('change', () => {
+      quizGrade = parseInt(selGradeEl.value, 10) || 3;
+      populateWeekSelect();
+    });
+    selWeekEl.addEventListener('change', () => {
+      quizWeek = parseInt(selWeekEl.value, 10) || 1;
+    });
+    document.getElementById('btn-start').addEventListener('click', () => {
+      quizGrade = parseInt(selGradeEl.value, 10) || 3;
+      quizWeek = parseInt(selWeekEl.value, 10) || 1;
+      document.getElementById('start-overlay').classList.remove('active');
+      state.paused = false;
+    });
+    populateWeekSelect();
+
+    let quizWord = null;
+    let quizCrystal = null;
+
+    function openQuiz(entry) {
+      state.paused = true;
+      quizCrystal = entry;
+      const grade = quizGrade;
+      const gradePool = wordPool.filter(w => w.grade === grade);
+      const weekPool = gradePool.filter(w => w.week === quizWeek);
+      const pool = weekPool.length ? weekPool : (gradePool.length ? gradePool : wordPool);
+      quizWord = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('quiz-chinese').textContent = quizWord.chinese;
+      document.getElementById('quiz-meta').textContent =
+        `${quizWord.phonetic || ''} ${quizWord.pos || ''} · ${grade} 年級 · 第 ${quizWeek} 週`.trim();
+      const safeWord = quizWord.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      document.getElementById('quiz-sentence').textContent = quizWord.sentence
+        ? quizWord.sentence.replace(new RegExp(safeWord, 'i'), '_____')
+        : '—';
+      const input = document.getElementById('quiz-input');
+      input.value = '';
+      document.getElementById('quiz-feedback').textContent = '';
+      document.getElementById('quiz-overlay').classList.add('active');
+      input.focus();
+    }
+
+    function closeQuiz() {
+      document.getElementById('quiz-overlay').classList.remove('active');
+      state.paused = false;
+      if (quizCrystal) {
+        const idx = crystals.indexOf(quizCrystal);
+        if (idx >= 0) crystals.splice(idx, 1);
+        worldGroup.remove(quizCrystal.group);
+        quizCrystal = null;
+      }
+      quizWord = null;
+      updateHUD();
+    }
+
+    function submitQuiz() {
+      if (!quizWord) return;
+      const ans = document.getElementById('quiz-input').value.trim().toLowerCase();
+      if (ans === quizWord.word.trim().toLowerCase()) {
+        state.crystalsCollected += 1;
+        state.atk += 3;
+        state.hp = Math.min(state.maxHp, state.hp + 20);
+        closeQuiz();
+        showBanner('💎 答對了！回復 20 生命、攻擊力 +3');
+        updateHUD();
+      } else {
+        document.getElementById('quiz-feedback').textContent =
+          `再想想！提示：第一個字母是 ${quizWord.word[0].toUpperCase()}${quizWord.phonetic ? ' · ' + quizWord.phonetic : ''}`;
+        document.getElementById('quiz-input').select();
+      }
+    }
+
+    document.getElementById('quiz-submit').addEventListener('click', submitQuiz);
+    document.getElementById('quiz-skip').addEventListener('click', () => {
+      if (!quizWord) return;
+      const w = quizWord;
+      closeQuiz();
+      showBanner(`正確答案：${w.word}（${w.chinese}）`);
+    });
+    document.getElementById('quiz-input').addEventListener('keydown', (e) => {
+      if (e.code === 'Enter') submitQuiz();
+      e.stopPropagation();
+    });
+
     // 6. 輸入控制 (鍵盤 + 滑鼠瞄準射擊)
     const keys = {};
     let shootCooldown = 0; // 空白鍵連續射擊間隔（幀）
@@ -1522,7 +1779,7 @@
     function triggerGameOver(reason = '') {
       state.gameOver = true;
       document.getElementById('gameover-stats').textContent =
-        `${reason ? reason + '，' : ''}你在第 ${state.floor} 層倒下了，共擊敗 ${state.kills} 名沙漠怪物，收集 ${state.relics.length} 件遺物。`;
+        `${reason ? reason + '，' : ''}你在第 ${state.floor} 層倒下了，共擊敗 ${state.kills} 名沙漠怪物，收集 ${state.relics.length} 件遺物，答對 ${state.crystalsCollected} 顆學習水晶。`;
       document.getElementById('gameover-overlay').classList.add('active');
     }
 
@@ -1538,6 +1795,7 @@
       state.lifesteal = 0;
       state.dashDuration = 14;
       state.relics = [];
+      state.crystalsCollected = 0;
       state.paused = false;
       state.gameOver = false;
       document.getElementById('gameover-overlay').classList.remove('active');
@@ -1609,6 +1867,12 @@
         ctx.arc(c + en.mesh.position.x * scale, c + en.mesh.position.z * scale, 3, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.fillStyle = '#22d3ee'; // 學習水晶（青色點）
+      for (const cr of crystals) {
+        ctx.beginPath();
+        ctx.arc(c + cr.group.position.x * scale, c + cr.group.position.z * scale, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
       const px2 = c + playerGroup.position.x * scale;
       const py2 = c + playerGroup.position.z * scale;
       const dx2 = Math.sin(playerGroup.rotation.y), dz2 = Math.cos(playerGroup.rotation.y);
@@ -1658,6 +1922,15 @@
             triggerGameOver('你不慎掉落浮島邊緣');
           }
         }
+
+        // 學習水晶：旋轉浮動，碰到就暫停並彈出答題卡
+        for (const c of crystals) {
+          c.crystal.rotation.y += 0.04;
+          c.crystal.position.y = 1.35 + Math.sin(performance.now() * 0.003 + c.phase) * 0.18;
+        }
+        const touchedCrystal = crystals.find(c =>
+          Math.hypot(playerGroup.position.x - c.group.position.x, playerGroup.position.z - c.group.position.z) < 1.5);
+        if (touchedCrystal) openQuiz(touchedCrystal);
 
         // 人物朝移動方向：按方向鍵/WASD 往哪走就面對哪個方向，停下時保持最後朝向（射擊彈道仍由滑鼠瞄準決定）
         if (moveVec.lengthSq() > 0) {
