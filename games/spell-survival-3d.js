@@ -6,6 +6,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/fireba
 import { getDatabase, ref, set, update, get, onValue, serverTimestamp, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js";
 import { FIREBASE_CONFIG } from '../shared/firebase-config.js';
 import { loadDocumentBank as loadBankShared } from '../shared/wordbank.js';
+import { speakEnglish } from '../shared/utils.js';
 
 /* ================= Firebase（沿用既有專案，設定集中於 shared/firebase-config.js） ================= */
 let db = null;
@@ -509,9 +510,31 @@ function renderBankInfo(){
   el.innerHTML=`📖 document 題庫（${docCounts}）<br>🎲 目前來源共 <b style="color:#4ade80;">${eff.length}</b> 題，隨機出題盡量不重複上一題${warn}`;
 }
 
-/* document/grade*.json 題庫載入（單字來源，邏輯集中於 shared/wordbank.js） */
+/* 發音偏好 + 錯題本（localStorage） */
+const escapeRegExp = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+let speakEnabled = (() => { try { return localStorage.getItem('spellSpeakEnabled') !== '0'; } catch (e) { return true; } })();
+function setSpeakEnabled(v){
+  speakEnabled = v;
+  try { localStorage.setItem('spellSpeakEnabled', v ? '1' : '0'); } catch (e) {}
+  const b = $('q-speak-btn');
+  if (b) { b.textContent = v ? '🔊' : '🔇'; b.title = v ? '發音：開（每次新題會唸單字，點按可重唸）' : '發音：關（點按開啟）'; }
+}
+function loadWrongBook(){ try { const a = JSON.parse(localStorage.getItem('spellWrongWords') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function saveWrongBook(list){ try { localStorage.setItem('spellWrongWords', JSON.stringify(list.slice(0, 200))); } catch (e) {} updateFreeCountHint(); }
+function recordWrongWord(entry){
+  if (!entry || !entry.word) return;
+  const list = loadWrongBook();
+  const ex = list.find((w) => w.word === entry.word);
+  if (ex) { ex.count = (ex.count || 1) + 1; ex.lastAt = Date.now(); }
+  else list.unshift({ ...entry, count: 1, lastAt: Date.now() });
+  saveWrongBook(list);
+}
+function clearWrongWord(word){ saveWrongBook(loadWrongBook().filter((w) => w.word !== word)); }
+function wrongBookEnabled(){ const el = $('free-wrongbook-toggle'); return !el || el.checked; }
+
+/* document/grade*.json 題庫載入（單字來源，邏輯集中於 shared/wordbank.js；七年級為聽力題、純字母單字為 0，不載入） */
 async function loadDocumentBank(){
-  G.docBank = await loadBankShared({ lettersOnly: true, onError: (g, e) => console.warn(`document/grade${g}.json 載入失敗（file:// 直接開啟會失敗，請用 node server.js）`, e) });
+  G.docBank = await loadBankShared({ grades: [3, 4, 5, 6], lettersOnly: true, onError: (g, e) => console.warn(`document/grade${g}.json 載入失敗（file:// 直接開啟會失敗，請用 node server.js）`, e) });
   G.docLoaded = true;
   refreshWordSourceWeeks();
   renderBankInfo();
@@ -560,6 +583,14 @@ function pickFreeWord(gradeSel,weekSel){
   if(!bank.length) bank=docWordsFor(gradeSel||'all');       // 該週沒題 → 退回該年級全部週次
   if(!bank.length) bank=effectivePickBank();                 // document 未載入 → 備案題庫
   if(!bank.length) return null;
+  if(wrongBookEnabled()){
+    const inBank=loadWrongBook().filter(w=>bank.some(b=>b.word===w.word));
+    if(inBank.length && Math.random()<0.65){
+      let wopts=inBank.filter(w=>w.word!==String(G.lastWord||'').toLowerCase());
+      if(!wopts.length) wopts=inBank;
+      return wopts[Math.floor(Math.random()*wopts.length)];
+    }
+  }
   let opts=bank.filter(w=>w.word.toLowerCase()!==String(G.lastWord||'').toLowerCase());
   if(!opts.length) opts=bank;
   return opts[Math.floor(Math.random()*opts.length)];
@@ -569,7 +600,9 @@ function updateFreeCountHint(){
   const g=$('free-grade-select')?$('free-grade-select').value:'all';
   const w=$('free-week-select')?$('free-week-select').value:'all';
   const n=freePracticeBank(g,w).length;
-  hint.textContent = n>0 ? `📚 目前 ${n} 題可練` : (G.docLoaded ? '（這個範圍沒題，將自動用該年級全部週次）' : '題庫載入中…');
+  const wbN=loadWrongBook().length;
+  const wbTxt=wbN?` ｜ 📕 錯題本 ${wbN} 題`:'';
+  hint.textContent = n>0 ? `📚 目前 ${n} 題可練${wbTxt}` : ((G.docLoaded ? '（這個範圍沒題，將自動用該年級全部週次）' : '題庫載入中…')+wbTxt);
 }
 function refreshFreeWeekOptions(){
   const sel=$('free-week-select'); if(!sel) return;
@@ -798,6 +831,8 @@ async function finishMe(){
   announce('🎉 拼完了！存活！');
   toast(`✅ ${G.round.word} 完成！+${points} 分`);
   sfx.finish();
+  if(speakEnabled&&G.round) speakEnglish(G.round.word,{rate:0.9,interrupt:true});
+  clearWrongWord(G.round.word); // 拼對了：從錯題本結業
   renderMePanel(); renderLeaderboard(); renderQuestionHUD();
   if(G.mode==='firebase'&&myPlayerRef&&!G.spectator){
     try{
@@ -831,6 +866,10 @@ function eliminateBean(bean,isMe){
   if(isMe){
     announce('🫠 掉進史萊姆！');
     toast(`💔 只拼到 ${bean.progress}/${G.round?G.round.word.length:0}，差一點點…`);
+    if(G.round&&G.round.word){
+      recordWrongWord({word:G.round.word,zh:G.round.meaning||G.round.word,phonetic:G.round.phonetic||'',sentence:G.round.sentence||'',pos:G.round.pos||'',gradeName:G.round.gradeName||'',hint:G.round.hint||''});
+      if(speakEnabled) speakEnglish(G.round.word,{rate:0.85,interrupt:true}); // 淘汰揭曉時唸出正解，幫助記憶
+    }
     const pts=bean.progress*10;
     if(pts>0) awardMyScore(pts,false);
     if(G.mode==='firebase'&&myPlayerRef&&!G.round._elimReported){
@@ -1215,6 +1254,17 @@ function statusLabel(p){
     default: return ['⏳ 等待','#94a3b8'];
   }
 }
+// 漸進提示階段：1=常駐線索（年級·詞性·音標） 2=挖空例句 3=第一個字母
+function hintStageNow(){
+  if (!G.round) return 1;
+  const ph = phaseNow();
+  if (ph === 'finished' || ph === 'ended') return 3;
+  if (ph !== 'playing') return 1;
+  const total = G.round.durationSec || 30;
+  const frac = clamp(remainingSec() / total, 0, 1);
+  const mk = (G.me && !G.spectator) ? (G.me.mistakes || 0) : 0;
+  return (frac <= 0.18 || mk >= 3) ? 3 : (frac <= 0.4 || mk >= 2) ? 2 : 1;
+}
 function renderQuestionHUD(){
   const round=G.round;
   const slots=$('word-slots'); slots.innerHTML='';
@@ -1231,7 +1281,15 @@ function renderQuestionHUD(){
   if(round.gradeName) clueParts.push(round.gradeName);
   if(round.pos) clueParts.push(round.pos);
   if(round.phonetic) clueParts.push(round.phonetic);
-  $('q-hint').textContent=clueParts.length?`💡 ${clueParts.join(' · ')}`:(round.hint?`💡 ${round.hint}`:''); // 例句含答案，只在結算時顯示
+  let hintText=clueParts.length?`💡 ${clueParts.join(' · ')}`:(round.hint?`💡 ${round.hint}`:'');
+  const hintStage=hintStageNow();
+  if(hintStage>=2 && round.sentence){
+    // 例句含答案，進階提示時把單字挖空再顯示
+    const blanked=round.sentence.replace(new RegExp(`\\b${escapeRegExp(word)}\\b`,'i'),'____');
+    if(blanked!==round.sentence) hintText+=(hintText?' ｜ ':'💡 ')+'✏️ '+blanked;
+  }
+  if(hintStage>=3 && word) hintText+=(hintText?' ｜ ':'💡 ')+`🔤 第一個字母：${word[0].toUpperCase()}`;
+  $('q-hint').textContent=hintText;
   $('mode-badge').textContent=round.mode==='exclusive'?'⚔️ 獨佔搶佔模式':'🧩 個人進度模式';
   const ph=phaseNow();
   $('q-round-label').textContent=`第 ${round.level||1} 關・`+(ph==='finished'||ph==='ended'?'🏁 本關結束':ph==='countdown'?'⏱ 倒數準備…':ph==='playing'?'💨 開始拼字！':'等待開始');
@@ -1381,7 +1439,8 @@ function tickHUD(){
     $('timer-bar').style.width='100%'; $('timer-bar').className='';
     $('timer-text').className='';
   } else if(ph==='playing'){
-    if(G.lastPhaseShown!=='playing:'+G.roundId){ G.lastPhaseShown='playing:'+G.roundId; announce('GO! 💨'); sfx.go(); lastCountSec=-1; lastWarnSec=-1; renderQuestionHUD(); }
+    if(G.lastPhaseShown!=='playing:'+G.roundId){ G.lastPhaseShown='playing:'+G.roundId; announce('GO! 💨'); sfx.go(); lastCountSec=-1; lastWarnSec=-1; renderQuestionHUD(); G._hintStage=hintStageNow(); if(speakEnabled&&G.round) speakEnglish(G.round.word,{rate:0.85}); }
+    { const stNow=hintStageNow(); if(stNow!==G._hintStage){ G._hintStage=stNow; renderQuestionHUD(); } } // 時間/錯誤達門檻時升級提示
     const rem=remainingSec();
     // 最後 5 秒警示滴答（一秒一聲，歸零前提醒史萊姆要上來了）
     const secLeft=Math.ceil(rem);
@@ -1830,7 +1889,11 @@ $('word-source-select').addEventListener('change',()=>{ sfx.click(); refreshWord
 $('word-source-week-select').addEventListener('change',()=>{ sfx.click(); renderBankInfo(); toast(`📖 週次已切換，目前共 ${effectivePickBank().length} 題`); });
 $('free-grade-select').addEventListener('change',()=>{ sfx.click(); refreshFreeWeekOptions(); });
 $('free-week-select').addEventListener('change',()=>{ sfx.click(); updateFreeCountHint(); });
-$('free-start-btn').addEventListener('click',()=>startFreePractice());
+$('free-start-btn').addEventListener('click',()=>startFreePractice())
+$('q-speak-btn')?.addEventListener('click',()=>{ setSpeakEnabled(!speakEnabled); if(speakEnabled&&G.round) speakEnglish(G.round.word,{rate:0.85,interrupt:true}); });
+$('free-wrongbook-toggle')?.addEventListener('change',()=>updateFreeCountHint());
+$('free-wrongbook-clear')?.addEventListener('click',()=>{ saveWrongBook([]); toast('🧹 錯題本已清空'); });
+setSpeakEnabled(speakEnabled);;
 $('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); bgmEnabled=!bgmEnabled; if(bgmEnabled){ startBGM(); sfx.click(); } else { stopBGM(); } updateBgmBtn(); });
 $('mode-select').addEventListener('change',()=>{ sfx.click(); });
 $('duration-select').addEventListener('change',()=>{ sfx.click(); });

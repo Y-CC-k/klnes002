@@ -210,7 +210,7 @@
 <!-- ============ HUD ============ -->
 <div id="hud">
   <div id="question-card" class="panel">
-    <div id="q-toprow"><span id="q-round-label">等待主持人開始…</span><span id="mode-badge">個人進度</span></div>
+    <div id="q-toprow"><span id="q-round-label">等待主持人開始…</span><span id="mode-badge">個人進度</span><button id="q-speak-btn" class="mini-btn" title="發音開關（開啟時每題會唸單字，點按可重唸目前單字）">🔊</button></div>
     <div id="q-meaning">🏁 準備進場</div>
     <div id="q-hint">輸入名字後入場，等待主持人公布單字</div>
     <div id="word-slots"></div>
@@ -245,6 +245,8 @@
       <option value="all">全部週次</option>
     </select>
     <div id="free-count-hint">題庫載入中…</div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:#cbd5e1;margin-top:4px;"><input type="checkbox" id="free-wrongbook-toggle" checked style="width:auto;" /> 📕 優先複習錯題本（自由練習時優先出錯過的單字）</label>
+    <button id="free-wrongbook-clear" class="mini-btn" style="width:100%;margin-top:6px;">🧹 清空錯題本</button>
     <div id="free-bot-wrap" style="display:none;">
       <label>🤖 機器人數量（拉軸調整）</label>
       <input type="range" id="free-bot-count" min="0" max="10" step="1" value="10" />
