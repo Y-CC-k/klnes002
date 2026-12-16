@@ -310,8 +310,10 @@ function bibTexture(number,colorHex){
   x.fillStyle='#26304d'; x.fillText(formatBeanNumber(number),128,102);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; bibTexCache.set(cacheKey,t); cachedBibTextures.add(t); return t;
 }
+const BEAN_SCALE = 0.8; // 糖豆人視覺縮放（4/5）：只縮模型，不動物理判定與踩磚半徑
 function makeBean(colorHex,name,id,isMe,number){
   const group=new THREE.Group();
+  group.scale.setScalar(BEAN_SCALE);
   const bodyG=new THREE.Group(); group.add(bodyG);
   const col=new THREE.Color(colorHex);
   const bodyMat=new THREE.MeshStandardMaterial({color:col,roughness:0.38});
@@ -672,7 +674,7 @@ function resetLocalRoundState(round){
       G.me.finishedAt=0; G.me.lastTileId=null; G.me.lastStepTile=null;
       const sp=spawnPosFor(G.me.id,G.myNumber||G.me.number); G.me.pos.copy(sp); G.me.vel.set(0,0,0); G.me.vy=0;
       G.me.heading=Math.atan2(-sp.x,-sp.z);
-      if(G.me.group){ G.me.group.visible=true; G.me.group.scale.set(1,1,1); }
+      if(G.me.group){ G.me.group.visible=true; G.me.group.scale.setScalar(BEAN_SCALE); }
       if(G.mode==='firebase'&&roomRef&&myPlayerRef&&!G.spectator){
         update(myPlayerRef,{progress:0,status:'alive',roundId:round.roundId,lastTileId:null,mistakes:0,finishedAt:0}).catch(()=>{});
       }
@@ -687,7 +689,7 @@ function resetLocalRoundState(round){
     const keepAlive=isFirstLevel||b.status==='finished'||b.status==='waiting';
     if(keepAlive){
       b.progress=0; b.claimed.clear(); b.mistakes=0; b.status='alive'; b.finishedAt=0; b.lastTileId=null; b.targetTile=null; b.splashed=false; b.inDeathCircle=false; b.wanderTarget=null;
-      const sp=spawnPosFor(b.id,b.number); b.pos.copy(sp); b.vel.set(0,0,0); b.vy=0; b.group.visible=true; b.group.scale.set(1,1,1);
+      const sp=spawnPosFor(b.id,b.number); b.pos.copy(sp); b.vel.set(0,0,0); b.vy=0; b.group.visible=true; b.group.scale.setScalar(BEAN_SCALE);
     } else {
       b.progress=0; b.claimed.clear(); b.status='eliminated'; b.finishedAt=0; b.lastTileId=null; b.targetTile=null;
     }
@@ -696,7 +698,7 @@ function resetLocalRoundState(round){
   for(const [id,r] of G.remotes){
     const keepAlive=isFirstLevel||r.status==='finished'||r.status==='waiting';
     if(keepAlive){
-      const sp=spawnPosFor(id,r.number); r.pos.copy(sp); r.targetPos.copy(sp); r.vel.set(0,0,0); r.vy=0; r.group.visible=true; r.group.scale.set(1,1,1);
+      const sp=spawnPosFor(id,r.number); r.pos.copy(sp); r.targetPos.copy(sp); r.vel.set(0,0,0); r.vy=0; r.group.visible=true; r.group.scale.setScalar(BEAN_SCALE);
       r.progress=0; r.status='alive'; r.claimed.clear(); r.splashed=false; r.lastTileId=null; r.finishedAt=0; r.inDeathCircle=false;
     } else {
       r.progress=0; r.status='eliminated'; r.claimed.clear(); r.finishedAt=0;
@@ -883,7 +885,7 @@ function updateFalling(dt){
       const dp=deathCirclePosFor(b);
       b.pos.copy(dp); b.vy=0; b.vel.set(0,0,0); b.grounded=true;
       b.heading=Math.atan2(-dp.x,-dp.z);
-      b.group.scale.set(1,1,1); b.group.visible=true; b.group.position.copy(dp);
+      b.group.scale.setScalar(BEAN_SCALE); b.group.visible=true; b.group.position.copy(dp);
       b.inDeathCircle=true; b.celebrateAt=performance.now()+250;
       if(b===G.me){ sfx.land(); toast('⭕ 你被關進中央圓圈區了，只能原地跳跳看別人拼！'); }
       G.falling.splice(i,1);
@@ -1550,7 +1552,7 @@ function ensureRemoteAvatar(id,p){
   // 對方同步到中央圓圈站位時，標記為死亡圈內（本機只讓它原地跳，不跟隨插值）
   if(r.status==='eliminated'&&p.x!==undefined&&Math.hypot(p.x||0,p.z||0)<3.1&&(p.y||0)>=0.3){
     r.inDeathCircle=true;
-    if(!G.falling.find(f=>f.bean===r)){ r.group.visible=true; r.group.scale.set(1,1,1); }
+    if(!G.falling.find(f=>f.bean===r)){ r.group.visible=true; r.group.scale.setScalar(BEAN_SCALE); }
   }
   if(p.lastTileId&&p.lastTileId!==r.lastTileId){
     r.lastTileId=p.lastTileId;
@@ -1561,7 +1563,7 @@ function ensureRemoteAvatar(id,p){
     r._fbRoundId=p.roundId;
     const sp=spawnPosFor(id,p.number||r.number); r.targetPos.copy(sp);
     if(!G.falling.find(f=>f.bean===r)) r.pos.copy(sp);
-    r.group.visible=true; r.group.scale.set(1,1,1); r.splashed=false; r.inDeathCircle=false;
+    r.group.visible=true; r.group.scale.setScalar(BEAN_SCALE); r.splashed=false; r.inDeathCircle=false;
   }
   if(prevStatus!=='eliminated'&&r.status==='eliminated'&&!G.falling.find(f=>f.bean===r)){
     G.falling.push({bean:r,t:0,splashed:false});
