@@ -453,6 +453,62 @@ function recordWrongWord(entry){
 function clearWrongWord(word){ saveWrongBook(loadWrongBook().filter((w) => w.word !== word)); }
 function wrongBookEnabled(){ const el = $('free-wrongbook-toggle'); return !el || el.checked; }
 
+/* 提示道具：花 5 分，發亮下一個字母所在的磚 3 秒（黃色光圈跟隨拼字進度） */
+const HINT_ITEM_COST = 5;
+let hintRing = null, hintBusy = false;
+function ensureHintRing(){
+  if (hintRing) return hintRing;
+  hintRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.45, 32), new THREE.MeshBasicMaterial({ color: 0xffd93d, transparent: true, opacity: 0.95, side: THREE.DoubleSide }));
+  hintRing.rotation.x = -Math.PI / 2; hintRing.position.y = 0.06; hintRing.visible = false;
+  scene.add(hintRing);
+  return hintRing;
+}
+function hintTargetTile(){
+  if (!G.round || !G.me) return null;
+  const expected = G.round.word[G.me.progress];
+  if (!expected) return null;
+  let best = null, bd = Infinity;
+  for (const tl of G.tiles) {
+    if (tl.letter.toUpperCase() !== expected.toUpperCase()) continue;
+    if (G.round.mode === 'exclusive' && G.claims && G.claims[tl.id] && G.claims[tl.id].pid !== G.myId) continue; // 已被搶佔的磚不提示
+    const d = Math.hypot(tl.x - G.me.pos.x, tl.z - G.me.pos.z);
+    if (d < bd) { bd = d; best = tl; }
+  }
+  return best;
+}
+function updateHintRing(){
+  const ring = ensureHintRing();
+  if (!G._hintUntil || performance.now() > G._hintUntil || !G.round || phaseNow() !== 'playing' || !G.me || G.me.status !== 'alive') { ring.visible = false; return; }
+  const tl = hintTargetTile();
+  if (!tl) { ring.visible = false; return; }
+  ring.visible = true;
+  ring.position.x = tl.x; ring.position.z = tl.z;
+  const s = 1 + Math.sin(performance.now() / 90) * 0.12;
+  ring.scale.set(s, s, s);
+}
+async function buyHint(){
+  if (hintBusy) return;
+  if (!G.round || phaseNow() !== 'playing' || !G.me || G.me.status !== 'alive' || G.spectator) { toast('⚠️ 現在不能使用提示道具'); return; }
+  if (performance.now() < (G._hintUntil || 0)) { toast('💡 提示生效中，看看發亮的黃圈！'); return; }
+  if (!hintTargetTile()) return;
+  const myScore = G.mode === 'local' ? (G.localScores[G.me.id] || 0) : (((G.lastPlayers || {})[G.myId] || {}).score || 0);
+  if (myScore < HINT_ITEM_COST) { toast(`💸 分數不足（需要 ${HINT_ITEM_COST} 分，目前 ${myScore} 分）`); sfx.wrong(); return; }
+  hintBusy = true;
+  try {
+    if (G.mode === 'firebase' && myPlayerRef) {
+      await runTransaction(myPlayerRef, (p) => { if (!p) return p; p.score = Math.max(0, (p.score || 0) - HINT_ITEM_COST); return p; });
+    } else if (G.mode === 'local') {
+      G.localScores[G.me.id] = Math.max(0, (G.localScores[G.me.id] || 0) - HINT_ITEM_COST);
+    }
+  } catch (e) { hintBusy = false; toast('⚠️ 扣分失敗，請稍後再試'); return; }
+  hintBusy = false;
+  G._hintUntil = performance.now() + 3000;
+  ensureHintRing(); updateHintRing();
+  sfx.click();
+  toast('💡 提示啟動：發亮的黃圈就是下一個字母！');
+  renderMePanel(); renderLeaderboard();
+}
+
 /* document/grade*.json 題庫載入（單字來源，邏輯集中於 shared/wordbank.js；七年級為聽力題、純字母單字為 0，不載入） */
 async function loadDocumentBank(){
   G.docBank = await loadBankShared({ grades: [3, 4, 5, 6], lettersOnly: true, onError: (g, e) => console.warn(`document/grade${g}.json 載入失敗（file:// 直接開啟會失敗，請用 node server.js）`, e) });
@@ -1853,6 +1909,7 @@ document.addEventListener('visibilitychange',()=>{
 $('bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });
 $('free-bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });;
 $('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); if(toggleBGM()) sfx.click(); });
+$('q-hint-item-btn')?.addEventListener('click',()=>buyHint());
 $('mode-select').addEventListener('change',()=>{ sfx.click(); });
 $('duration-select').addEventListener('change',()=>{ sfx.click(); });
 
@@ -1969,6 +2026,7 @@ function animate(){
   cp.needsUpdate=true; confetti.rotation.y+=dt*0.02;
   updateBursts(dt);
   updateTiles(now);
+  updateHintRing();
   // 角色
   if(G.joined&&G.me&&!G.spectator) updateLocalPlayer(dt,nowMs);
   if(G.mode==='local') updateBots(dt,nowMs);
