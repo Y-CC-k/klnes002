@@ -44,7 +44,7 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 ## 技術版本（已統一）
 
-- Three.js `0.170.0`（jsDelivr）— 五款遊戲相同版本、相同 CDN
+- Three.js `0.187.0`（jsDelivr）— 五款遊戲相同版本、相同 CDN
 - Firebase `10.12.5`（gstatic）— 三款多人遊戲相同版本
 - Rapier `0.14.0`（僅海洋積木）、PeerJS `1.5.4`（僅跑酷賽）
 
