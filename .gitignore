@@ -5,7 +5,9 @@ leaderboard.db-wal
 node_modules/
 *.log
 
-# 本機專用題目來源資料（遊戲改用 document/eng01、document/eng02 的副本）
-/ENG_01/
-/ENG_02/
+# 本機專用題目來源原版（docx/database/Audio1 高音質原版等，遊戲執行只讀 document/）
+/_source/
 20261211_*.zip
+
+# 歷史備份（不部署）
+/archive/

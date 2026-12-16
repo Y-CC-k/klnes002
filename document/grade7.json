@@ -648,17 +648,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image2.png"
+              "image": "document/eng02/images/image16.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image2.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image3.png"
+              "image": "document/eng02/images/image18.png"
             }
           ],
           "answer": "B",
@@ -743,7 +743,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image84.jpeg",
-              "document/eng02/images/image85.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -1063,7 +1063,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image56.jpeg"
+              "image": "document/eng02/images/image53.jpeg"
             },
             {
               "value": "B",
@@ -1073,7 +1073,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image57.jpeg"
+              "image": "document/eng02/images/image52.jpeg"
             }
           ],
           "answer": "C",
@@ -1228,17 +1228,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image3.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image4.png"
+              "image": "document/eng02/images/image16.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image5.png"
+              "image": "document/eng02/images/image18.png"
             }
           ],
           "answer": "B",
@@ -1389,7 +1389,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image86.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image87.jpeg"
             ]
           },
@@ -1484,17 +1484,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image49.png"
+              "image": "document/eng02/images/image18.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image50.png"
+              "image": "document/eng02/images/image10.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image150.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             }
           ],
           "answer": "B",
@@ -1745,17 +1745,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image153.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image154.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image55.png"
+              "image": "document/eng02/images/image18.png"
             }
           ],
           "answer": "C",
@@ -1813,7 +1813,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image162.jpeg"
+              "image": "document/eng02/images/image16.jpeg"
             },
             {
               "value": "B",
@@ -2013,17 +2013,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image4.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image5.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image6.png"
+              "image": "document/eng02/images/image10.png"
             }
           ],
           "answer": "C",
@@ -2402,17 +2402,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image7.png"
+              "image": "document/eng02/images/image18.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image6.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image8.png"
+              "image": "document/eng02/images/image10.png"
             }
           ],
           "answer": "B",
@@ -2531,7 +2531,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image90.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image91.jpeg"
             ]
           },
@@ -2692,17 +2692,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image151.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image51.png"
+              "image": "document/eng02/images/image10.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image52.png"
+              "image": "document/eng02/images/image18.png"
             }
           ],
           "answer": "A",
@@ -2859,17 +2859,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image53.png"
+              "image": "document/eng02/images/image16.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image152.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image54.png"
+              "image": "document/eng02/images/image10.png"
             }
           ],
           "answer": "A",
@@ -3027,12 +3027,12 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image9.png"
+              "image": "document/eng02/images/image18.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image7.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "C",
@@ -3094,17 +3094,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image28.jpeg"
+              "image": "document/eng02/images/image143.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image29.jpeg"
+              "image": "document/eng02/images/image13.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image30.jpeg"
+              "image": "document/eng02/images/image14.jpeg"
             }
           ],
           "answer": "C",
@@ -3446,7 +3446,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image92.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image93.jpeg"
             ]
           },
@@ -3476,17 +3476,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image56.png"
+              "image": "document/eng02/images/image15.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image57.png"
+              "image": "document/eng02/images/image11.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image155.jpeg"
+              "image": "document/eng02/images/image11.jpeg"
             }
           ],
           "answer": "A",
@@ -3511,17 +3511,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image159.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image58.png"
+              "image": "document/eng02/images/image14.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image59.png"
+              "image": "document/eng02/images/image15.png"
             }
           ],
           "answer": "B",
@@ -3546,17 +3546,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image62.png"
+              "image": "document/eng02/images/image16.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image63.png"
+              "image": "document/eng02/images/image11.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image161.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             }
           ],
           "answer": "B",
@@ -3746,7 +3746,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image8.jpeg"
+              "image": "document/eng02/images/image11.jpeg"
             },
             {
               "value": "B",
@@ -3756,7 +3756,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image9.jpeg"
+              "image": "document/eng02/images/image10.jpeg"
             }
           ],
           "answer": "B",
@@ -3842,17 +3842,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image63.jpeg"
+              "image": "document/eng02/images/image169.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image64.jpeg"
+              "image": "document/eng02/images/image165.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image37.png"
+              "image": "document/eng02/images/image21.png"
             }
           ],
           "answer": "C",
@@ -3905,7 +3905,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image94.jpeg",
-              "document/eng02/images/image95.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -4035,7 +4035,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image12.png"
+              "image": "document/eng02/images/image11.png"
             },
             {
               "value": "B",
@@ -4128,7 +4128,7 @@
           "audio": "document/eng02/audio/12-04-1501000116.mp3",
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image54.jpeg",
+            "image": "document/eng02/images/image38.jpeg",
             "imageAlt": "句子圖片"
           },
           "options": [
@@ -4223,7 +4223,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image96.jpeg",
-              "document/eng02/images/image97.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -4476,7 +4476,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image104.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image105.jpeg"
             ]
           },
@@ -4535,7 +4535,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image145.jpeg",
+            "image": "document/eng02/images/image14.jpeg",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -4838,17 +4838,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image31.jpeg"
+              "image": "document/eng02/images/image146.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image32.jpeg"
+              "image": "document/eng02/images/image143.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image33.jpeg"
+              "image": "document/eng02/images/image144.jpeg"
             }
           ],
           "answer": "A",
@@ -4932,7 +4932,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image98.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image99.jpeg"
             ]
           },
@@ -5095,17 +5095,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image68.jpeg"
+              "image": "document/eng02/images/image26.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image69.jpeg"
+              "image": "document/eng02/images/image18.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image70.jpeg"
+              "image": "document/eng02/images/image164.jpeg"
             }
           ],
           "answer": "B",
@@ -5218,7 +5218,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image45.png",
+            "image": "document/eng02/images/image11.png",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -5257,17 +5257,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image156.jpeg"
+              "image": "document/eng02/images/image10.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image157.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image158.jpeg"
+              "image": "document/eng02/images/image11.jpeg"
             }
           ],
           "answer": "C",
@@ -5398,7 +5398,7 @@
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image17.png"
+              "image": "document/eng02/images/image14.png"
             },
             {
               "value": "C",
@@ -5807,7 +5807,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image19.png"
+              "image": "document/eng02/images/image15.png"
             },
             {
               "value": "B",
@@ -5817,7 +5817,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image20.png"
+              "image": "document/eng02/images/image14.png"
             }
           ],
           "answer": "A",
@@ -5903,17 +5903,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image71.jpeg"
+              "image": "document/eng02/images/image166.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image72.jpeg"
+              "image": "document/eng02/images/image167.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image73.jpeg"
+              "image": "document/eng02/images/image169.jpeg"
             }
           ],
           "answer": "A",
@@ -5965,7 +5965,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image102.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image103.jpeg"
             ]
           },
@@ -6215,7 +6215,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image46.png",
+            "image": "document/eng02/images/image15.png",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -6254,17 +6254,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image60.png"
+              "image": "document/eng02/images/image10.png"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image160.jpeg"
+              "image": "document/eng02/images/image10.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image61.png"
+              "image": "document/eng02/images/image18.png"
             }
           ],
           "answer": "B",
@@ -6283,7 +6283,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image142.jpeg",
+            "image": "document/eng02/images/image11.jpeg",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -6497,7 +6497,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image15.jpeg"
+              "image": "document/eng02/images/image144.jpeg"
             }
           ],
           "answer": "B",
@@ -6554,12 +6554,12 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image34.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image35.jpeg"
+              "image": "document/eng02/images/image148.jpeg"
             },
             {
               "value": "C",
@@ -6682,17 +6682,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image74.jpeg"
+              "image": "document/eng02/images/image180.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image75.jpeg"
+              "image": "document/eng02/images/image177.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image76.jpeg"
+              "image": "document/eng02/images/image59.jpeg"
             }
           ],
           "answer": "A",
@@ -6917,12 +6917,12 @@
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image48.png"
+              "image": "document/eng02/images/image16.png"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image149.jpeg"
+              "image": "document/eng02/images/image12.jpeg"
             }
           ],
           "answer": "C",
@@ -6943,7 +6943,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image88.jpeg",
-              "document/eng02/images/image89.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -7270,7 +7270,7 @@
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image17.jpeg"
+              "image": "document/eng02/images/image164.jpeg"
             },
             {
               "value": "C",
@@ -7332,17 +7332,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image77.jpeg"
+              "image": "document/eng02/images/image169.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image78.jpeg"
+              "image": "document/eng02/images/image166.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image79.jpeg"
+              "image": "document/eng02/images/image165.jpeg"
             }
           ],
           "answer": "C",
@@ -7394,7 +7394,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image106.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image107.jpeg"
             ]
           },
@@ -7621,7 +7621,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image19.jpeg"
+              "image": "document/eng02/images/image166.jpeg"
             },
             {
               "value": "B",
@@ -7631,7 +7631,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image20.jpeg"
+              "image": "document/eng02/images/image167.jpeg"
             }
           ],
           "answer": "A",
@@ -7808,7 +7808,7 @@
           "display": {
             "kind": "images",
             "images": [
-              "document/eng02/images/image108.jpeg",
+              "document/eng02/images/image101.jpeg",
               "document/eng02/images/image109.jpeg"
             ]
           },
@@ -8000,7 +8000,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image80.jpeg"
+              "image": "document/eng02/images/image67.jpeg"
             },
             {
               "value": "B",
@@ -8058,7 +8058,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image141.jpeg",
+            "image": "document/eng02/images/image10.jpeg",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -8123,7 +8123,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image47.png",
+            "image": "document/eng02/images/image14.png",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -8231,17 +8231,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image21.jpeg"
+              "image": "document/eng02/images/image143.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image22.jpeg"
+              "image": "document/eng02/images/image146.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image23.jpeg"
+              "image": "document/eng02/images/image13.jpeg"
             }
           ],
           "answer": "C",
@@ -8393,7 +8393,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image110.jpeg",
-              "document/eng02/images/image111.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -8487,7 +8487,7 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image66.png"
+              "image": "document/eng02/images/image21.png"
             },
             {
               "value": "B",
@@ -8497,7 +8497,7 @@
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image170.jpeg"
+              "image": "document/eng02/images/image165.jpeg"
             }
           ],
           "answer": "C",
@@ -8753,12 +8753,12 @@
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image83.jpeg"
+              "image": "document/eng02/images/image52.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image39.png"
+              "image": "document/eng02/images/image32.png"
             }
           ],
           "answer": "C",
@@ -8810,7 +8810,7 @@
           "display": {
             "kind": "picture-text",
             "text": "A: Are you hungry?\nB: Yes, I am.",
-            "image": "document/eng02/images/image69.png"
+            "image": "document/eng02/images/image65.png"
           },
           "options": [
             {
@@ -9009,12 +9009,12 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image24.jpeg"
+              "image": "document/eng02/images/image164.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image25.jpeg"
+              "image": "document/eng02/images/image16.jpeg"
             },
             {
               "value": "C",
@@ -9104,7 +9104,7 @@
             "kind": "images",
             "images": [
               "document/eng02/images/image112.jpeg",
-              "document/eng02/images/image113.jpeg"
+              "document/eng02/images/image101.jpeg"
             ]
           },
           "options": [],
@@ -9159,7 +9159,7 @@
           "audio": null,
           "display": {
             "kind": "picture",
-            "image": "document/eng02/images/image147.jpeg",
+            "image": "document/eng02/images/image13.jpeg",
             "imageAlt": "單字圖片"
           },
           "options": [
@@ -9198,17 +9198,17 @@
             {
               "value": "A",
               "label": "",
-              "image": "document/eng02/images/image171.jpeg"
+              "image": "document/eng02/images/image14.jpeg"
             },
             {
               "value": "B",
               "label": "",
-              "image": "document/eng02/images/image172.jpeg"
+              "image": "document/eng02/images/image13.jpeg"
             },
             {
               "value": "C",
               "label": "",
-              "image": "document/eng02/images/image173.jpeg"
+              "image": "document/eng02/images/image143.jpeg"
             }
           ],
           "answer": "B",

@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "SProoms": {
+      ".read": true,
+      ".write": true
+    },
+    "spellRooms": {
+      ".read": true,
+      ".write": true
+    },
+    "tdRooms": {
+      ".read": true,
+      ".write": true
+    },
+    "rooms": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
