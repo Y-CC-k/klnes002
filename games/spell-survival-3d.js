@@ -1,5 +1,7 @@
 // spell-survival-3d.js — 原 spell-survival-3d.html 的 inline module 抽出至此（邏輯未改，僅 ./shared/ 改為 ../shared/）。
 // 資源路徑（document/、characters/ 等）皆相對頁面根目錄，與本檔位置無關。
+// 結構拆分（P2 第一步）：games/spell/{audio,helpers,worddata}.js 已抽出（無狀態章節）；
+// 其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用 G 與 scene 單例，待狀態模組化後再逐章移出。
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
@@ -7,101 +9,16 @@ import { getDatabase, ref, set, update, get, onValue, serverTimestamp, onDisconn
 import { FIREBASE_CONFIG } from '../shared/firebase-config.js';
 import { loadDocumentBank as loadBankShared } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
+import { PALETTE, MAX_PLAYERS, BOT_NAMES, $, clamp, lerp, hashStr, sanitizeRoom, escapeHtml } from './spell/helpers.js';
+import { PRESET_BANK } from './spell/worddata.js';
+import { ensureAudio, sfx, startBGM, stopBGM, updateBgmBtn, toggleMute, toggleBGM } from './spell/audio.js';
 
 /* ================= Firebase（沿用既有專案，設定集中於 shared/firebase-config.js） ================= */
 let db = null;
 try { db = getDatabase(initializeApp(FIREBASE_CONFIG)); } catch(e){ console.error('Firebase 初始化失敗', e); }
 
 /* ================= 單字題庫（英文, 中文意思, 提示） ================= */
-const PRESET_BANK = [
-  ['cat','貓','會喵喵叫的小動物'],['dog','狗','人類最好的朋友'],['bird','鳥','會飛的小動物'],
-  ['fish','魚','住在水裡'],['egg','蛋','小雞的家，煎來吃'],['milk','牛奶','乳牛擠出來的飲料'],
-  ['sun','太陽','早上從東邊升起'],['book','書','可以翻頁閱讀的'],['school','學校','每天去上課的地方'],
-  ['apple','蘋果','水果店裡紅紅的水果'],['happy','開心的','心情好時'],['water','水','口渴要喝的'],
-  ['tiger','老虎','叢林裡的大貓'],['panda','熊貓','愛吃竹子的動物'],['rabbit','兔子','耳朵長長的動物'],
-  ['banana','香蕉','猴子喜歡的水果'],['orange','橘子','橘色、酸酸甜甜的水果'],['school','學校','去上課的地方'],
-  ['teacher','老師','在教室教我們的人'],['friend','朋友','一起玩的好夥伴'],['summer','夏天','最熱的季節'],
-  ['winter','冬天','最冷的季節，會下雪'],['mountain','山','高高的'],['river','河流','水流的地方'],
-  ['rainbow','彩虹','雨後天上出現的七彩橋'],['butterfly','蝴蝶','花叢裡飛舞的昆蟲'],['elephant','大象','耳朵大大的動物'],
-  ['chocolate','巧克力','甜甜的糖果'],['umbrella','雨傘','下雨時撐著'],['computer','電腦','可以打遊戲的機器'],
-  ['library','圖書館','可以借書的地方'],['hospital','醫院','生病去的地方'],['playground','遊樂場','盪鞦韆溜滑梯的地方'],
-  ['adventure','冒險','刺激的旅程'],['sunshine','陽光','溫暖的太陽光'],['breakfast','早餐','早上吃的飯'],
-  ['birthday','生日','蛋糕和蠟燭的日子'],['telephone','電話','可以跟遠方的朋友講話'],['basketball','籃球','投進籃筐的球類運動'],
-  ['strawberry','草莓','紅紅的小水果，上面有籽'],['crocodile','鱷魚','嘴巴大大的爬蟲類'],['mountain','高山','爬上去很累'],
-  ['watermelon','西瓜','夏天吃、綠皮紅肉'],['pineapple','鳳梨','刺刺的水果，黃黃的'],
-].map(([word,zh,hint])=>({word,zh,hint}));
-const PALETTE = ['#ff5da2','#38bdf8','#ffd93d','#6bcb77','#9b5de5','#ff8c42','#ef476f','#00c9c8','#f72585','#4cc9f0'];
-const MAX_PLAYERS = 30;
-const BOT_NAMES = ['阿瓜','米粒','豆豆','企鵝哥','巧克力','布丁','小丸子','泡泡','星星','雷雷','棉花糖','啾啾','波波','牛奶','起司','薯條','檸檬','西瓜','草莓','藍莓','葡萄','芒果','櫻桃','蘋果','香蕉','橘子','小熊','兔兔','貓咪'];
-const $ = (id)=>document.getElementById(id);
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const lerp=(a,b,t)=>a+(b-a)*t;
-function hashStr(s){let h=0;for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))|0;}return Math.abs(h);}
-function sanitizeRoom(id){const c=(id||'SPELL01').trim().replace(/[.#$\[\]\/]/g,'_').slice(0,32)||'SPELL01';return c==='_index'?'_index_room':c;}
-function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-
 /* ================= 音效合成 ================= */
-let audioCtx=null, muted=false;
-function ensureAudio(){ if(!audioCtx){ try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume().catch(()=>{}); return audioCtx; }
-function tone(freq,dur=0.15,type='sine',vol=0.22,slideTo=null){
-  if(muted) return; const ctx=ensureAudio(); if(!ctx) return;
-  const o=ctx.createOscillator(), g=ctx.createGain(); o.connect(g); g.connect(ctx.destination);
-  const t=ctx.currentTime; o.type=type; o.frequency.setValueAtTime(freq,t);
-  if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
-  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.01,t+dur);
-  o.start(t); o.stop(t+dur+0.02);
-}
-const sfx={
-  correct:(i)=>{ tone(520*Math.pow(1.122,i),0.28,'triangle',0.28); setTimeout(()=>tone(780*Math.pow(1.122,i),0.22,'sine',0.18),60); },
-  wrong:()=>tone(160,0.25,'sawtooth',0.20,90),
-  jump:()=>tone(300,0.18,'sine',0.15,620),
-  dive:()=>tone(700,0.22,'sine',0.16,240),
-  count:()=>tone(440,0.15,'square',0.16),
-  go:()=>{ tone(880,0.35,'square',0.22); setTimeout(()=>tone(1174,0.3,'triangle',0.2),90); },
-  finish:()=>{ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,0.32,'triangle',0.24),i*110)); },
-  splash:()=>{ tone(220,0.4,'sine',0.22,60); tone(140,0.5,'triangle',0.18,50); },
-  click:()=>tone(660,0.08,'sine',0.12),
-  land:()=>tone(150,0.14,'triangle',0.16,70),
-  step:()=>tone(170+Math.random()*50,0.07,'triangle',0.045,120),
-  collapse:()=>tone(520,0.18,'sine',0.14,220),
-  expand:()=>tone(260,0.18,'sine',0.14,560),
-  swoosh:()=>tone(300,0.22,'sine',0.13,760),
-  warn:()=>tone(880,0.09,'square',0.13),
-};
-
-/* 背景音樂（自由練習）：WebAudio 合成循環琶音＋低音，無外部音樂檔；跟隨全域靜音 */
-let bgmEnabled=true, bgmTimer=null, bgmGain=null, bgmStep=0, bgmNextAt=0;
-const BGM_CHORDS=[{root:48,off:[0,4,7,12]},{root:45,off:[0,3,7,12]},{root:41,off:[0,4,7,12]},{root:43,off:[0,4,7,12]}]; // C Am F G
-const BGM_PATTERN=[0,1,2,1,0,1,2,3];
-function midiFreq(m){ return 440*Math.pow(2,(m-69)/12); }
-function bgmNote(freq,at,dur,type,vol){
-  const ctx=audioCtx; if(!ctx||!bgmGain) return;
-  const o=ctx.createOscillator(), g=ctx.createGain();
-  o.type=type; o.frequency.setValueAtTime(freq,at);
-  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(vol,at+0.03); g.gain.exponentialRampToValueAtTime(0.001,at+dur);
-  o.connect(g); g.connect(bgmGain); o.start(at); o.stop(at+dur+0.05);
-}
-function bgmPlayStep(step,at){
-  const bar=Math.floor(step/8)%4; const ch=BGM_CHORDS[bar]; const pos=step%8;
-  if(pos===0) bgmNote(midiFreq(ch.root),at,0.9,'sine',0.10);
-  bgmNote(midiFreq(ch.root+12+ch.off[BGM_PATTERN[pos]]),at,0.26,'triangle',0.05);
-  if(pos%4===0) bgmNote(midiFreq(ch.root+24),at,0.5,'sine',0.022);
-}
-function startBGM(){
-  if(!bgmEnabled||bgmTimer) return;
-  const ctx=ensureAudio(); if(!ctx) return;
-  if(!bgmGain){ bgmGain=ctx.createGain(); bgmGain.gain.value=muted?0:0.9; bgmGain.connect(ctx.destination); }
-  bgmStep=0; bgmNextAt=ctx.currentTime+0.08;
-  const stepDur=60/112/2;
-  bgmTimer=setInterval(()=>{
-    if(!audioCtx) return;
-    while(bgmNextAt<audioCtx.currentTime+0.35){ bgmPlayStep(bgmStep,bgmNextAt); bgmStep++; bgmNextAt+=stepDur; }
-  },90);
-  updateBgmBtn();
-}
-function stopBGM(){ if(bgmTimer){ clearInterval(bgmTimer); bgmTimer=null; } }
-function updateBgmBtn(){ const b=document.getElementById('free-bgm-btn'); if(b) b.textContent=bgmEnabled?'🎵 背景音樂：開（自由練習）':'🎵 背景音樂：關'; }
-
 /* ================= 全域狀態 ================= */
 const G = {
   mode:'none', // firebase | local
@@ -1050,7 +967,7 @@ function tryDive(){
   if(b.grounded){ b.vy=4.2; b.grounded=false; }
   sfx.dive();
 }
-function toggleMute(){ muted=!muted; $('mute-btn').textContent=muted?'🔇 音效關':'🔊 音效開'; if(bgmGain) bgmGain.gain.value=muted?0:0.9; }
+// toggleMute 已抽至 spell/audio.js
 $('mute-btn').addEventListener('click',()=>{ ensureAudio(); toggleMute(); });
 
 /* ================= 本地玩家物理 ================= */
@@ -1935,7 +1852,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 $('bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });
 $('free-bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });;
-$('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); bgmEnabled=!bgmEnabled; if(bgmEnabled){ startBGM(); sfx.click(); } else { stopBGM(); } updateBgmBtn(); });
+$('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); if(toggleBGM()) sfx.click(); });
 $('mode-select').addEventListener('change',()=>{ sfx.click(); });
 $('duration-select').addEventListener('change',()=>{ sfx.click(); });
 

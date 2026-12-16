@@ -28,6 +28,7 @@ index.html                  遊戲大廳（五款遊戲入口）
 *.html                      五款遊戲的頁面骨架（HTML/CSS/UI，維持根目錄 = GitHub Pages 網址不變）
 games/
   <game>.js                 五款遊戲的玩法邏輯（由各頁面 inline module 抽出，邏輯未改）
+  spell/                    拼字生存戰拆出的無狀態章節：audio.js（音效/BGM）、helpers.js（常數/工具）、worddata.js（備案單字）
 shared/
   firebase-config.js        唯一 Firebase 設定來源（apiKey 為公開識別碼，非機密）
   wordbank.js               document/grade3-7.json 載入與正規化（原本三款遊戲各抄一份）
@@ -60,5 +61,5 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 - 改 Firebase 設定只改 `shared/firebase-config.js`；改題庫載入邏輯只改 `shared/wordbank.js`；改各遊戲玩法改 `games/<遊戲>.js`。
 - 素材已去重（刪約 36MB）：`document/eng01|eng02` 是唯一執行時副本；`_source/` 只保留原版唯一檔（docx、考卷 database/questions、高音質 Audio1 原版、full 合輯、Type 音檔等）。考卷圖片引用已正規化到 `document/eng02/images/` 的 canonical 檔。
-- 五款遊戲頁面已拆分：HTML 只剩骨架（9–39KB），邏輯在 `games/*.js`（62–149KB）。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。各遊戲內部仍有章節（scene/角色/HUD/連線/主迴圈等），日後可再依章節細拆。
+- 五款遊戲頁面已拆分：HTML 只剩骨架（9–39KB），邏輯在 `games/*.js`（62–149KB）。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。拼字生存戰已進一步抽出 `games/spell/` 的無狀態章節（audio/helpers/worddata）；其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用全域 `G` 與 scene 單例，待狀態模組化後再逐章移出。
 - `archive/` 內的備份檔不會被 `server.js` 或 GitHub Pages 部署（gitignore），需要時手動搬回根目錄即可。
