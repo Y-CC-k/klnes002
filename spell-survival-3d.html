@@ -251,6 +251,12 @@
       <label>🤖 機器人數量（拉軸調整）</label>
       <input type="range" id="free-bot-count" min="0" max="10" step="1" value="10" />
       <div id="free-bot-count-label" style="font-size:11.5px;color:#94a3b8;">你 #01 + 10 位機器人 = 共 11 人（最多 10 隻）</div>
+    <label style="margin-top:6px;">🤖 機器人難度</label>
+    <select id="free-bot-difficulty-select">
+      <option value="easy">簡單（慢、常失誤）</option>
+      <option value="normal" selected>普通</option>
+      <option value="hard">困難（快、幾乎全對）</option>
+    </select>
     </div>
     <button id="free-start-btn">▶️ 開始練習</button>
     <button id="free-bgm-btn" class="mini-btn" style="width:100%;margin-top:8px;">🎵 背景音樂：開（自由練習）</button>
@@ -296,6 +302,12 @@
       <option value="60">60 秒</option>
       <option value="90">90 秒（慢速思考）</option>
     </select>
+    <label>🤖 機器人難度（單機練習用）</label>
+    <select id="bot-difficulty-select">
+      <option value="easy">簡單（慢、常失誤）</option>
+      <option value="normal" selected>普通</option>
+      <option value="hard">困難（快、幾乎全對）</option>
+    </select>
     <div id="local-bot-wrap" style="display:none;">
       <label>🤖 單機機器人數量 <span id="bot-count-label" style="color:#fbbf24;">目前共 12 人</span></label>
       <input type="range" id="bot-count" min="0" max="10" step="1" value="10" />
@@ -337,5 +349,6 @@
 </script>
 
 <script type="module" src="./games/spell-survival-3d.js"></script>
+<div id="pause-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,8,30,.72);z-index:60;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;text-align:center;padding:20px;">⏸ 連線同步中…<br><span style="font-size:13px;font-weight:600;color:#cbd5e1;">分頁切換時暫停顯示，返回後自動對齊回合狀態</span></div>
 </body>
 </html>

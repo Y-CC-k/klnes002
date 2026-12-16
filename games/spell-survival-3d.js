@@ -144,9 +144,10 @@ if(urlParams.get('room')) $('room-input').value=sanitizeRoom(urlParams.get('room
 /* ================= Three.js 場景 ================= */
 const container=$('scene-container');
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const lowEndDevice=((navigator.hardwareConcurrency||8)<=4)||/Android|iPhone|iPad/i.test(navigator.userAgent); // 低階裝置降畫質（學校平板/舊手機）
+renderer.setPixelRatio(Math.min(devicePixelRatio,lowEndDevice?1.5:2));
 renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=!lowEndDevice; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -381,13 +382,16 @@ function displayBeanNumber(entryOrBean){
   const id=entryOrBean&&entryOrBean.id?entryOrBean.id:'';
   return formatBeanNumber((hashStr(id)%MAX_PLAYERS)+1);
 }
+const bibTexCache=new Map(), cachedBibTextures=new Set(); // 號碼布紋理是固定集合（號碼×顏色），快取共用避免每隻角色重建
 function bibTexture(number,colorHex){
+  const cacheKey=number+'|'+colorHex;
+  if(bibTexCache.has(cacheKey)) return bibTexCache.get(cacheKey);
   const c=document.createElement('canvas'); c.width=256; c.height=192; const x=c.getContext('2d');
   x.fillStyle='#ffffff'; x.beginPath(); x.roundRect(10,10,236,172,30); x.fill();
   x.lineWidth=14; x.strokeStyle=colorHex||'#26304d'; x.stroke();
   x.font='900 88px "Arial Black", Arial, sans-serif'; x.textAlign='center'; x.textBaseline='middle';
   x.fillStyle='#26304d'; x.fillText(formatBeanNumber(number),128,102);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t;
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; bibTexCache.set(cacheKey,t); cachedBibTextures.add(t); return t;
 }
 function makeBean(colorHex,name,id,isMe,number){
   const group=new THREE.Group();
@@ -463,7 +467,7 @@ function deathCirclePosFor(bean){
 }
 function disposeBean(b){
   scene.remove(b.group);
-  b.group.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m.map) m.map.dispose(); m.dispose(); }); } });
+  b.group.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m.map&&!cachedBibTextures.has(m.map)) m.map.dispose(); m.dispose(); }); } }); // 共用號碼布紋理不釋放
 }
 function beanAnim(b,dt,now){
   const speed=Math.hypot(b.vel.x,b.vel.z);
@@ -650,24 +654,25 @@ async function startFreePractice(){
 }
 
 /* ================= 權威回合/流程 ================= */
+const serverNow=()=>Date.now()+(G.serverOffset||0); // 對齊 Firebase 伺服器時間，避免各端時鐘差造成提早/延遲淘汰
 function phaseNow(){
   if(!G.round) return 'lobby';
   if(G.round.phase==='finished') return 'finished';
-  const now=Date.now();
+  const now=serverNow();
   if(now>=(G.round.endsAt||Infinity)) return 'ended';
   if(now>=(G.round.countdownEndsAt||0)) return 'playing';
   return 'countdown';
 }
 function remainingSec(){
   if(!G.round) return 0;
-  const now=Date.now();
+  const now=serverNow();
   if(now<(G.round.countdownEndsAt||0)) return G.round.durationSec||0;
   return Math.max(0,((G.round.endsAt||now)-now)/1000);
 }
 function makeRoundData(entry,mode,durationSec,level=1){
   const word=entry.word.toLowerCase();
   const dur=durationSec&&durationSec>0?durationSec:clamp(16+word.length*4,24,65);
-  const now=Date.now();
+  const now=serverNow();
   const countdownEndsAt=now+3600;
   const tiles=genTileLayout(entry,mode);
   const tilesObj={}; tiles.forEach(t=>tilesObj[t.id]=t);
@@ -1143,6 +1148,21 @@ function syncPositionToFirebase(nowMs){
   update(myPlayerRef,{x:+G.me.pos.x.toFixed(2),y:+G.me.pos.y.toFixed(2),z:+G.me.pos.z.toFixed(2),rot:+G.me.heading.toFixed(2),ts:serverTimestamp()}).catch(()=>{});
 }
 /* 機器人 */
+const BOT_DIFF={
+  easy:{label:'簡單',correct:0.70,speed:[5.8,7.2],think:[420,750],nearest:0.55},
+  normal:{label:'普通',correct:0.86,speed:[7.4,9.5],think:[280,530],nearest:0.70},
+  hard:{label:'困難',correct:0.97,speed:[8.6,10.6],think:[160,330],nearest:0.88},
+};
+function currentBotDifficulty(){
+  const freeSel=$('free-bot-difficulty-select'), hostSel=$('bot-difficulty-select');
+  const freeVisible=$('free-panel')&&$('free-panel').style.display!=='none';
+  const v=freeVisible&&freeSel?freeSel.value:(hostSel?hostSel.value:'normal');
+  return BOT_DIFF[v]?v:'normal';
+}
+function applyBotDifficulty(key){
+  const d=BOT_DIFF[key]||BOT_DIFF.normal;
+  for(const b of G.bots){ b.diffKey=key; b.correctChance=d.correct; b.thinkMin=d.think[0]; b.thinkMax=d.think[1]; b.nearestP=d.nearest; b.speedMul=d.speed[0]+Math.random()*(d.speed[1]-d.speed[0]); }
+}
 function updateBots(dt,nowMs){
   const playing=phaseNow()==='playing';
   for(const b of G.bots){
@@ -1153,19 +1173,20 @@ function updateBots(dt,nowMs){
     } else if(b.status==='alive'&&playing){
       const nowP=performance.now();
       if(nowP>b.thinkAt||!b.targetTile){
-        b.thinkAt=nowP+280+Math.random()*250;
+        b.thinkAt=nowP+(b.thinkMin??280)+Math.random()*(((b.thinkMax??530)-(b.thinkMin??280)));
         const expected=G.round.word.toUpperCase()[b.progress];
         const correct=G.tiles.filter(t=>t.letter.toUpperCase()===expected&&!b.claimed.has(t.id));
-        if(correct.length&&Math.random()<0.86){
+        if(correct.length&&Math.random()<(b.correctChance??0.86)){
           correct.sort((a,c2)=>Math.hypot(a.x-b.pos.x,a.z-b.pos.z)-Math.hypot(c2.x-b.pos.x,c2.z-b.pos.z));
-          b.targetTile=Math.random()<0.7?correct[0]:correct[Math.floor(Math.random()*Math.min(3,correct.length))];
+          b.targetTile=Math.random()<(b.nearestP??0.7)?correct[0]:correct[Math.floor(Math.random()*Math.min(3,correct.length))];
         } else if(G.tiles.length){
           b.targetTile=G.tiles[Math.floor(Math.random()*G.tiles.length)];
         }
       }
       if(b.targetTile){
         const dx=b.targetTile.x-b.pos.x, dz=b.targetTile.z-b.pos.z, d=Math.hypot(dx,dz);
-        const sp=b.speedMul||8.2;
+        let sp=b.speedMul||8.2;
+        if(G.me&&!G.spectator&&G.me.status==='alive'){ const lp=G.me.progress||0; if(b.progress>lp+1) sp*=0.9; else if(b.progress<lp-1) sp*=1.12; } // 橡皮筋：bot 領先太多放慢、落後太多加速
         if(d>0.4){ b.vel.x=dx/d*sp; b.vel.z=dz/d*sp; b.heading=Math.atan2(dx,dz); }
         else { b.vel.x*=0.6; b.vel.z*=0.6; }
         if(d<2.6&&b.grounded&&nowP>b.jumpCd&&Math.random()<0.012){ b.vy=7.6; b.grounded=false; b.jumpCd=nowP+700; }
@@ -1203,6 +1224,7 @@ function updateBots(dt,nowMs){
   }
 }
 /* 遠端玩家 */
+const _remoteDiff=new THREE.Vector3(), _remotePrev=new THREE.Vector3(); // 遠端插值熱路徑共用向量，避免每幀每人配置
 function updateRemotes(dt,nowMs){
   for(const r of G.remotes.values()){
     if(G.falling.find(f=>f.bean===r)) continue;
@@ -1217,11 +1239,11 @@ function updateRemotes(dt,nowMs){
       beanAnim(r,dt,nowMs);
       continue;
     }
-    const diff=new THREE.Vector3().subVectors(r.targetPos,r.pos);
+    const diff=_remoteDiff.subVectors(r.targetPos,r.pos);
     const dist=diff.length();
     if(dist>0.02){
       const step=Math.min(dist,dt*11);
-      const prev=r.pos.clone();
+      const prev=_remotePrev.copy(r.pos);
       r.pos.addScaledVector(diff.normalize(),step);
       r.vel.copy(r.pos).sub(prev).divideScalar(Math.max(dt,0.001));
       if(Math.hypot(r.vel.x,r.vel.z)>0.4) r.heading=r.targetHeading;
@@ -1432,7 +1454,7 @@ function tickHUD(){
   const ph=phaseNow();
   // 倒數 3-2-1
   if(ph==='countdown'&&G.round){
-    const left=Math.ceil((G.round.countdownEndsAt-Date.now())/1000);
+    const left=Math.ceil((G.round.countdownEndsAt-serverNow())/1000);
     if(left!==lastCountSec&&left>0){ lastCountSec=left; announce(String(left)); sfx.count(); }
     $('timer-phase').textContent='準備…'; $('timer-text').textContent=left+'';
     const total=G.round.durationSec||30;
@@ -1473,6 +1495,14 @@ function handleRoundTimeout(){
     if(G.mode==='firebase'&&G.isHost&&G.round.phase!=='finished'&&G.hostFinishSent!==G.round.roundId){
       G.hostFinishSent=G.round.roundId;
       setTimeout(()=>{ if(G.round&&G.round.roundId===G.hostFinishSent) endRoundFirebase(); },700);
+    } else if(G.mode==='firebase'&&!G.isHost&&!G.hostOnline&&G.round.phase!=='finished'&&G.hostFinishSent!==G.round.roundId){
+      // 房主離線接管：先等 2 秒讓房主寫，逾時由任一在線玩家以 transaction 認領結束回合
+      G.hostFinishSent=G.round.roundId;
+      const rid=G.round.roundId;
+      setTimeout(async()=>{
+        if(!G.round||G.round.roundId!==rid||G.hostOnline) return;
+        try{ await runTransaction(roundRefNode(),(cur)=>{ if(cur&&cur.phase!=='finished'){ cur.phase='finished'; cur.finishedAt=Date.now(); } return cur; }); }catch(e){}
+      },2000);
     }
   }
   renderQuestionHUD(); renderLeaderboard(); renderMePanel();
@@ -1653,6 +1683,7 @@ async function enterFirebase(opts={}){
   G.joined=true; G.exiting=false; G.firstClearedSeen=false; G.baselineClearedAt=null;
   roomRef=ref(db,roomPath()); playersRef=ref(db,`${roomPath()}/players`);
   roundRef=ref(db,`${roomPath()}/round`);
+  try{ onValue(ref(db,'.info/serverTimeOffset'),s=>{ G.serverOffset=s.val()||0; }); }catch(e){}
   $('login-screen').style.display='none';
   $('hud').classList.add('on');
   $('host-settings-btn').style.display=G.isHost?'block':'none';
@@ -1733,7 +1764,7 @@ function setBotCount(n,announceChange=true){
   while(G.bots.length<n){
     const i=G.bots.length, bid='bot_'+i;
     const b=makeBean(PALETTE[(i+3)%PALETTE.length],BOT_NAMES[i]||('機器人'+(i+1)),bid,false,i+2);
-    b.isBot=true; b.speedMul=7.4+Math.random()*2.1; b.score=scores[bid]||0;
+    b.isBot=true; { const dk=currentBotDifficulty(), dd=BOT_DIFF[dk]; b.diffKey=dk; b.correctChance=dd.correct; b.thinkMin=dd.think[0]; b.thinkMax=dd.think[1]; b.nearestP=dd.nearest; b.speedMul=dd.speed[0]+Math.random()*(dd.speed[1]-dd.speed[0]); } b.score=scores[bid]||0;
     if(G.round&&phaseNow()==='playing') b.status='alive';
     const s=spawnPosFor(bid,i+2); b.pos.copy(s);
     G.bots.push(b);
@@ -1893,7 +1924,17 @@ $('free-start-btn').addEventListener('click',()=>startFreePractice())
 $('q-speak-btn')?.addEventListener('click',()=>{ setSpeakEnabled(!speakEnabled); if(speakEnabled&&G.round) speakEnglish(G.round.word,{rate:0.85,interrupt:true}); });
 $('free-wrongbook-toggle')?.addEventListener('change',()=>updateFreeCountHint());
 $('free-wrongbook-clear')?.addEventListener('click',()=>{ saveWrongBook([]); toast('🧹 錯題本已清空'); });
-setSpeakEnabled(speakEnabled);;
+setSpeakEnabled(speakEnabled);
+document.addEventListener('visibilitychange',()=>{
+  const ov=$('pause-overlay'); if(!ov) return;
+  if(document.hidden){ if(G.joined) ov.style.display='flex'; return; }
+  ov.style.display='none';
+  if(!G.joined) return;
+  renderQuestionHUD(); renderLeaderboard(); renderMePanel(); tickHUD();
+  if(G.mode==='firebase'&&db){ get(ref(db,`${roomPath()}/round`)).then(s=>{ const r=s.val(); if(r) handleRoundSnapshot(r); }).catch(()=>{}); }
+});
+$('bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });
+$('free-bot-difficulty-select')?.addEventListener('change',e=>{ applyBotDifficulty(e.target.value); toast(`🤖 機器人難度：${(BOT_DIFF[e.target.value]||{}).label||e.target.value}（立即套用現有機器人）`); });;
 $('free-bgm-btn').addEventListener('click',()=>{ ensureAudio(); bgmEnabled=!bgmEnabled; if(bgmEnabled){ startBGM(); sfx.click(); } else { stopBGM(); } updateBgmBtn(); });
 $('mode-select').addEventListener('change',()=>{ sfx.click(); });
 $('duration-select').addEventListener('change',()=>{ sfx.click(); });
