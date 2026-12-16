@@ -32,10 +32,24 @@
       box-shadow: 0 4px 16px rgba(0,0,0,.25);
     }
     #settingsBtn:hover { background: #475569; }
+    #bottomBar {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 10;
+      display: flex; gap: 10px; align-items: center;
+    }
+    #palette { position: static; transform: none; }
+    #modeBar {
+      display: flex; gap: 6px; align-items: center;
+      background: rgba(15, 23, 42, 0.82); padding: 10px 12px; border-radius: 999px;
+      backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    }
+    #modeBar .mini-btn { margin-top: 0; width: auto; }
     #netStatus { color: #7dd3fc; font-weight: 900; }
     #dbHost { word-break: break-all; }
     .mini-btn { pointer-events: auto; background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; margin-top: 8px; width: 100%; }
     .mini-btn:hover { background: #475569; }
+    .mode-row { display: flex; gap: 6px; margin-top: 6px; }
+    .mode-row .mini-btn { margin-top: 0; width: auto; flex: 1; }
+    .mode-btn.active { background: #0ea5e9; border-color: #38bdf8; }
     #settingsPanel input[type="text"] {
       width: 100%; padding: 9px 12px; margin-top: 4px; border-radius: 10px;
       border: 1.5px solid #64748b; background: #0f172a; color: #fff; font-size: 14px; outline: none;
@@ -116,7 +130,15 @@
 <body>
   <button id="settingsBtn">⚙️ 設定 / 操作說明</button>
   <div id="status">載入物理引擎中...</div>
-  <div id="palette"></div>
+  <div id="bottomBar">
+    <div id="palette"></div>
+    <div id="modeBar">
+      <button class="mini-btn mode-btn active" data-mode="land">蓋地</button>
+      <button class="mini-btn mode-btn" data-mode="tower">蓋塔</button>
+      <button class="mini-btn mode-btn" data-mode="repair">修牆</button>
+      <button class="mini-btn mode-btn" data-mode="remove">打掉</button>
+    </div>
+  </div>
   <div id="quizOverlay">
     <div id="quizCard">
       <div id="quizHead"><span id="quizTitle">📝 回答正確才能蓋地</span><button id="quizClose" title="取消（Esc）">×</button></div>
@@ -153,10 +175,14 @@
       <div class="row"><b>🧱 鋪磚</b>：滑鼠左鍵（須與已有土地相連，可按住拖曳連續鋪設）</div>
       <div class="row"><b>🧹 移除</b>：滑鼠右鍵（可按住拖曳）</div>
       <div class="row"><b>🎥 鏡頭</b>：<span class="key">Q</span> / <span class="key">E</span> 旋轉視角、滑鼠按住拖曳旋轉、滾輪縮放</div>
-      <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去</div>
+      <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去；新增/蓋塔/修牆/打掉皆需能量（答對 +1 能量，建築點擊須在人物 2 格內），無人土地 10 秒後消失</div>
+      <div class="row"><b>⚔️ 攻擊</b>：點選史萊姆直接造成傷害（不用答題），建築才需要答題</div>
       <div class="row"><b>🌐 連線</b>：<span id="netStatus">🌐 本機單人模式</span></div>
       <button id="authBtn" class="mini-btn" style="display:none">登出</button>
       <div class="row"><b>❤️ 血量</b>：<span id="hpText">30</span> / 30</div>
+      <div class="row"><b>⚡ 能量</b>：<span id="energyText">3</span></div>
+      <div class="row"><b>🌊 波次</b>：<span id="waveText">等待史萊姆進攻…</span></div>
+      <div class="row"><b>🎯 任務</b>：<span id="missionText">…</span></div>
       <div class="row"><b>🗄️ 主機</b>：<span id="dbHost">—</span></div>
       <div class="row"><b>📶 延遲</b>：<span id="pingText">尚未測試</span></div>
       <button id="pingBtn" class="mini-btn">📡 測試連線</button>
@@ -216,6 +242,7 @@
     let netSetupFailed = false;
     let onlineCount = 0;
     let loggedOutFlag = false;
+    let buildMode = 'land';
     const settingsOverlayEl = document.getElementById('settingsOverlay');
     document.getElementById('settingsBtn')?.addEventListener('click', () => settingsOverlayEl?.classList.add('on'));
     document.getElementById('settingsClose')?.addEventListener('click', () => settingsOverlayEl?.classList.remove('on'));
@@ -248,6 +275,12 @@
         try { sessionStorage.removeItem('hexLoggedOut'); } catch (e) { /* ignore */ }
       }
       location.reload();
+    });
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        buildMode = btn.dataset.mode || 'land';
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
     });
     const nickInputEl = document.getElementById('nickInput');
     const roomInputEl = document.getElementById('roomInput');
@@ -357,8 +390,10 @@
         paletteEl.appendChild(btn);
       });
 
+      let ownSpawnTile = { q: 0, r: 0 };
       const remotePlayers = new Map();
       const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+      const CLICK_RANGE = 10 * HEX_RADIUS * SQRT3;
       const tileMap = new Map();
       const dummy = new THREE.Object3D();
 
@@ -436,6 +471,10 @@
             addWallTile(tile, dirIdx);
           }
         });
+        refreshWallSegmentsAround(q, r);
+        HEX_DIRS.forEach(([dq, dr]) => {
+          if (tileMap.has(`${q + dq},${r + dr}`)) refreshWallSegmentsAround(q + dq, r + dr);
+        });
         rebuildInstances();
         if (syncDB) syncTileAdd(tile);
       }
@@ -446,10 +485,20 @@
         if (!tile || tileMap.size <= 1) return;
         world.removeRigidBody(tile.body);
         tileMap.delete(key);
+        const towerKey = `${q},${r}`;
+        const tw = towers.get(towerKey);
+        if (tw) {
+          scene.remove(tw.group);
+          towers.delete(towerKey);
+        }
         HEX_DIRS.forEach(([dq, dr], dirIdx) => {
           const neighbor = tileMap.get(`${tile.q + dq},${tile.r + dr}`);
           const opp = (dirIdx + 3) % 6;
           if (neighbor && !neighbor.walls.has(opp)) addWallTile(neighbor, opp);
+        });
+        for (let di = 0; di < 6; di++) removeWallSegment(wallSegKey(tile.q, tile.r, di));
+        HEX_DIRS.forEach(([dq, dr]) => {
+          if (tileMap.has(`${tile.q + dq},${tile.r + dr}`)) refreshWallSegmentsAround(tile.q + dq, tile.r + dr);
         });
         rebuildInstances();
         if (syncDB) syncTileRemove(q, r);
@@ -511,7 +560,7 @@
         if (loggedOutFlag) return null;
         try {
           const [{ initializeApp }, {
-            getDatabase, ref, set, remove, onValue, get,
+            getDatabase, ref, set, remove, onValue, get, runTransaction,
             onChildAdded, onChildChanged, onChildRemoved, onDisconnect,
           }] = await Promise.all([
             import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
@@ -522,6 +571,29 @@
           const tilesRef = ref(db, `SProoms/${ROOM_ID}/tiles`);
           const playersRef = ref(db, `SProoms/${ROOM_ID}/players`);
           const playerRef = ref(db, `SProoms/${ROOM_ID}/players/${ownPlayerId}`);
+          let spawnTile = { q: 0, r: 0 };
+          try {
+            const withTimeout = (p, ms) => Promise.race([
+              p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms)),
+            ]);
+            const mineRef = ref(db, `SProoms/${ROOM_ID}/spawnByPlayer/${ownPlayerId}`);
+            const mineSnap = await withTimeout(get(mineRef), 3000);
+            if (mineSnap.exists() && typeof mineSnap.val() === 'number') {
+              spawnTile = spawnTileForIndex(mineSnap.val());
+            } else {
+              const counterRef = ref(db, `SProoms/${ROOM_ID}/meta/nextSpawn`);
+              const tx = await withTimeout(runTransaction(counterRef, (cur) => (cur || 0) + 1), 3000);
+              const slot = Math.max((tx.snapshot.val() || 1) - 1, 0);
+              spawnTile = spawnTileForIndex(slot);
+              await withTimeout(set(mineRef, slot), 3000).catch(() => {});
+            }
+          } catch (e) {
+            let h = 0;
+            for (let i = 0; i < ownPlayerId.length; i++) h = (h * 31 + ownPlayerId.charCodeAt(i)) | 0;
+            spawnTile = spawnTileForIndex(Math.abs(h) % 49);
+          }
+          ownSpawnTile = spawnTile;
+          const spawnWorld = hexToWorld(spawnTile.q, spawnTile.r);
           onChildAdded(playersRef, (snap) => upsertRemotePlayer(snap.key, snap.val()));
           onChildChanged(playersRef, (snap) => upsertRemotePlayer(snap.key, snap.val()));
           onChildRemoved(playersRef, (snap) => removeRemotePlayer(snap.key));
@@ -536,7 +608,7 @@
               onDisconnect(playerRef).remove().catch(() => {});
               let nickNow = '';
               try { nickNow = localStorage.getItem('hexNickname') || ''; } catch (e) { /* ignore */ }
-              set(playerRef, { nick: nickNow, x: 0, y: 2, z: 0, heading: Math.PI, walkPhase: 0, grounded: false, updatedAt: Date.now() }).catch(() => {});
+              set(playerRef, { nick: nickNow, x: spawnWorld.x, y: 2, z: spawnWorld.z, heading: Math.PI, walkPhase: 0, grounded: false, updatedAt: Date.now() }).catch(() => {});
             }
             updateNetStatus();
           });
@@ -594,12 +666,12 @@
         const target = new THREE.Vector3(val.x || 0, val.y || 0, val.z || 0);
         let p = remotePlayers.get(id);
         if (!p) {
-          const built = buildSlimePerson(pickAvatarColors(id));
+          const built = buildBlockPerson(pickAvatarColors(id));
           built.group.position.copy(target);
           scene.add(built.group);
-          const nameText = val.nick || ('史萊姆・' + String(id).slice(0, 4));
+          const nameText = val.nick || ('玩家・' + String(id).slice(0, 4));
           built.nameSprite = makeNameSprite(nameText);
-          built.nameSprite.position.y = 1.05;
+          built.nameSprite.position.y = 1.2;
           built.group.add(built.nameSprite);
           p = {
             ...built,
@@ -620,7 +692,7 @@
           p.walkPhase = val.walkPhase ?? p.walkPhase;
           p.grounded = val.grounded !== false;
           p.updatedAt = now;
-          const newNameText = val.nick || ('史萊姆・' + String(id).slice(0, 4));
+          const newNameText = val.nick || ('玩家・' + String(id).slice(0, 4));
           if (newNameText !== p.nameText) {
             p.nameText = newNameText;
             p.nameSprite?.userData.setText(newNameText);
@@ -648,17 +720,606 @@
           const distXZ = Math.hypot(p.target.x - p.group.position.x, p.target.z - p.group.position.z);
           const moving = p.grounded && p.speed > 0.4 && distXZ > 0.05;
           p.walkBlend = THREE.MathUtils.damp(p.walkBlend, moving ? 1 : 0, 10, dtEff);
-          const sy = !p.grounded ? 1.18
-            : moving ? 1 + Math.sin(p.walkPhase * 2) * 0.10 * p.walkBlend
-            : 1 + Math.sin(tNow * 2.2) * 0.03;
-          p.bodyGroup.scale.set(1 - (sy - 1) * 0.5, sy, 1 - (sy - 1) * 0.5);
-          p.model.position.y = moving ? Math.abs(Math.sin(p.walkPhase)) * 0.07 * p.walkBlend : 0;
+          const swing = Math.sin(p.walkPhase);
+          let tLegL, tLegR, tArmL, tArmR;
+          if (!p.grounded) {
+            tLegL = -0.5; tLegR = 0.3; tArmL = -2.4; tArmR = -2.4;
+          } else {
+            tLegL = swing * 0.7 * p.walkBlend;
+            tLegR = -swing * 0.7 * p.walkBlend;
+            tArmL = -swing * 0.65 * p.walkBlend;
+            tArmR = swing * 0.65 * p.walkBlend;
+          }
+          p.legL.rotation.x = THREE.MathUtils.damp(p.legL.rotation.x, tLegL, 18, dtEff);
+          p.legR.rotation.x = THREE.MathUtils.damp(p.legR.rotation.x, tLegR, 18, dtEff);
+          p.armL.rotation.x = THREE.MathUtils.damp(p.armL.rotation.x, tArmL, 18, dtEff);
+          p.armR.rotation.x = THREE.MathUtils.damp(p.armR.rotation.x, tArmR, 18, dtEff);
+          p.model.position.y = Math.abs(Math.sin(p.walkPhase)) * 0.06 * p.walkBlend
+            + Math.max(0, Math.sin(tNow * 2)) * 0.015 * (1 - p.walkBlend);
+          p.headGroup.rotation.z = Math.sin(p.walkPhase) * 0.04 * p.walkBlend;
+          p.headGroup.rotation.x = moving ? 0.05 : Math.sin(tNow * 1.6) * 0.04;
         }
       }
 
-      function seedRandomCluster() {
-        const tiles = [{ q: 0, r: 0 }];
-        const occupied = new Set(['0,0']);
+      let playerEnergy = (() => {
+        try {
+          const v = parseInt(localStorage.getItem('hexEnergy'), 10);
+          if (Number.isFinite(v)) return Math.max(0, Math.min(99, v));
+        } catch (e) { /* ignore */ }
+        return 3;
+      })();
+      function savePlayerEnergy() {
+        try { localStorage.setItem('hexEnergy', String(playerEnergy)); } catch (e) { /* ignore */ }
+      }
+      function updateEnergyText() {
+        const el = document.getElementById('energyText');
+        if (el) el.textContent = String(playerEnergy);
+      }
+
+      const enemies = new Map();
+      let enemyIdSeq = 0;
+      let waveIndex = 0;
+      let enemiesToSpawn = 0;
+      let spawnTimer = 0;
+      let waveActive = false;
+      function updateWaveText() {
+        const el = document.getElementById('waveText');
+        if (el) el.textContent = waveActive ? `第${waveIndex + 1}波 · 敵人剩 ${enemies.size + enemiesToSpawn}` : '等待史萊姆進攻…';
+      }
+      function damagePlayer(amount) {
+        playerHp = Math.max(0, playerHp - amount);
+        savePlayerHp();
+        if (playerHp <= 0) {
+          playerHp = 30;
+          savePlayerHp();
+          playerEnergy = Math.max(playerEnergy, 3);
+          savePlayerEnergy();
+          try {
+            playerBody.setTranslation({ x: 0, y: 2.5, z: 0 }, true);
+            playerBody.setNextKinematicTranslation({ x: 0, y: 2.5, z: 0 });
+          } catch (e) { /* ignore */ }
+          prevPlayerPos = null;
+          lastSupportedPos = null;
+          verticalVel = 0;
+        }
+        updateHpText();
+      }
+      function spawnEnemy() {
+        let sx = 0;
+        let sz = 0;
+        try {
+          const pp = playerBody.translation();
+          sx = pp.x;
+          sz = pp.z;
+        } catch (e) { /* ignore */ }
+        let placed = false;
+        for (let attempt = 0; attempt < 12 && !placed; attempt++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = (15 + Math.random() * 5) * SQRT3;
+          const tx = sx + Math.cos(angle) * dist;
+          const tz = sz + Math.sin(angle) * dist;
+          const hx = worldToHex(tx, tz);
+          if (!tileMap.has(`${hx.q},${hx.r}`)) {
+            sx = tx;
+            sz = tz;
+            placed = true;
+          }
+        }
+        if (!placed) sx += 15 * SQRT3;
+        const enemyColors = [0x9b5de5, 0xe53935, 0xfb8c00, 0x43a047, 0x1e88e5, 0xec407a, 0x00acc1, 0xfdd835];
+        const built = buildSlimePerson({ torso: enemyColors[Math.floor(Math.random() * enemyColors.length)] });
+        const id = 'enemy' + (++enemyIdSeq);
+        built.group.position.set(sx, 0.51, sz);
+        const hitProxy = new THREE.Mesh(
+          new THREE.SphereGeometry(0.62, 12, 8),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+        );
+        hitProxy.scale.set(1.15, 0.95, 1.0);
+        hitProxy.position.y = 0.32;
+        built.bodyGroup.add(hitProxy);
+        built.group.userData.enemyId = id;
+        scene.add(built.group);
+        enemies.set(id, {
+          ...built, id,
+          heading: 0, headingTarget: 0,
+          walkPhase: Math.random() * 6, walkBlend: 0, speed: 1.3, hp: 3, spawnAge: 0,
+        });
+        updateWaveText();
+      }
+      function startWave() {
+        if (waveActive) return;
+        waveActive = true;
+        enemiesToSpawn = Math.min(3 + waveIndex, 8);
+        spawnTimer = 0;
+        updateWaveText();
+      }
+      function checkWaveCleared() {
+        if (!waveActive || enemiesToSpawn > 0 || enemies.size > 0) return;
+        waveActive = false;
+        playerEnergy = Math.min(99, playerEnergy + 3);
+        savePlayerEnergy();
+        updateHpText();
+        if (weekSelectEl && weekSelectEl.selectedIndex >= 0 && weekSelectEl.selectedIndex < weekSelectEl.options.length - 1) {
+          weekSelectEl.selectedIndex++;
+        }
+        waveIndex++;
+        updateWaveText();
+        setTimeout(() => { if (!waveActive) startWave(); }, 2500);
+      }
+      function damageEnemyById(id, amount) {
+        const en = enemies.get(id);
+        if (!en) return;
+        en.hp -= amount;
+        if (en.hp <= 0) killEnemy(id);
+      }
+      function killEnemy(id) {
+        const e = enemies.get(id);
+        if (!e) return;
+        scene.remove(e.group);
+        enemies.delete(id);
+        updateWaveText();
+        checkWaveCleared();
+      }
+      function updateEnemies(dt) {
+        const dtEff = dt > 0 ? dt : 0.016;
+        const tNow = performance.now() / 1000;
+        if (waveActive && enemiesToSpawn > 0) {
+          spawnTimer -= dtEff;
+          if (spawnTimer <= 0) {
+            spawnEnemy();
+            enemiesToSpawn--;
+            spawnTimer = Math.max(0.6, 2 - waveIndex * 0.25);
+            updateWaveText();
+          }
+        }
+        const pp = playerBody.translation();
+        for (const [id, e] of Array.from(enemies.entries())) {
+          const dx = pp.x - e.group.position.x;
+          const dz = pp.z - e.group.position.z;
+          const distXZ = Math.hypot(dx, dz);
+          const hexAt = worldToHex(e.group.position.x, e.group.position.z);
+          const onLand = tileMap.has(`${hexAt.q},${hexAt.r}`);
+          const targetY = onLand ? 0.935 : 0.51 + Math.sin(tNow * 2 + e.walkPhase) * 0.05;
+          e.group.position.y = THREE.MathUtils.damp(e.group.position.y, targetY, 8, dtEff);
+          let blockedSeg = null;
+          if (distXZ > 0.05) {
+            const step = Math.min(distXZ, 1.3 * dtEff);
+            const nx = e.group.position.x + (dx / distXZ) * step;
+            const nz = e.group.position.z + (dz / distXZ) * step;
+            const curHex = worldToHex(e.group.position.x, e.group.position.z);
+            const nextHex = worldToHex(nx, nz);
+            if (curHex.q !== nextHex.q || curHex.r !== nextHex.r) {
+              const dirIntoLand = wallSegDirBetween(nextHex.q, nextHex.r, curHex.q, curHex.r);
+              const seg = dirIntoLand >= 0 ? wallSegments.get(wallSegKey(nextHex.q, nextHex.r, dirIntoLand)) : null;
+              if (seg && seg.hp > 0) blockedSeg = seg;
+            }
+            if (!blockedSeg) {
+              e.group.position.x = nx;
+              e.group.position.z = nz;
+            }
+            e.headingTarget = Math.atan2(dx, dz);
+            e.walkPhase += dtEff * 7;
+            e.speed = blockedSeg ? 0 : 1.3;
+          } else {
+            e.speed = 0;
+          }
+          if (blockedSeg) {
+            e.wallHitTimer = (e.wallHitTimer || 0) + dtEff;
+            if (e.wallHitTimer >= 1) {
+              e.wallHitTimer = 0;
+              blockedSeg.hp -= 1;
+              blockedSeg.mat.color.setHex(blockedSeg.hp >= 4 ? 0xffffff : blockedSeg.hp >= 2 ? 0xbcaaa4 : 0xef9a9a);
+              if (blockedSeg.hp <= 0) {
+                removeWallSegment(wallSegKey(blockedSeg.q, blockedSeg.r, blockedSeg.dir));
+              }
+            }
+          } else {
+            e.wallHitTimer = 0;
+          }
+          const diff = Math.atan2(Math.sin(e.headingTarget - e.heading), Math.cos(e.headingTarget - e.heading));
+          e.heading += diff * (1 - Math.exp(-12 * dtEff));
+          e.group.rotation.y = e.heading;
+          const moving = e.speed > 0.4;
+          e.walkBlend = THREE.MathUtils.damp(e.walkBlend, moving ? 1 : 0, 10, dtEff);
+          e.spawnAge = (e.spawnAge || 0) + dtEff;
+          const growT = Math.min(1, e.spawnAge / 1.2);
+          const grow = Math.max(0.05, growT * growT * (3 - 2 * growT));
+          const sy = onLand ? 1 + Math.sin(e.walkPhase * 2) * 0.10 * e.walkBlend : 1.05 + Math.sin(tNow * 2.2 + e.walkPhase) * 0.05;
+          e.bodyGroup.scale.set((1 - (sy - 1) * 0.5) * grow, sy * grow, (1 - (sy - 1) * 0.5) * grow);
+          e.model.position.y = moving && onLand ? Math.abs(Math.sin(e.walkPhase)) * 0.07 * e.walkBlend : 0;
+          let towerTarget = null;
+          for (const t of towers.values()) {
+            const td = Math.hypot(e.group.position.x - t.group.position.x, e.group.position.z - t.group.position.z);
+            if (td < 1.2) { towerTarget = t; break; }
+          }
+          if (towerTarget && distXZ >= 1.1) {
+            e.towerHitTimer = (e.towerHitTimer || 0) + dtEff;
+            if (e.towerHitTimer >= 1) {
+              e.towerHitTimer = 0;
+              towerTarget.hp -= 1;
+              towerTarget.baseMat.color.setHex(towerTarget.hp >= 4 ? 0x78909c : towerTarget.hp >= 2 ? 0x8d6e63 : 0xef9a9a);
+              if (towerTarget.hp <= 0) {
+                scene.remove(towerTarget.group);
+                towers.delete(`${towerTarget.q},${towerTarget.r}`);
+              }
+            }
+          } else {
+            e.towerHitTimer = 0;
+            if (distXZ < 1.1) {
+              damagePlayer(3);
+              killEnemy(id);
+            }
+          }
+        }
+      }
+      setTimeout(() => { if (!waveActive) startWave(); }, 3000);
+
+      const towers = new Map();
+      const projectiles = [];
+      const wallSegments = new Map();
+      function wallSegKey(q, r, dir) { return `${q},${r},${dir}`; }
+      function wallSegDirBetween(q1, r1, q2, r2) {
+        for (let i = 0; i < 6; i++) {
+          if (q1 + HEX_DIRS[i][0] === q2 && r1 + HEX_DIRS[i][1] === r2) return i;
+        }
+        return -1;
+      }
+      function makeBrickTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 128;
+        const x = c.getContext('2d');
+        x.fillStyle = '#b8a89a';
+        x.fillRect(0, 0, 256, 128);
+        const palette = ['#9c6b4f', '#a5714f', '#8d5a43', '#b07a56', '#965f47'];
+        const bh = 32;
+        const bw = 64;
+        for (let row = 0; row < 128 / bh; row++) {
+          const offset = (row % 2) * bw / 2;
+          for (let col = -1; col < 256 / bw + 1; col++) {
+            x.fillStyle = palette[Math.floor(Math.random() * palette.length)];
+            x.fillRect(col * bw + offset + 3, row * bh + 3, bw - 6, bh - 6);
+            x.fillStyle = 'rgba(255,255,255,.08)';
+            x.fillRect(col * bw + offset + 3, row * bh + 3, bw - 6, 4);
+            x.fillStyle = 'rgba(0,0,0,.12)';
+            x.fillRect(col * bw + offset + 3, row * bh + bh - 8, bw - 6, 5);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+      const wallBrickTexture = makeBrickTexture();
+
+      function createWallSegment(tile, dir) {
+        const key = wallSegKey(tile.q, tile.r, dir);
+        if (wallSegments.has(key)) return;
+        const [dq, dr] = HEX_DIRS[dir];
+        const n = hexToWorld(tile.q + dq, tile.r + dr);
+        const mx = (tile.wx + n.x) / 2;
+        const mz = (tile.wz + n.z) / 2;
+        const dx = n.x - tile.wx;
+        const dz = n.z - tile.wz;
+        const len = Math.hypot(dx, dz);
+        const angle = Math.atan2(-(dx / len), (-dz / len));
+        const mat = new THREE.MeshStandardMaterial({ map: wallBrickTexture, roughness: 0.85 });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.55, 0.18), mat);
+        mesh.position.set(mx, HEX_HEIGHT / 2 + 0.27, mz);
+        mesh.rotation.y = angle;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        wallSegments.set(key, { mesh, mat, hp: 6, maxHp: 6, q: tile.q, r: tile.r, dir });
+      }
+      function removeWallSegment(segKey) {
+        const s = wallSegments.get(segKey);
+        if (!s) return;
+        scene.remove(s.mesh);
+        s.mesh.geometry.dispose();
+        s.mat.dispose();
+        wallSegments.delete(segKey);
+        const tile = tileMap.get(`${s.q},${s.r}`);
+        if (tile && tile.walls.has(s.dir)) {
+          const col = tile.walls.get(s.dir);
+          world.removeCollider(col, true);
+          tile.walls.delete(s.dir);
+        }
+      }
+      function refreshWallSegmentsAround(q, r) {
+        const tile = tileMap.get(`${q},${r}`);
+        if (!tile) return;
+        HEX_DIRS.forEach(([dq, dr], dir) => {
+          const nk = `${q + dq},${r + dr}`;
+          const segKey = wallSegKey(q, r, dir);
+          if (tileMap.has(nk)) removeWallSegment(segKey);
+          else if (!wallSegments.has(segKey)) createWallSegment(tile, dir);
+        });
+      }
+      function repairWallSegment(segKey) {
+        const seg = wallSegments.get(segKey);
+        if (seg) {
+          seg.hp = seg.maxHp;
+          seg.mat.color.setHex(0xffffff);
+          return;
+        }
+        const parts = segKey.split(',');
+        const q = +parts[0];
+        const r = +parts[1];
+        const dir = +parts[2];
+        const tile = tileMap.get(`${q},${r}`);
+        if (!tile) return;
+        createWallSegment(tile, dir);
+        if (!tile.walls.has(dir)) addWallTile(tile, dir);
+      }
+      function buildTower(q, r) {
+        const key = `${q},${r}`;
+        if (towers.has(key) || !tileMap.has(key)) return;
+        const { x, z } = hexToWorld(q, r);
+        const g = new THREE.Group();
+        g.position.set(x, HEX_HEIGHT / 2, z);
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.38, 0.5, 8),
+          new THREE.MeshStandardMaterial({ color: 0x78909c, roughness: 0.6 })
+        );
+        base.position.y = 0.25;
+        g.add(base);
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.35, 0.55),
+          new THREE.MeshStandardMaterial({ color: 0x90a4ae, roughness: 0.6 })
+        );
+        top.position.y = 0.65;
+        g.add(top);
+        const roof = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.02, 0.48, 0.4, 6),
+          new THREE.MeshStandardMaterial({ color: 0xef5350, roughness: 0.55 })
+        );
+        roof.position.y = 1.0;
+        g.add(roof);
+        const crystal = new THREE.Mesh(
+          new THREE.SphereGeometry(0.12, 12, 10),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9, roughness: 0.3 })
+        );
+        crystal.position.y = 1.28;
+        g.add(crystal);
+        g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        scene.add(g);
+        towers.set(key, { group: g, q, r, cooldown: 0, hp: 6, maxHp: 6, baseMat: base.material });
+      }
+      function updateTowers(dt) {
+        const dtEff = dt > 0 ? dt : 0.016;
+        for (const t of towers.values()) {
+          t.cooldown -= dtEff;
+          if (t.cooldown > 0) continue;
+          let best = null;
+          let bestD = 8;
+          for (const e of enemies.values()) {
+            const d = Math.hypot(e.group.position.x - t.group.position.x, e.group.position.z - t.group.position.z);
+            if (d < bestD) { bestD = d; best = e; }
+          }
+          if (best) {
+            t.cooldown = 1.5;
+            const mesh = new THREE.Mesh(
+              new THREE.SphereGeometry(0.09, 10, 8),
+              new THREE.MeshBasicMaterial({ color: 0xffd93d })
+            );
+            mesh.position.set(t.group.position.x, t.group.position.y + 1.28, t.group.position.z);
+            scene.add(mesh);
+            projectiles.push({ mesh, target: best, t: 0, dur: 0.25, from: mesh.position.clone() });
+          }
+        }
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.t += dtEff / p.dur;
+          if (!enemies.has(p.target.id) || p.t >= 1) {
+            if (enemies.has(p.target.id)) {
+              damageEnemyById(p.target.id, 1);
+            }
+            scene.remove(p.mesh);
+            p.mesh.geometry.dispose();
+            p.mesh.material.dispose();
+            projectiles.splice(i, 1);
+            continue;
+          }
+          const tp = p.target.group.position;
+          p.mesh.position.lerpVectors(p.from, new THREE.Vector3(tp.x, tp.y + 0.3, tp.z), Math.min(p.t, 1));
+        }
+      }
+      function requestBuildTower(q, r) {
+        if (!tileMap.has(`${q},${r}`)) return;
+        if (!withinBuildRange(q, r)) return;
+        const tw = hexToWorld(q, r);
+        const pp = playerBody.translation();
+        if (Math.hypot(tw.x - pp.x, tw.z - pp.z) > CLICK_RANGE) return;
+        if (towers.has(`${q},${r}`)) return;
+        pendingAction = { type: 'tower', q, r };
+        openQuiz();
+      }
+      function requestRepairWall(e) {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObject(hexInstanced, false);
+        if (!hits.length) return;
+        const pt = hits[0].point;
+        const { q, r } = worldToHex(pt.x, pt.z);
+        const tile = tileMap.get(`${q},${r}`);
+        if (!tile) return;
+        {
+          const pp = playerBody.translation();
+          if (Math.hypot(pt.x - pp.x, pt.z - pp.z) > CLICK_RANGE) return;
+        }
+        if (!withinBuildRange(q, r)) return;
+        const c = hexToWorld(q, r);
+        let bestDir = 0;
+        let bestDot = -Infinity;
+        HEX_DIRS.forEach(([dq, dr], dir) => {
+          const n = hexToWorld(q + dq, r + dr);
+          let vx = n.x - c.x;
+          let vz = n.z - c.z;
+          const len = Math.hypot(vx, vz);
+          vx /= len;
+          vz /= len;
+          const dot = (pt.x - c.x) * vx + (pt.z - c.z) * vz;
+          if (dot > bestDot) { bestDot = dot; bestDir = dir; }
+        });
+        const [bdq, bdr] = HEX_DIRS[bestDir];
+        if (tileMap.has(`${q + bdq},${r + bdr}`)) return;
+        const segKey = wallSegKey(q, r, bestDir);
+        const seg = wallSegments.get(segKey);
+        if (seg && seg.hp >= seg.maxHp) return;
+        pendingAction = { type: 'repair', segKey };
+        openQuiz();
+      }
+
+      function spawnTileForIndex(i) {
+        const col = i % 7;
+        const row = Math.floor(i / 7);
+        return { q: col * 10 - 30, r: row * 10 - 30 };
+      }
+
+      let missionIndex = 0;
+      let missionCorrectCount = 0;
+      let missionTimeLeft = 0;
+      let missionTimerAcc = 0;
+      function ownComponentSet() {
+        let start = worldToHex(playerBody.translation().x, playerBody.translation().z);
+        if (!tileMap.has(`${start.q},${start.r}`)) start = ownSpawnTile;
+        const comp = new Set();
+        if (!tileMap.has(`${start.q},${start.r}`)) return comp;
+        const stack = [start];
+        comp.add(`${start.q},${start.r}`);
+        while (stack.length) {
+          const cur = stack.pop();
+          for (const [dq, dr] of HEX_DIRS) {
+            const nk = `${cur.q + dq},${cur.r + dr}`;
+            if (tileMap.has(nk) && !comp.has(nk)) {
+              comp.add(nk);
+              stack.push({ q: cur.q + dq, r: cur.r + dr });
+            }
+          }
+        }
+        return comp;
+      }
+      function nearestOtherDist() {
+        const comp = ownComponentSet();
+        if (!comp.size) return Infinity;
+        let best = Infinity;
+        for (const k of tileMap.keys()) {
+          if (comp.has(k)) continue;
+          const [q, r] = k.split(',').map(Number);
+          for (const ck of comp) {
+            const [cq, cr] = ck.split(',').map(Number);
+            const dq = q - cq;
+            const dr = r - cr;
+            const d = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+            if (d < best) best = d;
+          }
+        }
+        return best;
+      }
+      function updateMissionText() {
+        const el = document.getElementById('missionText');
+        if (!el) return;
+        if (missionIndex === 0) {
+          const d = nearestOtherDist();
+          el.textContent = d === Infinity ? '🏗️ 蓋橋連島：附近沒有別的土地' : d <= 1 ? '🏗️ 蓋橋連島：已連通！' : `🏗️ 蓋橋連島：最近的土地還差 ${d} 格`;
+        } else {
+          el.textContent = `⏱️ 限時競賽：${Math.max(0, Math.ceil(missionTimeLeft))} 秒內答對 ${missionCorrectCount}/3 題`;
+        }
+      }
+      function advanceMission() {
+        missionIndex = missionIndex === 0 ? 1 : 0;
+        missionCorrectCount = 0;
+        missionTimeLeft = 60;
+        updateMissionText();
+      }
+      function missionTick(dt) {
+        missionTimerAcc += dt;
+        if (missionTimerAcc < 0.5) return;
+        missionTimerAcc = 0;
+        if (missionIndex === 0) {
+          if (nearestOtherDist() <= 1) {
+            playerHp = Math.min(30, playerHp + 5);
+            savePlayerHp();
+            playerEnergy = Math.min(99, playerEnergy + 5);
+            savePlayerEnergy();
+            updateHpText();
+            advanceMission();
+          } else {
+            updateMissionText();
+          }
+        } else {
+          missionTimeLeft -= 0.5;
+          if (missionTimeLeft <= 0) {
+            missionIndex = 0;
+            missionCorrectCount = 0;
+            updateMissionText();
+          } else {
+            updateMissionText();
+          }
+        }
+      }
+
+      const compEmptySince = new Map();
+      let landCleanupAcc = 0;
+      function updateUnoccupiedLand(dt) {
+        landCleanupAcc += dt;
+        if (landCleanupAcc < 1) return;
+        landCleanupAcc = 0;
+        const playerHexList = [];
+        try {
+          const pp = playerBody.translation();
+          playerHexList.push(worldToHex(pp.x, pp.z));
+        } catch (e) { /* ignore */ }
+        for (const rp of remotePlayers.values()) {
+          playerHexList.push(worldToHex(rp.group.position.x, rp.group.position.z));
+        }
+        const visited = new Set();
+        for (const startKey of Array.from(tileMap.keys())) {
+          if (visited.has(startKey)) continue;
+          const comp = [];
+          const stack = [startKey];
+          visited.add(startKey);
+          while (stack.length) {
+            const cur = stack.pop();
+            comp.push(cur);
+            const [cq, cr] = cur.split(',').map(Number);
+            for (const [dq, dr] of HEX_DIRS) {
+              const nk = `${cq + dq},${cr + dr}`;
+              if (tileMap.has(nk) && !visited.has(nk)) {
+                visited.add(nk);
+                stack.push(nk);
+              }
+            }
+          }
+          const occupied = playerHexList.some((h) => comp.includes(`${h.q},${h.r}`));
+          const rep = [...comp].sort()[0];
+          if (occupied) {
+            compEmptySince.delete(rep);
+            continue;
+          }
+          const now = performance.now();
+          if (!compEmptySince.has(rep)) {
+            compEmptySince.set(rep, now);
+            continue;
+          }
+          if (now - compEmptySince.get(rep) > 10000) {
+            compEmptySince.delete(rep);
+            for (const ck of [...comp]) {
+              const [cq, cr] = ck.split(',').map(Number);
+              if (tileMap.has(ck)) removeHexTile(cq, cr);
+            }
+          }
+        }
+        for (const rep of Array.from(compEmptySince.keys())) {
+          if (!tileMap.has(rep)) compEmptySince.delete(rep);
+        }
+      }
+
+      function seedRandomCluster(baseQ = 0, baseR = 0) {
+        const tiles = [{ q: baseQ, r: baseR }];
+        const occupied = new Set([`${baseQ},${baseR}`]);
         while (tiles.length < 6) {
           const base = tiles[Math.floor(Math.random() * tiles.length)];
           const [dq, dr] = HEX_DIRS[Math.floor(Math.random() * HEX_DIRS.length)];
@@ -680,14 +1341,14 @@
       if (net) {
         let tilesReady = false;
         setTimeout(() => {
-          if (!tilesReady) { tilesReady = true; seedRandomCluster(); }
+          if (!tilesReady) { tilesReady = true; seedRandomCluster(ownSpawnTile.q, ownSpawnTile.r); }
         }, 4000);
         net.onValue(net.tilesRef, (snap) => {
           if (!tilesReady) {
             tilesReady = true;
-            if (!snap.exists()) { seedRandomCluster(); return; }
+            if (!snap.exists()) { seedRandomCluster(ownSpawnTile.q, ownSpawnTile.r); return; }
             reconcileTiles(snap.val());
-            if (!tileMap.has('0,0')) addHexTile(0, 0, '#4caf50', true);
+            seedRandomCluster(ownSpawnTile.q, ownSpawnTile.r);
             return;
           }
           reconcileTiles(snap.val());
@@ -695,14 +1356,14 @@
           console.warn('Firebase 地圖同步失敗，改用本機模式', err);
           netSetupFailed = true;
           updateNetStatus();
-          if (!tilesReady) { tilesReady = true; seedRandomCluster(); }
+          if (!tilesReady) { tilesReady = true; seedRandomCluster(ownSpawnTile.q, ownSpawnTile.r); }
         });
       } else {
-        seedRandomCluster();
+        seedRandomCluster(ownSpawnTile.q, ownSpawnTile.r);
       }
 
-      const OCEAN_SIZE = 1200;
-      const OCEAN_SEGMENTS = 300;
+      const OCEAN_SIZE = 2400;
+      const OCEAN_SEGMENTS = 480;
       const OCEAN_SEG_SIZE = OCEAN_SIZE / OCEAN_SEGMENTS;
       const oceanGeo = new THREE.PlaneGeometry(OCEAN_SIZE, OCEAN_SIZE, OCEAN_SEGMENTS, OCEAN_SEGMENTS);
       oceanGeo.rotateX(-Math.PI / 2);
@@ -889,8 +1550,9 @@
       function updateHpText() {
         const el = document.getElementById('hpText');
         if (el) el.textContent = String(playerHp);
+        updateEnergyText();
         if (quizMetaEl && currentWord) {
-          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp} · ⚡${playerEnergy}`;
         }
       }
       updateHpText();
@@ -974,8 +1636,8 @@
       }
       function openQuiz() {
         currentWord = pickRandomWord(); quizQuestionNo++;
-        quizTitleEl.textContent = pendingAction?.type === 'remove' ? '🧹 回答正確才能打掉土地' : '🧱 回答正確才能新增土地';
-        quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+        quizTitleEl.textContent = pendingAction?.type === 'tower' ? '🏰 回答正確才能蓋塔' : pendingAction?.type === 'demolishTower' ? '🧹 回答正確才能打掉塔' : pendingAction?.type === 'repair' ? '🛡️ 回答正確才能修牆' : pendingAction?.type === 'remove' ? '🧹 回答正確才能打掉土地' : '🧱 回答正確才能新增土地';
+        quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp} · ⚡${playerEnergy}`;
         quizPromptEl.textContent = currentWord.chinese;
         quizHintEl.textContent = currentWord.phonetic ? `/${currentWord.phonetic.replace(/^\/|\/$/g, '')}/` : '';
         quizInputEl.value = '';
@@ -993,10 +1655,14 @@
         const ans = (quizInputEl?.value || '').trim().toLowerCase();
         if (ans !== currentWord.word.toLowerCase()) {
           playerHp = Math.max(0, playerHp - 2);
+          playerEnergy = Math.max(0, playerEnergy - 1);
+          savePlayerEnergy();
           savePlayerHp();
           if (playerHp <= 0) {
             playerHp = 30;
             savePlayerHp();
+            playerEnergy = Math.max(playerEnergy, 3);
+            savePlayerEnergy();
             quizErrorEl.textContent = '💔 血量歸零，已補滿 30，這次不蓋地';
             updateHpText();
             pendingAction = null;
@@ -1006,7 +1672,7 @@
           }
           quizErrorEl.textContent = `❌ 不對喔，血量 -2（剩 ${playerHp}），換下一題`;
           currentWord = pickRandomWord(); quizQuestionNo++;
-          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp}`;
+          quizMetaEl.textContent = `${currentWord.gradeName || ''} · 第${currentWord.week ?? 1}週 · 第${quizQuestionNo}題 · ❤️ ${playerHp} · ⚡${playerEnergy}`;
           quizPromptEl.textContent = currentWord.chinese;
           quizPromptEl.classList.remove('quiz-pop');
           void quizPromptEl.offsetWidth;
@@ -1019,19 +1685,88 @@
         }
         playerHp = Math.min(30, playerHp + 1);
         savePlayerHp();
+        playerEnergy = Math.min(99, playerEnergy + 1);
+        savePlayerEnergy();
+        if (missionIndex === 1) {
+          missionCorrectCount++;
+          if (missionCorrectCount >= 3) {
+            playerEnergy = Math.min(99, playerEnergy + 5);
+            savePlayerEnergy();
+            updateHpText();
+            advanceMission();
+          } else {
+            updateMissionText();
+          }
+        }
         const action = pendingAction;
         cancelQuiz();
         updateHpText();
-        if (action.type === 'add') addHexTile(action.q, action.r, selectedColor);
-        else removeHexTile(action.q, action.r);
+        if (action.type === 'add') {
+          if (playerEnergy >= 1) {
+            playerEnergy--;
+            savePlayerEnergy();
+            updateHpText();
+            addHexTile(action.q, action.r, selectedColor);
+          }
+        } else if (action.type === 'tower') {
+          if (playerEnergy >= 2) {
+            playerEnergy -= 2;
+            savePlayerEnergy();
+            updateHpText();
+            buildTower(action.q, action.r);
+          }
+        } else if (action.type === 'repair') {
+          if (playerEnergy >= 1) {
+            playerEnergy--;
+            savePlayerEnergy();
+            updateHpText();
+            repairWallSegment(action.segKey);
+          }
+        } else if (action.type === 'demolishTower') {
+          if (playerEnergy >= 1) {
+            playerEnergy--;
+            savePlayerEnergy();
+            updateHpText();
+            const tw = towers.get(`${action.q},${action.r}`);
+            if (tw) {
+              scene.remove(tw.group);
+              towers.delete(`${action.q},${action.r}`);
+            }
+          }
+        } else if (action.type === 'remove') {
+          if (playerEnergy >= 1) {
+            playerEnergy--;
+            savePlayerEnergy();
+            updateHpText();
+            removeHexTile(action.q, action.r);
+          }
+        }
+      }
+      function withinBuildRange(q, r) {
+        const pp = playerBody.translation();
+        const ph = worldToHex(pp.x, pp.z);
+        const dq = q - ph.q;
+        const dr = r - ph.r;
+        const dist = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+        return dist <= 2;
       }
       function requestTileAction(type, q, r) {
+        const tw = hexToWorld(q, r);
+        const pp = playerBody.translation();
+        if (Math.hypot(tw.x - pp.x, tw.z - pp.z) > CLICK_RANGE) return;
+        if (!withinBuildRange(q, r)) return;
         if (type === 'add') {
           if (tileMap.has(`${q},${r}`)) return;
           const connected = HEX_DIRS.some(([dq, dr]) => tileMap.has(`${q + dq},${r + dr}`));
           if (!connected) return;
         } else {
-          if (!tileMap.has(`${q},${r}`) || tileMap.size <= 1) return;
+          if (!tileMap.has(`${q},${r}`)) return;
+          if (towers.has(`${q},${r}`)) {
+            pendingAction = { type: 'demolishTower', q, r };
+            openQuiz();
+            return;
+          }
+          if (tileMap.size <= 1) return;
         }
         pendingAction = { type, q, r };
         openQuiz();
@@ -1070,9 +1805,52 @@
       window.addEventListener('mousedown', (e) => {
         if (e.target !== renderer.domElement) return;
         if (e.button === 0) dragLastX = e.clientX;
+        if (e.button === 0 && enemies.size) {
+          mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+          const hits = raycaster.intersectObjects([...enemies.values()].map((en) => en.group), true);
+          if (hits.length) {
+            let o = hits[0].object;
+            while (o && o.userData.enemyId === undefined) o = o.parent;
+            if (o) {
+              const enHit = enemies.get(o.userData.enemyId);
+              if (enHit) {
+                const pp2 = playerBody.translation();
+                if (Math.hypot(enHit.group.position.x - pp2.x, enHit.group.position.z - pp2.z) <= CLICK_RANGE) {
+                  damageEnemyById(enHit.id, 1);
+                  return;
+                }
+              }
+            }
+          }
+        }
+        if (e.button === 0 && enemies.size) {
+          let bestDist = 70;
+          let bestEnemy = null;
+          const projV = new THREE.Vector3();
+          for (const en of enemies.values()) {
+            projV.copy(en.group.position);
+            projV.y += 0.3;
+            projV.project(camera);
+            if (projV.z > 1) continue;
+            const sx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+            const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+            const wp = playerBody.translation();
+            if (d < bestDist && Math.hypot(en.group.position.x - wp.x, en.group.position.z - wp.z) <= CLICK_RANGE) { bestDist = d; bestEnemy = en; }
+          }
+          if (bestEnemy) {
+            damageEnemyById(bestEnemy.id, 1);
+            return;
+          }
+        }
         if (!hoveredHex) return;
         if (e.button === 0) {
-          requestTileAction('add', hoveredHex.q, hoveredHex.r);
+          if (buildMode === 'tower') requestBuildTower(hoveredHex.q, hoveredHex.r);
+          else if (buildMode === 'repair') requestRepairWall(e);
+          else if (buildMode === 'remove') requestTileAction('remove', hoveredHex.q, hoveredHex.r);
+          else requestTileAction('add', hoveredHex.q, hoveredHex.r);
         } else if (e.button === 2) {
           requestTileAction('remove', hoveredHex.q, hoveredHex.r);
         }
@@ -1163,7 +1941,9 @@
         return sprite;
       }
 
-      function buildBlockPerson() {
+      function buildBlockPerson(colors = {}) {
+        const torso = colors.torso ?? 0x1e88e5;
+        const backpack = colors.backpack ?? 0xff7043;
         const group = new THREE.Group();
         const model = new THREE.Group();
         group.add(model);
@@ -1192,13 +1972,13 @@
         block(0xd84315, 0.18, 0.09, 0.28, 0, -0.375, 0.04, legL);
 
         block(0x263238, 0.44, 0.18, 0.25, 0, -0.19, 0);
-        block(0x1e88e5, 0.46, 0.48, 0.26, 0, 0.12, 0);
-        block(0xff7043, 0.34, 0.40, 0.14, 0, 0.14, -0.21);
+        block(torso, 0.46, 0.48, 0.26, 0, 0.12, 0);
+        block(backpack, 0.34, 0.40, 0.14, 0, 0.14, -0.21);
 
         const armR = makeLimb(-0.31, 0.30);
         const armL = makeLimb(0.31, 0.30);
-        block(0x1e88e5, 0.14, 0.40, 0.16, 0, -0.18, 0, armR);
-        block(0x1e88e5, 0.14, 0.40, 0.16, 0, -0.18, 0, armL);
+        block(torso, 0.14, 0.40, 0.16, 0, -0.18, 0, armR);
+        block(torso, 0.14, 0.40, 0.16, 0, -0.18, 0, armL);
         block(0xf2c078, 0.13, 0.13, 0.15, 0, -0.43, 0, armR);
         block(0xf2c078, 0.13, 0.13, 0.15, 0, -0.43, 0, armL);
 
@@ -1215,7 +1995,7 @@
         return { group, model, legL, legR, armL, armR, headGroup };
       }
 
-      const { group: playerMesh, model: playerModel, legL, legR, armL, armR, headGroup } = buildBlockPerson();
+      const { group: playerMesh, model: playerModel, legL, legR, armL, armR, headGroup } = buildBlockPerson(pickAvatarColors(ownPlayerId));
       scene.add(playerMesh);
       const localNameSprite = makeNameSprite((() => {
         try { return localStorage.getItem('hexNickname') || '小槺榔'; } catch (e) { return '小槺榔'; }
@@ -1226,8 +2006,10 @@
         localNameSprite.userData.setText(e.detail || '小槺榔');
       });
 
+      const spawnWorld = hexToWorld(ownSpawnTile.q, ownSpawnTile.r);
+      camera.position.set(spawnWorld.x, 7.7, spawnWorld.z + 11);
       const playerBody = world.createRigidBody(
-        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, 2, 0)
+        RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawnWorld.x, 2, spawnWorld.z)
       );
       const playerCollider = world.createCollider(
         RAPIER.ColliderDesc.capsule(playerHalfH, playerRadius),
@@ -1241,6 +2023,7 @@
       window.addEventListener('keydown', (e) => {
         if (quizOverlayEl?.classList.contains('on')) {
           if (e.code === 'Escape') cancelQuiz();
+          else if (e.code === 'Enter') submitQuiz();
           return;
         }
         keys[e.code] = true;
@@ -1327,7 +2110,7 @@
         }
 
         if (nextPos.y < -3.5) {
-          const firstTile = tileMap.values().next().value;
+          const firstTile = tileMap.get(`${ownSpawnTile.q},${ownSpawnTile.r}`) || tileMap.values().next().value;
           nextPos = { x: firstTile ? firstTile.wx : 0, y: 2.5, z: firstTile ? firstTile.wz : 0 };
           verticalVel = 0;
         }
@@ -1397,12 +2180,16 @@
 
         const targetCamPos = new THREE.Vector3(
           nextPos.x + Math.sin(camAngle) * camDist,
-          nextPos.y + camDist * 0.52,
+          nextPos.y + camDist * 0.85,
           nextPos.z + Math.cos(camAngle) * camDist
         );
         camera.position.lerp(targetCamPos, 0.12);
         camera.lookAt(nextPos.x, nextPos.y + 0.3, nextPos.z);
         skyMesh.position.copy(camera.position);
+        updateEnemies(dt);
+        updateUnoccupiedLand(dt);
+        missionTick(dt);
+        updateTowers(dt);
         updateRemotePlayers(dt);
 
         renderer.render(scene, camera);
