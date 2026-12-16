@@ -993,7 +993,7 @@ function remainingSec(){
   if(now<(G.round.countdownEndsAt||0)) return G.round.durationSec||0;
   return Math.max(0,((G.round.endsAt||now)-now)/1000);
 }
-function makeRoundData(entry,mode,durationSec){
+function makeRoundData(entry,mode,durationSec,level=1){
   const word=entry.word.toLowerCase();
   const dur=durationSec&&durationSec>0?durationSec:clamp(16+word.length*4,24,65);
   const now=Date.now();
@@ -1002,6 +1002,7 @@ function makeRoundData(entry,mode,durationSec){
   const tilesObj={}; tiles.forEach(t=>tilesObj[t.id]=t);
   return {
     roundId:'r'+now.toString(36)+Math.random().toString(36).slice(2,5),
+    level:level||1,
     phase:'countdown', word, meaning:entry.zh||word, hint:entry.hint||'', pos:entry.pos||'',
     phonetic:entry.phonetic||'', sentence:entry.sentence||'', gradeName:entry.gradeName||'',
     mode, durationSec:dur, countdownEndsAt, endsAt:countdownEndsAt+dur*1000,
@@ -1012,24 +1013,45 @@ function resetLocalRoundState(round){
   G.claims=round.claims||{};
   createTiles(Object.values(round.tiles||{}));
   deleteTileStates();
+  // 關卡制：只有存活者（finished）進入下一關；淘汰者不復活、留在死亡圈觀戰；第一關/中途加入（waiting）可參賽
+  const level=round.level||1;
+  const isFirstLevel=level<=1;
   if(G.me){
-    G.me.progress=0; G.me.claimed.clear(); G.me.mistakes=0; G.me.status='alive'; G.me.inDeathCircle=false; G.me.wanderTarget=null;
-    G.me.finishedAt=0; G.me.lastTileId=null; G.me.lastStepTile=null;
-    const sp=spawnPosFor(G.me.id,G.myNumber||G.me.number); G.me.pos.copy(sp); G.me.vel.set(0,0,0); G.me.vy=0;
-    G.me.heading=Math.atan2(-sp.x,-sp.z);
-    if(G.me.group){ G.me.group.visible=true; G.me.group.scale.set(1,1,1); }
-    if(G.mode==='firebase'&&roomRef&&myPlayerRef&&!G.spectator){
-      update(myPlayerRef,{progress:0,status:'alive',roundId:round.roundId,lastTileId:null,mistakes:0,finishedAt:0}).catch(()=>{});
+    const keepAlive=isFirstLevel||G.me.status==='finished'||G.me.status==='waiting';
+    if(keepAlive){
+      G.me.progress=0; G.me.claimed.clear(); G.me.mistakes=0; G.me.status='alive'; G.me.inDeathCircle=false; G.me.wanderTarget=null;
+      G.me.finishedAt=0; G.me.lastTileId=null; G.me.lastStepTile=null;
+      const sp=spawnPosFor(G.me.id,G.myNumber||G.me.number); G.me.pos.copy(sp); G.me.vel.set(0,0,0); G.me.vy=0;
+      G.me.heading=Math.atan2(-sp.x,-sp.z);
+      if(G.me.group){ G.me.group.visible=true; G.me.group.scale.set(1,1,1); }
+      if(G.mode==='firebase'&&roomRef&&myPlayerRef&&!G.spectator){
+        update(myPlayerRef,{progress:0,status:'alive',roundId:round.roundId,lastTileId:null,mistakes:0,finishedAt:0}).catch(()=>{});
+      }
+    } else {
+      G.me.progress=0; G.me.claimed.clear(); G.me.status='eliminated'; G.me.finishedAt=0; G.me.lastTileId=null; G.me.lastStepTile=null;
+      if(G.mode==='firebase'&&roomRef&&myPlayerRef&&!G.spectator){
+        update(myPlayerRef,{progress:0,status:'eliminated',roundId:round.roundId,lastTileId:null,finishedAt:0}).catch(()=>{});
+      }
     }
   }
   for(const b of G.bots){
-    b.progress=0; b.claimed.clear(); b.mistakes=0; b.status='alive'; b.finishedAt=0; b.lastTileId=null; b.targetTile=null; b.splashed=false; b.inDeathCircle=false; b.wanderTarget=null;
-    const sp=spawnPosFor(b.id,b.number); b.pos.copy(sp); b.vel.set(0,0,0); b.vy=0; b.group.visible=true; b.group.scale.set(1,1,1);
+    const keepAlive=isFirstLevel||b.status==='finished'||b.status==='waiting';
+    if(keepAlive){
+      b.progress=0; b.claimed.clear(); b.mistakes=0; b.status='alive'; b.finishedAt=0; b.lastTileId=null; b.targetTile=null; b.splashed=false; b.inDeathCircle=false; b.wanderTarget=null;
+      const sp=spawnPosFor(b.id,b.number); b.pos.copy(sp); b.vel.set(0,0,0); b.vy=0; b.group.visible=true; b.group.scale.set(1,1,1);
+    } else {
+      b.progress=0; b.claimed.clear(); b.status='eliminated'; b.finishedAt=0; b.lastTileId=null; b.targetTile=null;
+    }
   }
-  // 遠端玩家位置瞬間歸位到出生點
+  // 遠端玩家：存活者歸位出生點繼續下一關；淘汰者留在死亡圈觀戰不復活
   for(const [id,r] of G.remotes){
-    const sp=spawnPosFor(id,r.number); r.pos.copy(sp); r.targetPos.copy(sp); r.vel.set(0,0,0); r.vy=0; r.group.visible=true; r.group.scale.set(1,1,1);
-    r.progress=0; r.status='alive'; r.claimed.clear(); r.splashed=false; r.lastTileId=null; r.finishedAt=0; r.inDeathCircle=false;
+    const keepAlive=isFirstLevel||r.status==='finished'||r.status==='waiting';
+    if(keepAlive){
+      const sp=spawnPosFor(id,r.number); r.pos.copy(sp); r.targetPos.copy(sp); r.vel.set(0,0,0); r.vy=0; r.group.visible=true; r.group.scale.set(1,1,1);
+      r.progress=0; r.status='alive'; r.claimed.clear(); r.splashed=false; r.lastTileId=null; r.finishedAt=0; r.inDeathCircle=false;
+    } else {
+      r.progress=0; r.status='eliminated'; r.claimed.clear(); r.finishedAt=0;
+    }
   }
   G.falling=G.falling.filter(f=>false);
   G.resultShownFor=null; G.lastPhaseShown='';
@@ -1041,7 +1063,7 @@ async function startRoundFirebase(entry,opts={}){
   if((!G.isHost&&!opts.allowNonHost)||!roomRef) return; // allowNonHost=無主持人時的自由練習開局
   const mode=$('mode-select').value;
   const durSel=parseInt($('duration-select').value||'0',10);
-  const round=makeRoundData(entry,mode,durSel);
+  const round=makeRoundData(entry,mode,durSel,opts.level||nextSequentialLevel());
   await update(roomRef,{round, clearedAt:null});
   // 重置所有在線玩家進度
   const updates={};
@@ -1049,15 +1071,34 @@ async function startRoundFirebase(entry,opts={}){
   if(Object.keys(updates).length) await update(roomRef,updates).catch(()=>{});
   G.lastWord=entry.word;
 }
-async function startRoundLocal(entry){
+async function startRoundLocal(entry,levelOpt){
   const mode=$('mode-select').value;
   const durSel=parseInt($('duration-select').value||'0',10);
-  const round=makeRoundData(entry,mode,durSel);
+  const round=makeRoundData(entry,mode,durSel,levelOpt||nextSequentialLevel());
   // serverTimestamp 在本機模式改用數字
   round.startedAt=Date.now();
   G.round=round; G.roundId=round.roundId;
   resetLocalRoundState(round);
   G.lastWord=entry.word;
+}
+/* 關卡制：有存活者時下一關 = 上一關+1；全滅/無上一關時從第 1 關開始 */
+function survivorsExist(){
+  // 只算現在在場（在線）的存活者；無在場存活者則不進下一關、結束比賽
+  if(G.mode==='local') return (G.me&&G.me.status==='finished')||G.bots.some(b=>b.status==='finished');
+  return Object.values(G.lastPlayers||{}).some(p=>p&&p.online&&p.status==='finished');
+}
+function nextSequentialLevel(){ return (G.round&&survivorsExist())?(G.round.level||1)+1:1; }
+/* 依關卡選字：目標字長隨關卡增加（第1關約3字母，之後逐關+1，上限9） */
+function pickWordForLevel(level){
+  const pool=effectivePickBank();
+  if(!pool.length) return pickRandomWord();
+  const targetLen=clamp(2+(level||1),3,9);
+  let cand=pool.filter(w=>w.word.length===targetLen);
+  if(!cand.length) cand=pool.filter(w=>w.word.length<=targetLen+1);
+  if(!cand.length) cand=pool;
+  let opts=cand.filter(w=>w.word.toLowerCase()!==String(G.lastWord||'').toLowerCase());
+  if(!opts.length) opts=cand;
+  return opts[Math.floor(Math.random()*opts.length)];
 }
 function pickRandomWord(){
   const bank=effectivePickBank();
@@ -1555,7 +1596,7 @@ function renderQuestionHUD(){
   $('q-hint').textContent=clueParts.length?`💡 ${clueParts.join(' · ')}`:(round.hint?`💡 ${round.hint}`:''); // 例句含答案，只在結算時顯示
   $('mode-badge').textContent=round.mode==='exclusive'?'⚔️ 獨佔搶佔模式':'🧩 個人進度模式';
   const ph=phaseNow();
-  $('q-round-label').textContent=ph==='finished'||ph==='ended'?'🏁 本回合結束':ph==='countdown'?'⏱ 倒數準備…':ph==='playing'?'💨 開始拼字！':'等待開始';
+  $('q-round-label').textContent=`第 ${round.level||1} 關・`+(ph==='finished'||ph==='ended'?'🏁 本關結束':ph==='countdown'?'⏱ 倒數準備…':ph==='playing'?'💨 開始拼字！':'等待開始');
   const myProg=G.spectator?( (ph==='finished'||ph==='ended')?word.length:0 ):(G.me?G.me.progress:0);
   const showAnswer=(ph==='finished'||ph==='ended');
   for(let i=0;i<word.length;i++){
@@ -1740,6 +1781,17 @@ function handleRoundTimeout(){
   renderQuestionHUD(); renderLeaderboard(); renderMePanel();
   startRevealSequence();
   setTimeout(()=>{ if(G.round&&G.resultShownFor!==G.round.roundId) showResults(); },1900);
+  // 存活者自動進入下一關繼續出題（4.5 秒後開下一關；主持人/單機負責開關，無主持人時由存活玩家用自由練習面板手動開）
+  const endedRoundId=G.round?G.round.roundId:null;
+  const endedLevel=G.round?(G.round.level||1):1;
+  setTimeout(()=>{
+    if(!G.round||G.round.roundId!==endedRoundId||!survivorsExist()) return;
+    if(G.mode==='local'){
+      if(G.me&&G.me.status==='finished') startRoundLocal(pickWordForLevel(endedLevel+1),endedLevel+1);
+    } else if(G.mode==='firebase'&&G.isHost){
+      startRoundFirebase(pickWordForLevel(endedLevel+1),{level:endedLevel+1});
+    }
+  },4500);
 }
 function startRevealSequence(){
   if(!G.round) return;
@@ -1769,8 +1821,8 @@ function showResults(){
   const entries=allBeanEntries();
   const survivors=entries.filter(e=>e.status==='finished').sort((a,b)=>(a.finishedAt||0)-(b.finishedAt||0));
   const eliminated=entries.filter(e=>e.status!=='finished').sort((a,b)=>(b.progress-a.progress));
-  $('result-title').textContent= survivors.length?'🎉 回合結束！有 '+survivors.length+' 人拼完存活':'🫠 回合結束！全員掉進史萊姆…';
-  $('result-answer').innerHTML=`正確答案：<span class="ans">${escapeHtml(G.round.word)}</span> ＝ ${escapeHtml(G.round.meaning)}${G.round.sentence?`<br><span style="font-size:14px;color:#cbd5e1;">📖 ${escapeHtml(G.round.sentence)}${G.round.phonetic?`（${escapeHtml(G.round.phonetic)}）`:''}</span>`:''}`;
+  $('result-title').textContent= survivors.length?`🎉 第 ${G.round.level||1} 關結束！有 ${survivors.length} 人拼完存活`:`🫠 第 ${G.round.level||1} 關結束！全員掉進史萊姆…`;
+  $('result-answer').innerHTML=`正確答案：<span class="ans">${escapeHtml(G.round.word)}</span> ＝ ${escapeHtml(G.round.meaning)}${G.round.sentence?`<br><span style="font-size:14px;color:#cbd5e1;">📖 ${escapeHtml(G.round.sentence)}${G.round.phonetic?`（${escapeHtml(G.round.phonetic)}）`:''}</span>`:''}${survivors.length?`<br><span style="color:#4ade80;font-weight:800;">✅ 存活者將自動進入第 ${(G.round.level||1)+1} 關繼續挑戰！</span>`:''}`;
   $('result-survivors').innerHTML=survivors.length?survivors.map((e,i)=>`${i===0?'👑 ':''}${i+1}. <b style="color:#ffd93d">${displayBeanNumber(e)}</b> <span style="color:${escapeHtml(e.color)}">●</span> ${escapeHtml(e.name)} <span style="color:#94a3b8">（${e.finishedAt?new Date(e.finishedAt).toLocaleTimeString('zh-TW',{hour12:false,minute:'2-digit',second:'2-digit'}):''} 拼完）</span>`).join('<br>'):'<span style="color:#64748b">沒有人拼完…下次加油！</span>';
   $('result-eliminated').innerHTML=eliminated.length?eliminated.map(e=>`🫠 <b style="color:#ffd93d">${displayBeanNumber(e)}</b> ${escapeHtml(e.name)} <span style="color:#94a3b8">拼到 ${e.progress}/${word.length}</span>`).join('<br>'):'<span style="color:#64748b">全員存活！太厲害了</span>';
   $('result-panel').classList.add('on');
@@ -1967,6 +2019,15 @@ async function enterFirebase(opts={}){
   },err=>handleFirebaseListenerError(err));
   renderMePanel(); renderLeaderboard(); renderQuestionHUD(); renderFreePanelVisibility();
   toast(G.spectator?'🖥️ 大眾觀看模式：鏡頭自動環繞場地':`🎉 歡迎 ${formatBeanNumber(G.myNumber)} ${G.myName}！${G.isHost?'你是主持人（也是參賽者），可以直接開始第一回合':'先自由走動熱身，等主持人開始'}`,2800);
+  // 若無現在在場（上一場已過期且無在線存活者）則結束比賽：清除舊回合回到等待，主持人重新開場即從第 1 關開始
+  setTimeout(()=>{
+    if(!G.joined||G.mode!=='firebase'||!G.round) return;
+    const expired=Date.now()>(G.round.endsAt||0);
+    const onlineSurvivors=Object.values(G.lastPlayers||{}).some(p=>p&&p.online&&p.status==='finished');
+    if(expired&&!onlineSurvivors&&(G.isHost||!G.hostOnline)){
+      update(roomRef,{round:null}).then(()=>toast('🏁 無在場存活者，比賽已結束並清除上一場，等待主持人開新場',3200)).catch(()=>{});
+    }
+  },1200);
 }
 function setBotCount(n,announceChange=true){
   n=clamp(parseInt(n,10)||0,0,10); // 單機練習機器人最多 10 隻
@@ -2067,8 +2128,9 @@ $('join-local-btn').addEventListener('click',()=>{ ensureAudio(); sfx.click(); e
 /* 主持人控制台 */
 function hostStartFromEntry(entry){
   ensureAudio(); sfx.go();
-  if(G.mode==='local') startRoundLocal(entry);
-  else if(G.mode==='firebase'&&G.isHost) startRoundFirebase(entry);
+  const lvl=nextSequentialLevel();
+  if(G.mode==='local') startRoundLocal(entry,lvl);
+  else if(G.mode==='firebase'&&G.isHost) startRoundFirebase(entry,{level:lvl});
 }
 /* 主持人設定視窗開關（平時以按鈕呈現，點開才看得到控制台） */
 function openHostSettings(){
@@ -2084,7 +2146,7 @@ $('host-settings-btn').addEventListener('click',e=>{ e.stopPropagation(); ensure
 $('host-settings-close').addEventListener('click',()=>{ sfx.click(); closeHostSettings(); });
 $('host-settings-overlay').addEventListener('click',e=>{ if(e.target===$('host-settings-overlay')) closeHostSettings(); });
 document.addEventListener('keydown',e=>{ if(e.code==='Escape') closeHostSettings(); });
-$('host-start-btn').addEventListener('click',()=>hostStartFromEntry(pickRandomWord()));
+$('host-start-btn').addEventListener('click',()=>hostStartFromEntry(pickWordForLevel(nextSequentialLevel())));
 $('host-end-btn').addEventListener('click',async ()=>{
   if(G.mode==='local'){ if(G.round){ G.round.phase='finished'; G.lastPhaseShown=''; handleRoundTimeout(); } }
   else if(G.isHost){ await endRoundFirebase(); }
