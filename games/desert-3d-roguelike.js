@@ -1065,15 +1065,15 @@
     // 造型物件：christmas 資料夾 GLB（參考 threejs-space-runner 的載入/正規化方式），擺到小浮島與過關路口旁（純視覺無碰撞）
     const CHRISTMAS_PROPS = [
       { f: 'christmas/tiny_planet_friends_3d-pine-tree-3146.glb', h: 2.0 },
-      { f: 'christmas/u_tt01jp30jo-snowman-4528.glb', h: 1.4 },
+      { f: 'characters/u_tt01jp30jo-snowman-4528.glb', h: 1.4 },
       { f: 'christmas/junikastudio-gift-157.glb', h: 1.0 },
       { f: 'christmas/gino_48-christmas-ball-3176.glb', h: 1.1 },
       { f: 'christmas/tiny_planet_friends_3d-star-3034.glb', h: 1.2 },
       { f: 'christmas/tiny_planet_friends_3d-bell-3049.glb', h: 1.2 },
       { f: 'christmas/arkiweez-candycane-5975.glb', h: 1.4 },
-      { f: 'christmas/eiacreations-gingerbread-man-6985.glb', h: 1.3 },
-      { f: 'christmas/pixellabs-cute-penguin-5764.glb', h: 1.2 },
-      { f: 'christmas/lazarosv-santa-3183.glb', h: 1.9 },
+      { f: 'characters/eiacreations-gingerbread-man-6985.glb', h: 1.3 },
+      { f: 'characters/pixellabs-cute-penguin-5764.glb', h: 1.2 },
+      { f: 'characters/lazarosv-santa-3183.glb', h: 1.9 },
       { f: 'christmas/tiny_planet_friends_3d-sleigh-3076.glb', h: 1.4 },
       { f: 'christmas/tiny_planet_friends_3d-sock-3078.glb', h: 1.2 }
     ];

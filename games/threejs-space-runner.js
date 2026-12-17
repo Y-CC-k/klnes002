@@ -1074,10 +1074,68 @@
     // 可選角色：A 方塊小人（a.glb）／B 騎士（b.glb，有骨架動畫）／C 圓球夥伴（c.glb）／D 積木小人（d.glb，有 walk/jump 動畫）
     let playerModel = null;
     let playerLoadToken = 0;
+    // 角色對照表：id → characters/ 內的 GLB 檔（bean = 程序化糖豆人，無外部模型檔）
+    const PLAYER_CHARACTERS = {
+      a: 'a.glb', b: 'b.glb', c: 'c.glb', d: 'd.glb',
+      santa: 'lazarosv-santa-3183.glb',
+      snowman: 'u_tt01jp30jo-snowman-4528.glb',
+      snowman2: 'pixellabs-snowman-3549.glb',
+      penguin: 'pixellabs-cute-penguin-5764.glb',
+      gingerbread: 'eiacreations-gingerbread-man-6985.glb',
+      bear: 'tiny_planet_friends_3d-bear-3100.glb',
+      bear2: 'wings_of_freedom-bear-3111.glb',
+      boy: 'tiny_planet_friends_3d-boy-3198.glb',
+      bean: null,
+    };
+    // 糖豆人（比照拼字生存戰造型：膠囊身體＋號碼布，面向 +Z，與 GLB 角色同一套正規化）
+    function makeBeanCharacter(colorHex, bibText) {
+      const group = new THREE.Group();
+      const bodyG = new THREE.Group(); group.add(bodyG);
+      const col = new THREE.Color(colorHex);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.55, 6, 18), new THREE.MeshStandardMaterial({ color: col, roughness: 0.38 }));
+      body.position.y = 0.98; body.castShadow = true; bodyG.add(body);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, transparent: true, opacity: 0.9 }));
+      belly.scale.set(0.82, 1.0, 0.55); belly.position.set(0, 0.78, 0.30); bodyG.add(belly);
+      const bibCanvas = document.createElement('canvas'); bibCanvas.width = 256; bibCanvas.height = 192;
+      const bx = bibCanvas.getContext('2d');
+      bx.fillStyle = '#ffffff'; bx.beginPath(); bx.roundRect(10, 10, 236, 172, 30); bx.fill();
+      bx.lineWidth = 14; bx.strokeStyle = colorHex; bx.stroke();
+      bx.font = '900 88px "Arial Black", Arial, sans-serif'; bx.textAlign = 'center'; bx.textBaseline = 'middle';
+      bx.fillStyle = '#26304d'; bx.fillText(bibText, 128, 102);
+      const bibTex = new THREE.CanvasTexture(bibCanvas); bibTex.colorSpace = THREE.SRGBColorSpace;
+      [false, true].forEach(isBack => {
+        const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.4), new THREE.MeshBasicMaterial({ map: bibTex, transparent: true }));
+        bib.position.set(0, 0.92, isBack ? -0.515 : 0.545);
+        if (isBack) bib.rotation.y = Math.PI;
+        bodyG.add(bib);
+      });
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }));
+      face.scale.set(1.05, 0.82, 0.5); face.position.set(0, 1.32, 0.38); bodyG.add(face);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+      [-0.13, 0.13].forEach(ex => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), eyeMat); e.position.set(ex, 1.36, 0.55); bodyG.add(e); });
+      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 16, Math.PI), eyeMat);
+      mouth.position.set(0, 1.22, 0.555); mouth.rotation.z = Math.PI; bodyG.add(mouth);
+      [-1, 1].forEach(side => {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.32, 4, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.42 }));
+        arm.position.set(side * 0.58, 0.98, 0); arm.rotation.z = side * 0.5; arm.castShadow = true; bodyG.add(arm);
+      });
+      return group;
+    }
+    // 以模型實際邊界調整大小（高度 1.8）、轉向 -Z、置中貼地（GLB 與程序糖豆人共用）
+    function normalizeCharacterModel(model) {
+      const initBox = new THREE.Box3().setFromObject(model);
+      const initSize = initBox.getSize(new THREE.Vector3());
+      if (initSize.y > 0) model.scale.setScalar(1.8 / initSize.y);
+      model.rotation.y = Math.PI;
+      const box = new THREE.Box3().setFromObject(model);
+      const center = box.getCenter(new THREE.Vector3());
+      model.position.set(-center.x, -box.min.y, -center.z);
+      model.userData.baseY = model.position.y;
+    }
     let currentCharacter = 'b';
     try {
       const savedChar = localStorage.getItem('spaceRunnerCharacter');
-      if (savedChar === 'a' || savedChar === 'b' || savedChar === 'c' || savedChar === 'd') currentCharacter = savedChar;
+      if (savedChar && Object.prototype.hasOwnProperty.call(PLAYER_CHARACTERS, savedChar)) currentCharacter = savedChar;
     } catch (e) {}
 
     function loadPlayerCharacter(charId) {
@@ -1088,26 +1146,21 @@
       }
       playerMixer = null;
       playerActions = {};
+      if (charId === 'bean') {
+        const model = makeBeanCharacter('#ff5da2', '01');
+        normalizeCharacterModel(model);
+        playerGroup.add(model);
+        playerModel = model;
+        return;
+      }
+      const charFile = PLAYER_CHARACTERS[charId] || 'b.glb';
       gltfLoader.load(
-        `characters/${charId}.glb`,
+        `characters/${charFile}`,
         (gltf) => {
           if (token !== playerLoadToken) return; // 已切換到別的角色，忽略過期回呼
           const model = gltf.scene;
 
-          // 以模型實際邊界調整大小，讓模型高度一致
-          const initBox = new THREE.Box3().setFromObject(model);
-          const initSize = initBox.getSize(new THREE.Vector3());
-          const targetHeight = 1.8;
-          if (initSize.y > 0) model.scale.setScalar(targetHeight / initSize.y);
-
-          // glTF 角色通常面向 +Z，轉向 -Z（跑道前方）
-          model.rotation.y = Math.PI;
-
-          // 加入 playerGroup 前先量測並置中、貼地，避免群組變換影響計算
-          const box = new THREE.Box3().setFromObject(model);
-          const center = box.getCenter(new THREE.Vector3());
-          model.position.set(-center.x, -box.min.y, -center.z);
-          model.userData.baseY = model.position.y;
+          normalizeCharacterModel(model);
 
           playerGroup.add(model);
           playerModel = model;
@@ -1147,19 +1200,20 @@
       player2Mixer = null;
       player2Actions = {};
       player2CharId = charId;
+      if (charId === 'bean') {
+        const model = makeBeanCharacter('#38bdf8', '02');
+        normalizeCharacterModel(model);
+        player2Group.add(model);
+        player2Model = model;
+        return;
+      }
+      const charFile2 = PLAYER_CHARACTERS[charId] || 'b.glb';
       gltfLoader.load(
-        `characters/${charId}.glb`,
+        `characters/${charFile2}`,
         (gltf) => {
           if (token !== player2LoadToken) return;
           const model = gltf.scene;
-          const initBox = new THREE.Box3().setFromObject(model);
-          const initSize = initBox.getSize(new THREE.Vector3());
-          if (initSize.y > 0) model.scale.setScalar(1.8 / initSize.y);
-          model.rotation.y = Math.PI;
-          const box = new THREE.Box3().setFromObject(model);
-          const center = box.getCenter(new THREE.Vector3());
-          model.position.set(-center.x, -box.min.y, -center.z);
-          model.userData.baseY = model.position.y;
+          normalizeCharacterModel(model);
           player2Group.add(model);
           player2Model = model;
           if (gltf.animations && gltf.animations.length) {
@@ -1177,7 +1231,7 @@
       );
     }
     function ensurePlayer2() {
-      const desired = opponentChar || ['b', 'a', 'c', 'd'].find((c) => c !== currentCharacter) || 'b';
+      const desired = opponentChar || ['b', 'a', 'c', 'd', 'bean', 'santa', 'snowman', 'penguin', 'gingerbread', 'bear', 'boy'].find((c) => c !== currentCharacter) || 'b';
       if (player2CharId !== desired) loadPlayer2Character(desired);
     }
 
@@ -1756,24 +1810,24 @@
       christmas: [
         "christmas/arkiweez-candycane-5975.glb",
         "christmas/dezyne_3d-merry-christmas-1533.glb",
-        "christmas/eiacreations-gingerbread-man-6985.glb",
+        "characters/eiacreations-gingerbread-man-6985.glb",
         "christmas/gino_48-christmas-ball-3176.glb",
         "christmas/gino_48-gift-6776.glb",
         "christmas/junikastudio-gift-157.glb",
         "christmas/lazarosv-present-4093.glb",
-        "christmas/lazarosv-santa-3183.glb",
+        "characters/lazarosv-santa-3183.glb",
         "christmas/mafe70-christmas-3336.glb",
         "christmas/pixellabs-christmas-2708.glb",
-        "christmas/pixellabs-cute-penguin-5764.glb",
+        "characters/pixellabs-cute-penguin-5764.glb",
         "christmas/pixellabs-snow-3062.glb",
-        "christmas/pixellabs-snowman-3075.glb",
-        "christmas/pixellabs-snowman-3549.glb",
+        "characters/pixellabs-snowman-3075.glb",
+        "characters/pixellabs-snowman-3549.glb",
         "christmas/pixellabs-wooden-signpost-6626.glb",
         "christmas/the_iop-christmas-3045.glb",
         "christmas/the_iop-christmas-tree-2994.glb",
-        "christmas/tiny_planet_friends_3d-bear-3100.glb",
+        "characters/tiny_planet_friends_3d-bear-3100.glb",
         "christmas/tiny_planet_friends_3d-bell-3049.glb",
-        "christmas/tiny_planet_friends_3d-boy-3198.glb",
+        "characters/tiny_planet_friends_3d-boy-3198.glb",
         "christmas/tiny_planet_friends_3d-christmas-3142.glb",
         "christmas/tiny_planet_friends_3d-christmas-3144.glb",
         "christmas/tiny_planet_friends_3d-decorate-3101.glb",
@@ -1784,8 +1838,8 @@
         "christmas/tiny_planet_friends_3d-star-3034.glb",
         "christmas/tiny_planet_friends_3d-the-bag-3104.glb",
         "christmas/tiny_planet_friends_3d-thiết-kế-3048.glb",
-        "christmas/u_tt01jp30jo-snowman-4528.glb",
-        "christmas/wings_of_freedom-bear-3111.glb",
+        "characters/u_tt01jp30jo-snowman-4528.glb",
+        "characters/wings_of_freedom-bear-3111.glb",
         "christmas/wings_of_freedom-christmas-3058.glb",
         "christmas/wings_of_freedom-noel-3014.glb",
         "christmas/wings_of_freedom-pine-3182.glb",

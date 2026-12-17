@@ -37,7 +37,8 @@ shared/
 document/                   題庫資料（唯一一份，去重後）
   grade3-7.json             年級題庫（遊戲實際讀取）
   eng01/ eng02/             聽力音檔與圖片（grade JSON 內的 audio / image 引用）
-characters/ christmas/ trees/ suburban/ obstacles/   GLB 模型素材
+characters/                   人物模型集中處（跑酷 A–D＋聖誕人物：老人/雪人/企鵝/薑餅人/熊/男孩；糖豆人為程序生成同造型）
+christmas/ trees/ suburban/ obstacles/   道具/場景/樹木/建築 GLB 素材
 server.js                   零依賴靜態伺服器 + SQLite 排行榜 API
 firebase.json / firebase.rules.json   Firebase RTDB 規則（單一檔案）
 archive/                    歷史備份（如 hex-ocean 多人版舊檔，不部署，已 gitignore）

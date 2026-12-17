@@ -110,7 +110,8 @@ const state = {
   topDownView: false,
   torchMode: false,
   paused: false,
-  camYaw: 0, camPitch: 0.88, camDist: 15 // 滑鼠視角：方位/仰角/距離（預設值等同原跟隨位置）
+  camYaw: 0, camPitch: 0.88, camDist: 15, // 滑鼠視角：方位/仰角/距離（預設值等同原跟隨位置）
+  slowUntil: 0 // 史萊姆碰觸減速結束時間（performance.now 基準）
 };
 
 const mazeGroup = new THREE.Group();
@@ -119,6 +120,7 @@ scene.add(mazeGroup);
 let grid = [];
 let wallBoxes = [];
 let gems = [];
+let slimes = [];
 let goalPos = new THREE.Vector3();
 let portalRing = null;
 
@@ -158,10 +160,30 @@ function gridToWorld(gx, gz) {
   );
 }
 
+// 史萊姆怪（跳躍巡邏綠史萊姆）：通道間隨機選下一格前進，碰到玩家觸發擊退懲罰
+function makeSlime() {
+  const group = new THREE.Group();
+  const bodyG = new THREE.Group(); group.add(bodyG);
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.55, 18, 14), toonMat(0x57cc4a, 0x1e6b12, 0.35));
+  body.scale.set(1.05, 0.82, 1.0); body.position.y = 0.42; body.castShadow = true; bodyG.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), toonMat(0xb8f7a8, 0x2f8f1f, 0.25));
+  belly.scale.set(0.9, 0.62, 0.55); belly.position.set(0, 0.34, 0.3); bodyG.add(belly);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+  const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  [-0.2, 0.2].forEach(ex => {
+    const w = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), whiteMat); w.position.set(ex, 0.55, 0.44); bodyG.add(w);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), eyeMat); e.position.set(ex, 0.56, 0.53); bodyG.add(e);
+  });
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 16, Math.PI), eyeMat);
+  mouth.position.set(0, 0.38, 0.5); mouth.rotation.z = Math.PI; bodyG.add(mouth);
+  return { group, bodyG, target: null, thinkAt: 0, hopPhase: Math.random() * 6, stunUntil: 0, hitCd: 0, cellKey: '' };
+}
+
 function buildLevel() {
   while (mazeGroup.children.length > 0) mazeGroup.remove(mazeGroup.children[0]);
   wallBoxes = [];
   gems = [];
+  slimes = [];
   state.won = false;
   state.paused = false;
   state.gemsCollected = 0;
@@ -276,6 +298,18 @@ function buildLevel() {
     mazeGroup.add(gem);
     gems.push({ mesh: gem, collected: false });
   });
+
+  // 放置史萊姆怪（離起點至少 6 格距離，隨關卡增加、上限 6 隻）
+  const slimeCells = openCells.filter(cell => Math.abs(cell.c - 1) + Math.abs(cell.r - 1) >= 6)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, Math.min(6, 1 + state.level));
+  for (const cell of slimeCells) {
+    const s = makeSlime();
+    s.group.position.set(cell.pos.x, 0, cell.pos.z);
+    s.cellKey = cell.c + ',' + cell.r;
+    mazeGroup.add(s.group);
+    slimes.push(s);
+  }
 
   state.totalGems = gems.length;
   document.getElementById('ui-level').textContent = state.level;
@@ -503,7 +537,7 @@ function animate(now) {
       _dir.set(moveX, 0, moveZ);
       if (_dir.lengthSq() > 0.001) {
         if (_dir.lengthSq() > 1) _dir.normalize();
-        const speed = 7.5 * dt; // 原檔 0.125/幀 ≈ 60fps 下 7.5/s，改 dt 制避免不同刷新率變速
+        const speed = 7.5 * dt * (now < state.slowUntil ? 0.45 : 1); // 史萊姆碰觸後短暫減速 // 原檔 0.125/幀 ≈ 60fps 下 7.5/s，改 dt 制避免不同刷新率變速
         playerGroup.position.addScaledVector(_dir, speed);
         resolveMazeCollisions(playerGroup.position, 0.48);
 
@@ -526,6 +560,59 @@ function animate(now) {
         if (dx * dx + dz * dz < 0.85 * 0.85) {
           openQuiz(g);
           break;
+        }
+      }
+
+      // 史萊姆怪：跳躍巡邏 + 碰觸懲罰
+      for (const s of slimes) {
+        s.hopPhase += dt * 7;
+        const hop = Math.abs(Math.sin(s.hopPhase));
+        s.group.position.y = hop * 0.26;
+        const sy = 0.8 + hop * 0.2, sxz = 1 + (1 - hop) * 0.1;
+        s.bodyG.scale.set(sxz, sy, sxz);
+        if (now < s.stunUntil) continue;
+        const sp = s.group.position;
+        if (!s.target || Math.hypot(s.target.x - sp.x, s.target.z - sp.z) < 0.45 || now > s.thinkAt) {
+          const cs = state.cellSize;
+          const offX = -((state.cols - 1) * cs) / 2, offZ = -((state.rows - 1) * cs) / 2;
+          const gx = Math.round((sp.x - offX) / cs), gz = Math.round((sp.z - offZ) / cs);
+          const neighbors = [];
+          for (const [dx, dz] of [[0,-1],[1,0],[0,1],[-1,0]]) {
+            const nx = gx + dx, nz = gz + dz;
+            if (nx < 0 || nz < 0 || nx >= state.cols || nz >= state.rows || grid[nz][nx] === 1) continue;
+            neighbors.push({ x: offX + nx * cs, z: offZ + nz * cs, key: nx + ',' + nz });
+          }
+          const fresh = neighbors.filter(n => n.key !== s.cellKey); // 避免立刻回頭
+          const pool = fresh.length ? fresh : neighbors; // 死路才允許回頭
+          if (pool.length) { const pick = pool[Math.floor(Math.random() * pool.length)]; s.target = pick; s.cellKey = pick.key; }
+          else s.target = null;
+          s.thinkAt = now + 2600 + Math.random() * 1600;
+        }
+        if (s.target) {
+          const dx = s.target.x - sp.x, dz = s.target.z - sp.z;
+          const dd = Math.hypot(dx, dz);
+          if (dd > 0.05) {
+            sp.x += dx / dd * 2.3 * dt; sp.z += dz / dd * 2.3 * dt;
+            s.group.rotation.y = Math.atan2(dx, dz);
+          }
+          resolveMazeCollisions(sp, 0.5);
+        }
+        // 碰觸玩家：擊退 + 減速 + 時間 +3 秒，史萊姆自身昏迷片刻
+        if (now > s.hitCd) {
+          const pdx = playerGroup.position.x - sp.x, pdz = playerGroup.position.z - sp.z;
+          const pd = Math.hypot(pdx, pdz);
+          if (pd < 0.95 && pd > 0.001) {
+            s.hitCd = now + 1400; s.stunUntil = now + 700;
+            playerGroup.position.x += pdx / pd * 1.5;
+            playerGroup.position.z += pdz / pd * 1.5;
+            resolveMazeCollisions(playerGroup.position, 0.48);
+            state.slowUntil = now + 850;
+            state.startTime -= 3000; // 計時懲罰 +3 秒
+            beep(140, 0.22, 'sawtooth', 0.16, 70);
+            const timeEl = document.getElementById('ui-time');
+            timeEl.style.color = '#f87171';
+            setTimeout(() => { timeEl.style.color = ''; }, 700);
+          }
         }
       }
 
