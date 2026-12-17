@@ -858,7 +858,7 @@ function pointerToWater(e) {
   const out = new THREE.Vector3();
   if (!raycaster.ray.intersectPlane(waterPlane, out)) return null;
   const len = Math.hypot(out.x, out.z);
-  if (len > 14) { out.x *= 14 / len; out.z *= 14 / len; }
+  if (len > 60) { out.x *= 60 / len; out.z *= 60 / len; } // 無限海面：浮標可操作到更遠處
   return out;
 }
 const canvas = renderer.domElement;
@@ -869,14 +869,14 @@ canvas.addEventListener('pointermove', e => {
     const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
     orbit.yaw -= (mx - pinchState.mx) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.005, 0.12, 1.45);
+    orbit.pitch += (my - pinchState.my) * 0.005; // 無限 pitch：可仰望天空、俯視海面，360° 環繞
     orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), 7, 26);
     pinchState = { mx, my, dist };
     return;
   }
   if (dragInfo && dragInfo.kind === 'orbit' && e.pointerId === dragInfo.id) {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.005, 0.12, 1.45);
+    orbit.pitch += (e.clientY - dragInfo.y) * 0.005; // 無限 pitch
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
@@ -919,8 +919,8 @@ canvas.addEventListener('wheel', e => {
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
   else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
-  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.12, 0.12, 1.45);
-  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.12, 0.12, 1.45);
+  else if (e.code === 'ArrowUp') orbit.pitch += 0.12;   // 無限 pitch
+  else if (e.code === 'ArrowDown') orbit.pitch -= 0.12; // 無限 pitch
 });
 $('btn-dragmode').addEventListener('click', () => {
   dragOrbitOnly = !dragOrbitOnly;
