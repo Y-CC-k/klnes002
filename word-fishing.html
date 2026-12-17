@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="icon" href="data:," />
+<title>海洋單字釣魚王｜英文學習遊戲</title>
+<style>
+  * { box-sizing: border-box; user-select: none; }
+  html, body { margin:0; padding:0; overflow:hidden; height:100%; background:#0b2a44; color:#e6f4ff;
+    font-family:"Segoe UI","Microsoft JhengHei",system-ui,sans-serif; }
+  canvas { display:block; touch-action:none; }
+  .panel {
+    position:absolute; background:rgba(8,32,54,.88); border:2px solid rgba(94,200,248,.45);
+    border-radius:16px; padding:14px 16px; box-shadow:0 10px 30px rgba(0,0,0,.45); z-index:10;
+  }
+  #left-panel { top:14px; left:14px; width:302px; max-width:calc(100vw - 28px); max-height:calc(100vh - 28px); overflow-y:auto; }
+  #left-panel h1 { font-size:19px; margin:0 0 2px; }
+  #left-panel h1 .a { color:#38bdf8; } #left-panel h1 .b { color:#2ec4b6; }
+  .sub { font-size:12px; color:#a9cbe8; line-height:1.6; margin-bottom:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .row label { font-size:12.5px; color:#cfeaff; font-weight:700; }
+  select {
+    padding:6px 8px; border:1px solid #5ec8f8; border-radius:8px; background:#08203a;
+    color:#e6f4ff; font-size:13px; font-weight:700;
+  }
+  button {
+    padding:8px 13px; border:none; border-radius:10px; background:#e76f51; color:#fff;
+    font-size:13px; font-weight:800; cursor:pointer;
+  }
+  button:hover { filter:brightness(1.12); }
+  button.alt { background:#2a9d8f; }
+  button.ghost { background:rgba(255,255,255,.1); color:#dbe7f5; border:1px solid rgba(255,255,255,.25); }
+  #target-card {
+    background:rgba(46,196,182,.14); border:1px solid rgba(46,196,182,.55); border-radius:12px;
+    padding:10px 12px; margin-bottom:10px; text-align:center;
+  }
+  #target-zh { font-size:26px; font-weight:900; color:#fff; margin:2px 0; }
+  #target-meta { font-size:12px; color:#a9cbe8; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px; color:#dbe7f5; margin-bottom:8px; }
+  .stats b { color:#ffd93d; }
+  #progress-wrap { height:10px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden; margin-bottom:10px; }
+  #progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#2ec4b6,#38bdf8); transition:width .4s ease; }
+  #collection-panel { right:14px; top:14px; width:300px; max-width:calc(100vw - 28px); max-height:calc(100vh - 140px); overflow-y:auto; display:none; }
+  #collection-panel.show { display:block; }
+  #collection-panel h3 { margin:0 0 8px; font-size:15px; color:#7dd3fc; }
+  .coll-grid { display:flex; flex-wrap:wrap; gap:6px; }
+  .coll-chip {
+    padding:6px 10px; border-radius:999px; background:rgba(46,196,182,.18);
+    border:1px solid rgba(46,196,182,.6); color:#e6f4ff; font-size:12.5px; font-weight:800; cursor:pointer;
+  }
+  .coll-chip:hover { background:rgba(46,196,182,.4); }
+  .coll-chip .zh { color:#a9cbe8; font-weight:600; }
+  #hint-panel { right:14px; bottom:14px; font-size:12.5px; line-height:1.75; color:#c3d9ec; max-width:300px; }
+  #hint-panel a { color:#ffd93d; font-weight:800; text-decoration:none; }
+  #toast {
+    position:absolute; left:50%; top:18%; transform:translateX(-50%) translateY(-8px);
+    background:rgba(8,32,54,.92); border:2px solid #2ec4b6; color:#fff; font-weight:900; font-size:17px;
+    padding:12px 22px; border-radius:999px; opacity:0; pointer-events:none; transition:all .25s ease; z-index:20;
+    max-width:90vw; text-align:center;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  @media (max-width: 760px) {
+    #left-panel { width:255px; padding:10px 12px; }
+    #hint-panel { display:none; }
+    #collection-panel { top:auto; bottom:70px; right:10px; left:10px; width:auto; max-height:38vh; }
+  }
+</style>
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+</script>
+</head>
+<body>
+  <div id="left-panel" class="panel">
+    <h1><span class="a">海洋單字</span><span class="b">釣魚王</span> 🎣</h1>
+    <div class="sub">仔細聽單字發音，看中文提示，把浮標放到對的魚旁邊——魚咬勾就釣起來囉！</div>
+    <div class="row">
+      <label>📖 題庫
+        <select id="grade-select">
+          <option value="3" selected>三年級</option>
+          <option value="4">四年級</option>
+          <option value="5">五年級</option>
+          <option value="6">六年級</option>
+          <option value="7">七年級</option>
+        </select>
+      </label>
+      <select id="week-select"><option value="all">全部週次</option></select>
+    </div>
+    <div id="target-card">
+      <div style="font-size:12px;color:#7dd3fc;font-weight:900;">👂 聽到這個單字就把它釣起來！</div>
+      <div id="target-zh">…</div>
+      <div id="target-meta"></div>
+      <div class="row" style="justify-content:center;margin:8px 0 0;">
+        <button id="btn-speak" class="alt">🔊 再聽一次</button>
+        <button id="btn-sound" class="ghost">朗讀：開</button>
+        <button id="btn-newtarget" class="ghost">🎲 新目標</button>
+      </div>
+    </div>
+    <div class="stats">
+      <span>🐟 已釣 <b id="ui-caught">0</b></span>
+      <span>🔥 連續答對 <b id="ui-streak">0</b></span>
+      <span>⭐ 分數 <b id="ui-score">0</b></span>
+    </div>
+    <div style="font-size:12px;color:#a9cbe8;">📖 圖鑑進度 <b id="ui-coll-count" style="color:#ffd93d;">0</b> <span id="ui-coll-total"></span></div>
+    <div id="progress-wrap"><div id="progress-fill"></div></div>
+    <div class="row">
+      <button id="btn-collection" class="alt">🐠 打開水族箱圖鑑</button>
+      <button id="btn-dragmode" class="ghost">🖐️ 拖曳：控制浮標</button>
+    </div>
+  </div>
+
+  <div id="collection-panel" class="panel">
+    <h3>🐠 3D 海洋單字圖鑑水族箱</h3>
+    <div style="font-size:12px;color:#a9cbe8;line-height:1.6;margin-bottom:8px;">釣到的魚都在船邊的水族箱裡游著！點任意單字卡可以再聽一次發音。</div>
+    <div id="coll-grid" class="coll-grid"></div>
+    <div class="row" style="margin-top:10px;">
+      <button id="btn-coll-clear" class="ghost">🧹 清空圖鑑</button>
+      <button id="btn-coll-close" class="ghost">關閉</button>
+    </div>
+  </div>
+
+  <div id="hint-panel" class="panel">
+    <div>🖱️ <strong>滑鼠移動 / 觸控拖曳</strong>：移動浮標（浮標靠近魚，魚會被吸引游過來）</div>
+    <div>🎯 讓「身上標著目標單字」的魚咬勾；釣錯魚不會扣分，但連續答對獎勵中斷</div>
+    <div>🔄 <strong>拖曳空白處 / 右鍵拖曳 / 方向鍵</strong>：360° 旋轉視角 · <strong>滾輪 / 雙指</strong>：縮放</div>
+    <div style="margin-top:6px;"><a href="./index.html">🏠 回遊戲大廳</a></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module" src="./games/word-fishing.js?v=1"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Three.js 英文遊戲學習網
 
-六款英文學習遊戲＋魔方遊戲教室（`index.html` 為遊戲大廳）；英文遊戲共用同一份題庫與 Firebase 專案，魔方為純推理練習。
+七款英文學習遊戲＋魔方遊戲教室（`index.html` 為遊戲大廳）；英文遊戲共用同一份題庫與 Firebase 專案（釣魚王不需連線、圖鑑存本機），魔方為純推理練習。
 
 ## 快速開始
 
@@ -22,14 +22,15 @@ node server.js          # http://localhost:8765（題庫、排行榜 API 都需�
 | 天空浮島冒險 | `desert-3d-roguelike.html` | 浮島 Roguelike | 純單機 |
 | 神殿迷宮 | `desert-3d-maze.html` | 3D 迷宮探險（原 Downloads 檔案移植，寶石改學習答題） | 純單機 |
 | 魔方遊戲教室 | `magic-cube.html` | 二種尺寸魔方（2×2×2、3×3×3）跟做教學＋計時練習 | 純單機 |
+| 海洋單字釣魚王 | `word-fishing.html` | 聽力辨識釣魚＋3D 水族箱圖鑑收集 | 純單機（圖鑑存 localStorage） |
 
 ## 目錄結構
 
 ```
-index.html                  遊戲大廳（七款遊戲入口）
-*.html                      七款遊戲的頁面骨架（HTML/CSS/UI，維持根目錄 = GitHub Pages 網址不變）
+index.html                  遊戲大廳（八款遊戲入口）
+*.html                      八款遊戲的頁面骨架（HTML/CSS/UI，維持根目錄 = GitHub Pages 網址不變）
 games/
-  <game>.js                 七款遊戲的玩法邏輯（由各頁面 inline module 抽出，邏輯未改；迷宮為移植自 Downloads 原檔，魔方為新作）
+  <game>.js                 八款遊戲的玩法邏輯（由各頁面 inline module 抽出，邏輯未改；迷宮為移植自 Downloads 原檔，魔方/釣魚王為新作）
   spell/                    拼字生存戰拆出的無狀態章節：audio.js（音效/BGM）、helpers.js（常數/工具）、worddata.js（備案單字）
 shared/
   firebase-config.js        唯一 Firebase 設定來源（apiKey 為公開識別碼，非機密）
@@ -48,7 +49,7 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 ## 技術版本（已統一）
 
-- Three.js `0.187.0`（jsDelivr）— 七款遊戲相同版本、相同 CDN
+- Three.js `0.187.0`（jsDelivr）— 八款遊戲相同版本、相同 CDN
 - Firebase `10.12.5`（gstatic）— 三款多人遊戲相同版本
 - Rapier `0.14.0`（僅海洋積木）、PeerJS `1.5.4`（僅跑酷賽）
 

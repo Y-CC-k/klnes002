@@ -1,0 +1,576 @@
+// word-fishing.js — 海洋單字釣魚王（聽力辨識＋收集圖鑑）
+// 聽發音、看中文提示，移動浮標引「身上標著目標單字」的魚上鉤；釣起收入水族箱圖鑑（localStorage）。
+import * as THREE from 'three';
+import { loadDocumentBank } from '../shared/wordbank.js';
+import { speakEnglish } from '../shared/utils.js';
+import { makeExplorerCharacter } from '../characters/explorer.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- 場景 ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xa8d8f0);
+scene.fog = new THREE.FogExp2(0xa8d8f0, 0.011);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.5);
+sun.position.set(10, 16, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
+scene.add(sun);
+
+// 音效（小鈴鐺/撥水用 WebAudio 合成）
+let audioCtx = null;
+function beep(freq, dur = 0.12, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+const sfxGood = () => { beep(660, 0.14, 'triangle', 0.16); beep(880, 0.22, 'sine', 0.14, null, 0.09); };
+const sfxSplash = () => { beep(300, 0.16, 'sine', 0.12, 120); beep(520, 0.1, 'triangle', 0.07, 240, 0.05); };
+
+// ---------- 海面與小船 ----------
+const waterGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
+waterGeo.rotateX(-Math.PI / 2);
+const waterBase = waterGeo.attributes.position.array.slice();
+const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x14709e, transparent: true, opacity: 0.84, roughness: 0.35, metalness: 0.08, depthWrite: false }));
+water.receiveShadow = true;
+scene.add(water);
+function waveY(x, z, t) { return Math.sin(x * 0.35 + t * 1.4) * 0.09 + Math.cos(z * 0.3 + t * 1.1) * 0.09; }
+
+const boat = new THREE.Group();
+scene.add(boat);
+{
+  const hullMat = new THREE.MeshStandardMaterial({ color: 0x8a5a33, roughness: 0.8 });
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.65, 1.7), hullMat);
+  hull.position.y = 0.28; hull.castShadow = true; boat.add(hull);
+  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 4), hullMat);
+  bow.position.set(2.25, 0.28, 0); bow.rotation.set(0, Math.PI / 4, -Math.PI / 2); bow.scale.set(1, 1, 0.55); bow.castShadow = true; boat.add(bow);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.5), new THREE.MeshStandardMaterial({ color: 0xd9b380, roughness: 0.9 }));
+  deck.position.y = 0.65; boat.add(deck);
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.3, 8), hullMat);
+  mast.position.set(-1.1, 1.7, 0); boat.add(mast);
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0); sailShape.lineTo(1.5, 0.25); sailShape.lineTo(0, 1.7); sailShape.lineTo(0, 0);
+  const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), new THREE.MeshStandardMaterial({ color: 0xfff6e5, side: THREE.DoubleSide, roughness: 0.9 }));
+  sail.position.set(-1.05, 0.95, 0); boat.add(sail);
+  const flag = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 3), new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true }));
+  flag.position.set(-0.82, 2.85, 0); flag.rotation.z = -Math.PI / 2; boat.add(flag);
+}
+// 探險家站在船上（共用 characters/explorer.js）
+const fisher = makeExplorerCharacter();
+fisher.position.set(0.25, 0.7, 0);
+boat.add(fisher);
+// 釣竿＋釣線＋浮標
+const rodGroup = new THREE.Group();
+rodGroup.position.set(0.65, 2.05, 0.3);
+rodGroup.rotation.set(0, -0.55, -0.95);
+boat.add(rodGroup);
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 3.1, 6), new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.7 }));
+rod.position.y = 1.55;
+rodGroup.add(rod);
+const rodTip = new THREE.Object3D();
+rodTip.position.y = 3.1;
+rodGroup.add(rodTip);
+const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const fishLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+scene.add(fishLine);
+
+const bobber = new THREE.Group();
+{
+  const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.4 }));
+  bottom.scale.y = 0.75; bobber.add(bottom);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 }));
+  top.position.y = 0.13; top.scale.y = 0.7; bobber.add(top);
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xffd166 }));
+  ant.position.y = 0.3; bobber.add(ant);
+}
+scene.add(bobber);
+const bobberTarget = new THREE.Vector3(4.5, 0, 3.5);
+
+// 水族箱（船邊透明箱，釣起的魚會在裡面游）
+const tankGroup = new THREE.Group();
+tankGroup.position.set(-0.7, 0.55, 1.9);
+boat.add(tankGroup);
+{
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.15, 1.15), new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.16, depthWrite: false }));
+  tankGroup.add(glass);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(glass.geometry), new THREE.LineBasicMaterial({ color: 0xbdefff }));
+  tankGroup.add(edges);
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.05), new THREE.MeshStandardMaterial({ color: 0xe9d8a6, roughness: 1 }));
+  sand.position.y = -0.5; tankGroup.add(sand);
+}
+const tankFishes = []; // {mesh, tail, angle, speed, r, yOff, phase}
+function addTankFish(colorHex) {
+  const f = makeFishMesh(colorHex, '', true);
+  f.group.scale.setScalar(0.38);
+  tankGroup.add(f.group);
+  tankFishes.push({ ...f, angle: Math.random() * 6.28, speed: 0.5 + Math.random() * 0.5, r: 0.75 + Math.random() * 0.35, phase: Math.random() * 6 });
+  while (tankFishes.length > 12) {
+    const old = tankFishes.shift();
+    tankGroup.remove(old.group);
+  }
+}
+
+// ---------- 魚 ----------
+const FISH_COLORS = [0xff8fab, 0xffd166, 0x06d6a0, 0x4cc9f0, 0x9b5de5, 0xff7b00];
+function makeFishMesh(colorHex, labelText = '', mini = false) {
+  const group = new THREE.Group();
+  const bodyG = new THREE.Group(); group.add(bodyG);
+  const col = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.32, roughness: 0.5 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 12), col);
+  body.scale.set(1.55, 0.72, 0.5); body.castShadow = true; bodyG.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: colorHex, emissiveIntensity: 0.12, roughness: 0.6 }));
+  belly.scale.set(1.3, 0.5, 0.42); belly.position.set(0.12, -0.1, 0); bodyG.add(belly);
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.72, 4), col);
+  tail.position.set(-0.92, 0, 0); tail.rotation.z = Math.PI / 2; tail.scale.set(1, 1, 0.28); bodyG.add(tail);
+  const fin = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 4), col);
+  fin.position.set(-0.05, 0.38, 0); fin.scale.set(1, 1, 0.3); bodyG.add(fin);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+  [-1, 1].forEach(side => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
+    e.position.set(0.58, 0.08, side * 0.2); bodyG.add(e);
+  });
+  let labelCanvas = null, labelCtx = null, labelTex = null, labelSprite = null;
+  if (!mini) {
+    labelCanvas = document.createElement('canvas'); labelCanvas.width = 256; labelCanvas.height = 96;
+    labelCtx = labelCanvas.getContext('2d');
+    labelTex = new THREE.CanvasTexture(labelCanvas);
+    labelTex.colorSpace = THREE.SRGBColorSpace;
+    labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthWrite: false }));
+    labelSprite.scale.set(2.3, 0.86, 1);
+    labelSprite.position.y = 0.95;
+    group.add(labelSprite);
+  }
+  return { group, bodyG, tail, labelCanvas, labelCtx, labelTex, labelSprite };
+}
+function drawFishLabel(f, word) {
+  if (!f.labelCtx) return;
+  const x = f.labelCtx;
+  x.clearRect(0, 0, 256, 96);
+  const size = word.length > 8 ? 40 : 54;
+  x.font = `900 ${size}px Arial`;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 10; x.strokeStyle = 'rgba(4,32,54,0.9)';
+  x.strokeText(word, 128, 50);
+  x.fillStyle = '#ffffff';
+  x.fillText(word, 128, 50);
+  f.labelTex.needsUpdate = true;
+}
+
+const fishes = [];
+for (let i = 0; i < 6; i++) {
+  const f = makeFishMesh(FISH_COLORS[i]);
+  scene.add(f.group);
+  fishes.push({ ...f, word: '', entry: null, wander: new THREE.Vector3(), speed: 1.2, biteT: 0, fleeUntil: 0, phase: Math.random() * 6.28, caught: false });
+}
+
+// ---------- 圖鑑存檔 ----------
+const COLL_KEY = 'wordFishingCollectionV1';
+function loadCollection() { try { return JSON.parse(localStorage.getItem(COLL_KEY) || '{}'); } catch (e) { return {}; } }
+let collection = loadCollection();
+function saveCollection() { try { localStorage.setItem(COLL_KEY, JSON.stringify(collection)); } catch (e) {} }
+
+// ---------- 題庫與目標 ----------
+const FALLBACK_WORDS = [
+  { word: 'apple', zh: '蘋果', chinese: '蘋果', phonetic: '/ˈæp.əl/', pos: 'n.', sentence: 'I eat an apple.', week: 1, gradeName: '備案' },
+  { word: 'school', zh: '學校', chinese: '學校', phonetic: '/skuːl/', pos: 'n.', sentence: 'We go to school.', week: 1, gradeName: '備案' },
+  { word: 'water', zh: '水', chinese: '水', phonetic: '/ˈwɔː.t̬ɚ/', pos: 'n.', sentence: 'I drink water.', week: 1, gradeName: '備案' },
+  { word: 'fish', zh: '魚', chinese: '魚', phonetic: '/fɪʃ/', pos: 'n.', sentence: 'The fish swim fast.', week: 1, gradeName: '備案' },
+  { word: 'friend', zh: '朋友', chinese: '朋友', phonetic: '/frend/', pos: 'n.', sentence: 'My friend helps me.', week: 1, gradeName: '備案' },
+  { word: 'summer', zh: '夏天', chinese: '夏天', phonetic: '/ˈsʌm.ɚ/', pos: 'n.', sentence: 'Summer is hot.', week: 1, gradeName: '備案' },
+  { word: 'tiger', zh: '老虎', chinese: '老虎', phonetic: '/ˈtaɪ.ɡɚ/', pos: 'n.', sentence: 'The tiger is big.', week: 1, gradeName: '備案' },
+  { word: 'happy', zh: '開心的', chinese: '開心的', phonetic: '/ˈhæp.i/', pos: 'adj.', sentence: 'I am happy.', week: 1, gradeName: '備案' },
+];
+let wordBank = {};
+let quizGrade = 3, quizWeek = 'all';
+let pool = [];
+let target = null;
+let soundOn = true;
+let caughtCount = 0, streak = 0, score = 0;
+let lastTargetWord = '';
+let jumping = null; // {fish, t, from, to}
+const rings = []; // 撥水漣漪
+
+const gradeSel = $('grade-select'), weekSel = $('week-select');
+function rebuildPool() {
+  let list = wordBank[quizGrade] || [];
+  if (quizWeek !== 'all') {
+    const filtered = list.filter(w => String(w.week) === String(quizWeek));
+    if (filtered.length) list = filtered;
+  }
+  if (!list.length) list = Object.values(wordBank).flat();
+  if (!list.length) list = FALLBACK_WORDS;
+  const seen = new Set();
+  pool = list.filter(w => { const k = w.word.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  updateProgress();
+}
+function populateWeeks() {
+  const prev = weekSel.value;
+  const list = wordBank[quizGrade] || [];
+  const weeks = [...new Set(list.map(w => w.week).filter(w => w !== undefined && w !== null && w !== ''))].sort((a, b) => Number(a) - Number(b));
+  weekSel.innerHTML = '<option value="all">全部週次</option>' + weeks.map(w => `<option value="${w}">第${w}週</option>`).join('');
+  weekSel.value = [...weekSel.options].some(o => o.value === prev) ? prev : 'all';
+  quizWeek = weekSel.value;
+}
+gradeSel.addEventListener('change', () => { quizGrade = parseInt(gradeSel.value, 10) || 3; populateWeeks(); rebuildPool(); nextRound(true); });
+weekSel.addEventListener('change', () => { quizWeek = weekSel.value; rebuildPool(); nextRound(true); });
+loadDocumentBank({ lettersOnly: true }).then(bank => { wordBank = bank; populateWeeks(); rebuildPool(); nextRound(true); }).catch(() => { wordBank = {}; rebuildPool(); nextRound(true); });
+
+function speakTarget() {
+  if (soundOn && target) speakEnglish(target.word, { rate: 0.82, interrupt: true });
+}
+function updateProgress() {
+  const owned = pool.filter(w => collection[w.word.toLowerCase()]).length;
+  $('ui-coll-count').textContent = owned;
+  $('ui-coll-total').textContent = pool.length ? `/ ${pool.length}` : '';
+  $('progress-fill').style.width = pool.length ? `${Math.round(owned / pool.length * 100)}%` : '0%';
+}
+function updateStats() {
+  $('ui-caught').textContent = caughtCount;
+  $('ui-streak').textContent = streak;
+  $('ui-score').textContent = score;
+  updateProgress();
+}
+let toastTimer = null;
+function toast(msg, ms = 2400) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+}
+function randomDiscPos(rMin, rMax) {
+  const a = Math.random() * Math.PI * 2, r = rMin + Math.random() * (rMax - rMin);
+  return new THREE.Vector3(Math.cos(a) * r, -0.85, Math.sin(a) * r);
+}
+function nextRound(announceIt = false) {
+  if (!pool.length) rebuildPool();
+  let opts = pool.filter(w => w.word.toLowerCase() !== lastTargetWord);
+  if (!opts.length) opts = pool;
+  target = opts[Math.floor(Math.random() * opts.length)];
+  lastTargetWord = target.word.toLowerCase();
+  // 候選：目標 + 5 個不重複單字
+  const others = pool.filter(w => w.word.toLowerCase() !== target.word.toLowerCase());
+  for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+  const choices = [target, ...others.slice(0, 5)];
+  for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; }
+  fishes.forEach((f, i) => {
+    const entry = choices[i % choices.length];
+    f.entry = entry;
+    f.word = entry.word;
+    f.caught = false;
+    f.biteT = 0;
+    f.fleeUntil = 0;
+    f.group.visible = true;
+    f.group.position.copy(randomDiscPos(5, 12));
+    f.wander.copy(randomDiscPos(4, 12));
+    drawFishLabel(f, entry.word);
+  });
+  $('target-zh').textContent = `「${target.zh || target.chinese}」`;
+  $('target-meta').textContent = `${target.gradeName || ''}${target.week ? ` · 第${target.week}週` : ''}`;
+  updateStats();
+  if (announceIt) speakTarget();
+}
+function spawnRing(x, z, colorHex) {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 8, 24), new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 }));
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.06, z);
+  scene.add(m);
+  rings.push({ mesh: m, t: 0 });
+}
+function resolveBite(f) {
+  f.biteT = 0;
+  const bx = bobber.position.x, bz = bobber.position.z;
+  spawnRing(bx, bz, 0xbdefff);
+  if (f.word.toLowerCase() === target.word.toLowerCase()) {
+    streak++;
+    score += 100 + (streak - 1) * 20;
+    caughtCount++;
+    const key = f.word.toLowerCase();
+    const prev = collection[key];
+    collection[key] = { zh: f.entry.zh || f.entry.chinese, count: (prev?.count || 0) + 1, ts: Date.now() };
+    saveCollection();
+    renderCollection();
+    sfxGood();
+    speakEnglish(f.word, { rate: 0.85, interrupt: true });
+    toast(`🎉 釣到了 ${f.word}！${streak >= 3 ? `🔥 連續答對 ${streak} 次！` : ''}`);
+    const tankPos = new THREE.Vector3();
+    tankGroup.getWorldPosition(tankPos);
+    jumping = { fish: f, t: 0, from: f.group.position.clone(), to: tankPos, colorHex: parseInt(f.group.children[0].children[0].material.color.getHex()) };
+    f.caught = true;
+    updateStats();
+  } else {
+    streak = 0;
+    f.fleeUntil = performance.now() + 1400;
+    sfxSplash();
+    toast(`💧 那是 ${f.word}（${f.entry.zh || f.entry.chinese}），仔細聽再來！`);
+    updateStats();
+    setTimeout(() => speakTarget(), 500);
+  }
+}
+
+// ---------- 圖鑑面板 ----------
+function renderCollection() {
+  const grid = $('coll-grid');
+  const entries = Object.entries(collection).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
+  grid.innerHTML = '';
+  if (!entries.length) {
+    grid.innerHTML = '<div style="color:#a9cbe8;font-size:12.5px;">還沒有釣到魚，快去聽聲音釣第一隻吧！</div>';
+    return;
+  }
+  for (const [word, info] of entries) {
+    const chip = document.createElement('button');
+    chip.className = 'coll-chip';
+    chip.innerHTML = `🔊 ${word} <span class="zh">${info.zh || ''}${info.count > 1 ? ` ×${info.count}` : ''}</span>`;
+    chip.addEventListener('click', () => { speakEnglish(word, { rate: 0.85, interrupt: true }); toast(`🔊 ${word} — ${info.zh || ''}`); });
+    grid.appendChild(chip);
+  }
+}
+$('btn-collection').addEventListener('click', () => { renderCollection(); $('collection-panel').classList.toggle('show'); });
+$('btn-coll-close').addEventListener('click', () => $('collection-panel').classList.remove('show'));
+$('btn-coll-clear').addEventListener('click', () => {
+  collection = {};
+  saveCollection();
+  renderCollection();
+  updateStats();
+  toast('🧹 圖鑑已清空，重新收集吧！');
+});
+$('btn-speak').addEventListener('click', () => speakTarget());
+$('btn-newtarget').addEventListener('click', () => nextRound(true));
+$('btn-sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('btn-sound').textContent = soundOn ? '朗讀：開' : '朗讀：關';
+  if (soundOn) speakTarget();
+});
+
+// ---------- 視角與浮標操作 ----------
+const orbit = { yaw: 0.7, pitch: 0.58, dist: 13 };
+let dragOrbitOnly = false;
+const pointers = new Map();
+let pinchState = null;
+let dragInfo = null;
+const raycaster = new THREE.Raycaster();
+const waterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function pointerToWater(e) {
+  const ndc = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const out = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(waterPlane, out)) return null;
+  const len = Math.hypot(out.x, out.z);
+  if (len > 14) { out.x *= 14 / len; out.z *= 14 / len; }
+  return out;
+}
+const canvas = renderer.domElement;
+canvas.addEventListener('pointermove', e => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinchState && pointers.size === 2) {
+    const pts = [...pointers.values()];
+    const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    orbit.yaw -= (mx - pinchState.mx) * 0.005;
+    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.005, 0.12, 1.45);
+    orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), 7, 26);
+    pinchState = { mx, my, dist };
+    return;
+  }
+  if (dragInfo && dragInfo.kind === 'orbit' && e.pointerId === dragInfo.id) {
+    orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
+    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.005, 0.12, 1.45);
+    dragInfo.x = e.clientX; dragInfo.y = e.clientY;
+    return;
+  }
+  // 滑鼠懸停 / 觸控拖曳：移動浮標
+  if (e.pointerType === 'mouse' || !dragOrbitOnly) {
+    const p = pointerToWater(e);
+    if (p) bobberTarget.set(p.x, 0, p.z);
+  }
+});
+canvas.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) {
+    const pts = [...pointers.values()];
+    pinchState = { mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2, dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1 };
+    dragInfo = null;
+    return;
+  }
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  // 桌面左鍵拖曳 = 旋轉視角；觸控拖曳 = 移動浮標（除非視角模式）；右鍵永遠旋轉
+  const orbitDrag = dragOrbitOnly || e.button === 2 || e.pointerType === 'mouse';
+  if (orbitDrag) dragInfo = { kind: 'orbit', id: e.pointerId, x: e.clientX, y: e.clientY };
+  else {
+    dragInfo = { kind: 'bob', id: e.pointerId };
+    const p = pointerToWater(e);
+    if (p) bobberTarget.set(p.x, 0, p.z);
+  }
+});
+const endPointer = e => {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchState = null;
+  if (dragInfo && e.pointerId === dragInfo.id) dragInfo = null;
+};
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.09 : 0.92), 7, 26);
+}, { passive: false });
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
+  else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
+  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.12, 0.12, 1.45);
+  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.12, 0.12, 1.45);
+});
+$('btn-dragmode').addEventListener('click', () => {
+  dragOrbitOnly = !dragOrbitOnly;
+  $('btn-dragmode').textContent = dragOrbitOnly ? '🎥 拖曳：旋轉視角模式' : '🖐️ 拖曳：控制浮標';
+});
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---------- 主迴圈 ----------
+const clock = new THREE.Clock();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3();
+bobber.position.set(bobberTarget.x, 0, bobberTarget.z);
+// 依既有圖鑑重建水族箱迷你魚
+{
+  const recent = Object.entries(collection).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)).slice(0, 12);
+  const palette = [0xff8fab, 0xffd166, 0x06d6a0, 0x4cc9f0, 0x9b5de5, 0xff7b00];
+  recent.forEach(([, info], i) => { void info; addTankFish(palette[i % palette.length]); });
+}
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+  const t = now / 1000;
+  // 海面波浪
+  const pos = waterGeo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = waterBase[i * 3], z = waterBase[i * 3 + 2];
+    pos.array[i * 3 + 1] = waveY(x, z, t);
+  }
+  pos.needsUpdate = true;
+  waterGeo.computeVertexNormals();
+  // 小船浮動
+  boat.position.y = waveY(0, 0, t) * 0.55;
+  boat.rotation.z = Math.sin(t * 0.9) * 0.04;
+  boat.rotation.x = Math.cos(t * 0.7) * 0.03;
+  // 浮標：跟隨目標 + 波浪 + 咬勾抖動
+  bobber.position.x += (bobberTarget.x - bobber.position.x) * Math.min(1, dt * 7);
+  bobber.position.z += (bobberTarget.z - bobber.position.z) * Math.min(1, dt * 7);
+  let biteShake = 0;
+  for (const f of fishes) if (!f.caught && f.biteT > 0.08) biteShake = Math.max(biteShake, f.biteT);
+  bobber.position.y = waveY(bobber.position.x, bobber.position.z, t) + 0.08 + (biteShake ? Math.sin(now * 0.09) * 0.05 * biteShake * 4 : 0);
+  // 釣線
+  rodTip.getWorldPosition(_v1);
+  _v2.copy(bobber.position); _v2.y += 0.32;
+  const lp = fishLine.geometry.attributes.position;
+  lp.setXYZ(0, _v1.x, _v1.y, _v1.z);
+  lp.setXYZ(1, _v2.x, _v2.y, _v2.z);
+  lp.needsUpdate = true;
+  // 魚群游動與吸引
+  let biteFish = null;
+  for (const f of fishes) {
+    if (f.caught) continue;
+    const fp = f.group.position;
+    const dBob = Math.hypot(fp.x - bobber.position.x, fp.z - bobber.position.z);
+    const attracted = dBob < 4.2 && !jumping;
+    let tx, tz, spd;
+    if (now < f.fleeUntil) {
+      // 受驚逃逸：遠離浮標方向加速
+      const dx = fp.x - bobber.position.x, dz = fp.z - bobber.position.z;
+      const dd = Math.hypot(dx, dz) || 1;
+      tx = fp.x + dx / dd * 3; tz = fp.z + dz / dd * 3;
+      spd = 5.2;
+    } else if (attracted) {
+      tx = bobber.position.x; tz = bobber.position.z;
+      spd = (f.word.toLowerCase() === (target?.word || '').toLowerCase()) ? 2.9 : 1.9;
+    } else {
+      if (Math.hypot(f.wander.x - fp.x, f.wander.z - fp.z) < 0.7) f.wander.copy(randomDiscPos(4, 12.5));
+      tx = f.wander.x; tz = f.wander.z;
+      spd = 1.25;
+    }
+    const dx = tx - fp.x, dz = tz - fp.z;
+    const dd = Math.hypot(dx, dz);
+    if (dd > 0.05) {
+      fp.x += dx / dd * spd * dt;
+      fp.z += dz / dd * spd * dt;
+      f.group.rotation.y = Math.atan2(-dz, dx);
+      const r2 = Math.hypot(fp.x, fp.z);
+      if (r2 > 14.5) { fp.x *= 14.5 / r2; fp.z *= 14.5 / r2; f.wander.set(-fp.x, -0.85, -fp.z); }
+    }
+    fp.y = -0.85 + Math.sin(now * 0.002 + f.phase) * 0.16;
+    f.tail.rotation.y = Math.sin(now * 0.02 + f.phase) * 0.55;
+    // 咬勾累積
+    if (dBob < 0.95 && !jumping) {
+      f.biteT += dt;
+      if (f.biteT > 0.45 && !biteFish) biteFish = f;
+    } else f.biteT = 0;
+  }
+  if (biteFish && !jumping) resolveBite(biteFish);
+  // 釣起跳入水族箱動畫
+  if (jumping) {
+    jumping.t += dt / 0.9;
+    const j = jumping;
+    const k = clamp(j.t, 0, 1);
+    j.fish.group.position.lerpVectors(j.from, j.to, k);
+    j.fish.group.position.y = THREE.MathUtils.lerp(j.from.y, j.to.y, k) + Math.sin(k * Math.PI) * 2.2;
+    j.fish.group.scale.setScalar(1 - k * 0.55);
+    j.fish.group.rotation.y += dt * 7;
+    if (j.t >= 1) {
+      j.fish.group.visible = false;
+      addTankFish(j.colorHex);
+      jumping = null;
+      setTimeout(() => nextRound(false), 250);
+    }
+  }
+  // 水族箱迷你魚繞圈
+  for (const tf of tankFishes) {
+    tf.angle += dt * tf.speed;
+    tf.group.position.set(Math.cos(tf.angle) * tf.r, -0.1 + Math.sin(now * 0.003 + tf.phase) * 0.18, Math.sin(tf.angle) * tf.r * 0.38);
+    tf.group.rotation.y = Math.atan2(-Math.cos(tf.angle) * tf.r * 0.38, -Math.sin(tf.angle) * tf.r);
+    tf.tail.rotation.y = Math.sin(now * 0.025 + tf.phase) * 0.6;
+  }
+  // 漣漪
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i];
+    r.t += dt / 0.7;
+    const s = 0.5 + r.t * 3.2;
+    r.mesh.scale.set(s, s, s);
+    r.mesh.material.opacity = 0.9 * (1 - r.t);
+    r.mesh.position.y = waveY(r.mesh.position.x, r.mesh.position.z, t) + 0.05;
+    if (r.t >= 1) { scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); rings.splice(i, 1); }
+  }
+  // 相機環繞（以四元數定向避免極點翻轉跳畫面，角度取餘可連續轉）
+  const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
+  camera.position.set(
+    Math.sin(orbit.yaw) * cp * orbit.dist,
+    sp * orbit.dist + 1.2,
+    Math.cos(orbit.yaw) * cp * orbit.dist
+  );
+  camera.lookAt(0, 0.4, 0);
+  renderer.render(scene, camera);
+}
+nextRound(true);
+animate();
