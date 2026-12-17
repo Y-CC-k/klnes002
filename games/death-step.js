@@ -32,8 +32,8 @@ scene.background = new THREE.Color(0x0b1020);
 scene.fog = new THREE.Fog(0x0b1020, 24, 52);
 
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 220);
-camera.position.set(0, 5.2, 15.5);
-camera.lookAt(0, 0.8, -1);
+camera.position.set(0, 5.6, 15.0);
+camera.lookAt(0, 0.6, -1.5);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -99,8 +99,8 @@ const sfxGood = () => { beep(660, 0.12, 'triangle', 0.14); beep(990, 0.18, 'sine
 const sfxBreak = () => { beep(300, 0.22, 'sawtooth', 0.14, 90); beep(180, 0.3, 'square', 0.1, 60, 0.05); };
 const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.24, 'triangle', 0.14, null, i * 0.1));
 
-// ---------- 雙塔 ----------
-function buildTower(z) {
+// ---------- 雙塔（置於兩側，不擋住橋面與角色的視線） ----------
+function buildTower(x, z) {
   const g = new THREE.Group();
   const stone = new THREE.MeshStandardMaterial({ color: 0x2b3352, roughness: 0.9 });
   const trim = new THREE.MeshStandardMaterial({ color: 0x46538a, roughness: 0.55, metalness: 0.25 });
@@ -115,12 +115,12 @@ function buildTower(z) {
     new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x38bdf8, emissiveIntensity: 1.6, roughness: 0.2 })
   );
   gem.position.y = 8.7; g.add(gem);
-  g.position.z = z;
+  g.position.set(x, 0, z);
   scene.add(g);
   return gem;
 }
-const gemA = buildTower(10.2);
-const gemB = buildTower(-10.2);
+const gemA = buildTower(-6.2, 9.4);
+const gemB = buildTower(6.2, -9.4);
 
 // 起點與終點平台
 function buildPlatform(z) {
@@ -270,6 +270,7 @@ const player = new THREE.Group();
   });
 }
 player.position.set(0, 0.4, START_PLATFORM_Z);
+player.scale.setScalar(1.35); // 放大角色讓遠景也看得清楚
 scene.add(player);
 
 // ---------- 遊戲狀態 ----------
