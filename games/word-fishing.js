@@ -13,8 +13,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- 場景 ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xa8d8f0);
-scene.fog = new THREE.FogExp2(0xa8d8f0, 0.011);
+scene.background = new THREE.Color(0x9be2ff);
+scene.fog = new THREE.FogExp2(0x9be2ff, 0.011); // 與海洋積木同色系的地平線霧色
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -30,6 +30,55 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -16; sun.shadow.camera.right = 16; sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
 scene.add(sun);
+
+// ---------- 無限天空：漸層天穹＋太陽＋漂移雲朵 ----------
+{
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x1565c0) },
+      midColor: { value: new THREE.Color(0x7cc8f0) },
+      bottomColor: { value: new THREE.Color(0x9be2ff) }, // 與海洋積木地平線同色 → 海天交界無接縫
+      sunDir: { value: new THREE.Vector3(10, 16, 7).normalize() },
+      sunColor: { value: new THREE.Color(0xfff2cc) },
+    },
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec3 vDir; uniform vec3 topColor; uniform vec3 midColor; uniform vec3 bottomColor; uniform vec3 sunDir; uniform vec3 sunColor;
+      void main(){
+        float h = clamp(vDir.y, 0.0, 1.0);
+        vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.22, h));
+        col = mix(col, topColor, smoothstep(0.22, 0.75, h));
+        float s = max(dot(normalize(vDir), sunDir), 0.0);
+        col += sunColor * pow(s, 220.0) * 1.4;  // 太陽圓盤
+        col += sunColor * pow(s, 10.0) * 0.14;  // 太陽暈光
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 16), skyMat);
+  scene.add(sky);
+}
+const cloudGroup = new THREE.Group();
+scene.add(cloudGroup);
+{
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const ctx = c.getContext('2d');
+  const blob = (x, y, r) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  };
+  blob(70, 76, 40); blob(110, 60, 52); blob(155, 72, 42); blob(190, 82, 28); blob(120, 90, 44);
+  const cloudTex = new THREE.CanvasTexture(c);
+  for (let i = 0; i < 7; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.5 + Math.random() * 0.3, depthWrite: false, fog: false }));
+    const ang = Math.random() * Math.PI * 2, rad = 120 + Math.random() * 100;
+    sp.position.set(Math.cos(ang) * rad, 30 + Math.random() * 45, Math.sin(ang) * rad);
+    const s = 26 + Math.random() * 30;
+    sp.scale.set(s, s * 0.45, 1);
+    cloudGroup.add(sp);
+  }
+}
 
 // 音效（小鈴鐺/撥水用 WebAudio 合成）
 let audioCtx = null;
@@ -53,9 +102,14 @@ const sfxSplash = () => { beep(300, 0.16, 'sine', 0.12, 120); beep(520, 0.1, 'tr
 const waterGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
 waterGeo.rotateX(-Math.PI / 2);
 const waterBase = waterGeo.attributes.position.array.slice();
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x14709e, transparent: true, opacity: 0.84, roughness: 0.35, metalness: 0.08, depthWrite: false }));
+const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.84, roughness: 0.35, metalness: 0.08, depthWrite: false }));
 water.receiveShadow = true;
 scene.add(water);
+// 無限海面：遠景大平面延伸到地平線（在近處波浪細節平面之下），與霧色融合成無邊海景
+const farSea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x0277bd, roughness: 0.35, metalness: 0.08 }));
+farSea.rotation.x = -Math.PI / 2;
+farSea.position.y = -0.22;
+scene.add(farSea);
 function waveY(x, z, t) { return Math.sin(x * 0.35 + t * 1.4) * 0.09 + Math.cos(z * 0.3 + t * 1.1) * 0.09; }
 
 const boat = new THREE.Group();
@@ -227,15 +281,17 @@ function setFisherCharacter(id) {
   const token = ++fisherToken;
   while (fisher.children.length) fisher.remove(fisher.children[0]);
   try { localStorage.setItem('wordFishingCharacter', id); } catch (e) {}
-  if (id === 'explorer') { fisher.add(makeExplorerCharacter()); return; }
+  if (id === 'explorer') { placeRodGrip(0.38, 0.8, 0.22); fisher.add(makeExplorerCharacter()); return; }
   if (id === 'bean') {
+    placeRodGrip(0.55, 1.0, 0.28); // 糖豆人右手臂位置
     const m = makeBeanCharacter('#ff5da2', '01');
     normalizeCharacterModel(m);
     fisher.add(m);
     return;
   }
   const file = FISHING_CHARACTERS[id];
-  if (!file) { fisher.add(makeExplorerCharacter()); return; }
+  if (!file) { placeRodGrip(0.38, 0.8, 0.22); fisher.add(makeExplorerCharacter()); return; }
+  placeRodGrip(0.5, 1.0, 0.28); // GLB 人物手臂約略位置（正規化後高度 1.8）
   fisherLoader.load('characters/' + file, gltf => {
     if (token !== fisherToken) return; // 已切換到別的角色，忽略過期回呼
     const model = gltf.scene;
@@ -256,15 +312,36 @@ if (charSelectEl) {
   } catch (e) {}
 }
 // 釣竿＋釣線＋浮標
-const rodGroup = new THREE.Group();
-rodGroup.position.set(0.45, 1.35, 0.25);
-rodGroup.rotation.set(0.95, 0, 0); // 竿身朝向 rig 前方（+Z），rig 轉向浮標時釣竿跟著指過去
+const rodGroup = new THREE.Group(); // 竿柄基部 = 手掌握把點（隨角色切換在 setFisherCharacter 更新）
+rodGroup.position.set(0.38, 0.8, 0.22);
+rodGroup.rotation.set(0.95, 0, -0.2); // 竿身朝 rig 前方（+Z）微向外，rig 轉向浮標時釣竿跟著指過去
 fisherRig.add(rodGroup);
-const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 3.1, 6), new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.7 }));
-rod.position.y = 1.55;
-rodGroup.add(rod);
+function placeRodGrip(x, y, z) { rodGroup.position.set(x, y, z); }
+// 有弧度的釣竿：彎向竿尖（+Z）且下粗上細
+const rodCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, 0, 0),
+  new THREE.Vector3(0, 1.1, 0.02),
+  new THREE.Vector3(0, 2.1, 0.14),
+  new THREE.Vector3(0, 2.8, 0.42),
+  new THREE.Vector3(0, 3.05, 0.62),
+]);
+function subCurve(curve, t0, t1, n = 12) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) pts.push(curve.getPoint(t0 + (t1 - t0) * i / n));
+  return new THREE.CatmullRomCurve3(pts);
+}
+const rodMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.7 });
+{
+  const lower = new THREE.Mesh(new THREE.TubeGeometry(subCurve(rodCurve, 0, 0.52), 16, 0.032, 6, false), rodMat);
+  const upper = new THREE.Mesh(new THREE.TubeGeometry(subCurve(rodCurve, 0.5, 1), 20, 0.015, 6, false), rodMat);
+  rodGroup.add(lower, upper);
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xd9b380, roughness: 0.9 }));
+  grip.position.y = 0.22; rodGroup.add(grip);
+  const reel = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.5, roughness: 0.4 }));
+  reel.position.set(0, 0.4, 0.1); reel.rotation.x = Math.PI / 2; rodGroup.add(reel);
+}
 const rodTip = new THREE.Object3D();
-rodTip.position.y = 3.1;
+rodTip.position.copy(rodCurve.getPoint(1));
 rodGroup.add(rodTip);
 const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
 const fishLine = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
@@ -710,6 +787,8 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const now = performance.now();
   const t = now / 1000;
+  // 雲朵緩慢漂移
+  cloudGroup.rotation.y += dt * 0.004;
   // 海面波浪
   const pos = waterGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
