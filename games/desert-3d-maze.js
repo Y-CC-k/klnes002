@@ -624,7 +624,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
   camDrag.x = e.clientX; camDrag.y = e.clientY;
   state.camYaw -= dx * 0.005;
-  state.camPitch = Math.min(Math.PI - 0.03, Math.max(0.03, state.camPitch + dy * 0.004)); // 完整球面可翻到上方/下方觀看
+  state.camPitch = Math.min(Math.PI * 2 - 0.03, Math.max(0.03, state.camPitch + dy * 0.004)); // 完整球面可翻到上方/下方觀看
 });
 const endCamDrag = e => {
   if (!camDrag || e.pointerId !== camDrag.id) return;

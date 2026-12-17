@@ -535,7 +535,7 @@ renderer.domElement.addEventListener('pointermove', e => {
     const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
     orbit.yaw -= (mx - pinchState.mx) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.004, 0.02, Math.PI - 0.02);
+    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.004, 0.02, Math.PI * 2 - 0.02);
     const maxDim = Math.max(W, H, D);
     orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), maxDim * 1.3, maxDim * 6 + 12);
     pinchState = { mx, my, dist };
@@ -544,7 +544,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!dragInfo || e.pointerId !== dragInfo.id) return;
   if (dragInfo.kind === 'orbit') {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.004, 0.02, Math.PI - 0.02); // 完整球面：可翻到正上方與正下方觀看
+    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.004, 0.02, Math.PI * 2 - 0.02); // 完整球面：可翻到正上方與正下方觀看
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
@@ -597,8 +597,8 @@ renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
   else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
-  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.18, 0.02, Math.PI - 0.02);
-  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.18, 0.02, Math.PI - 0.02);
+  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.18, 0.02, Math.PI * 2 - 0.02);
+  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.18, 0.02, Math.PI * 2 - 0.02);
 });
 renderer.domElement.addEventListener('pointerup', endDrag);
 renderer.domElement.addEventListener('pointercancel', endDrag);
