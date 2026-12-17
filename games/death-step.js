@@ -213,7 +213,7 @@ function buildPillar(x, z) {
   scene.add(g);
   return g;
 }
-for (const z of [8.6, -8.6]) for (const x of [-2.2, 2.2]) buildPillar(x, z); // 兩端各兩支，立於平台地面上，共四支
+for (const z of [8.6, -8.6]) for (const x of [-2.8, 2.8]) buildPillar(x, z); // 兩端各兩支，立於加寬後平台地面上，共四支
 
 // 起點平台：烤漆金屬（亮面清漆＋金屬反射）；終點平台沿用石材
 const enamelMat = new THREE.MeshPhysicalMaterial({
@@ -225,14 +225,14 @@ const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a4468, roughness: 0.
 // 起點與終點平台
 function buildPlatform(z, mat = stoneMat) {
   const m = new THREE.Mesh(
-    new THREE.BoxGeometry(5.4, 0.35, 2.0),
+    new THREE.BoxGeometry(7.2, 0.35, 2.0),
     mat
   );
   m.position.set(0, -0.18, z);
   m.receiveShadow = true; m.castShadow = true;
   scene.add(m);
   const rim = new THREE.Mesh(
-    new THREE.BoxGeometry(5.6, 0.08, 0.16),
+    new THREE.BoxGeometry(7.4, 0.08, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0ea5e9, emissiveIntensity: 0.9 })
   );
   rim.position.set(0, 0.02, z - 0.95);
