@@ -78,6 +78,25 @@ abyssGlow.rotation.x = -Math.PI / 2;
 abyssGlow.position.y = -7;
 scene.add(abyssGlow);
 
+// ---------- 視角（拖曳旋轉、滾輪縮放；以四元數定向避免極點翻轉） ----------
+const orbit = { yaw: 0, pitch: 0.36, dist: 16 };
+const orbitTarget = new THREE.Vector3(0, 0.4, 0.5);
+const wrapPitch = p => ((p % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+const _qYaw = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
+const _X_AXIS = new THREE.Vector3(1, 0, 0), _Y_AXIS = new THREE.Vector3(0, 1, 0);
+function updateCamera() {
+  const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
+  camera.position.set(
+    orbitTarget.x + Math.sin(orbit.yaw) * cp * orbit.dist,
+    orbitTarget.y + sp * orbit.dist,
+    orbitTarget.z + Math.cos(orbit.yaw) * cp * orbit.dist
+  );
+  _qYaw.setFromAxisAngle(_Y_AXIS, orbit.yaw);
+  _qTilt.setFromAxisAngle(_X_AXIS, -orbit.pitch);
+  camera.quaternion.copy(_qYaw).multiply(_qTilt);
+}
+updateCamera();
+
 // ---------- 音效 ----------
 let audioCtx = null;
 function beep(freq, dur = 0.12, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
@@ -147,12 +166,13 @@ buildPlatform(END_PLATFORM_Z);
 const STEPS = 8;
 const STEP_GAP = 2.0;
 const START_Z = 7.4;
-const SIDE_X = 1.15;
+const SIDE_X = 1.4; // 兩片玻璃間隔拉開，清楚分成左右兩塊
 const stepZ = i => START_Z - i * STEP_GAP; // 7.4 → -6.6
 
-const glassGeo = new THREE.BoxGeometry(2.0, 0.14, 1.25);
-const labelGeo = new THREE.PlaneGeometry(1.95, 0.95);
-const frameGeo = new THREE.BoxGeometry(4.65, 0.09, 0.3);
+const glassGeo = new THREE.BoxGeometry(1.9, 0.14, 1.25);
+const labelGeo = new THREE.PlaneGeometry(1.85, 0.95);
+const frameGeo = new THREE.BoxGeometry(1.95, 0.07, 0.2);
+const frameMat = new THREE.MeshStandardMaterial({ color: 0x1b2340, roughness: 0.6, metalness: 0.3 });
 
 function makeLabelTexture(text) {
   const c = document.createElement('canvas');
@@ -193,7 +213,7 @@ function nextWordPair() {
 
 function makeGlassPanel(side) {
   const mat = new THREE.MeshStandardMaterial({
-    color: 0x7fd8ff, transparent: true, opacity: 0.34,
+    color: 0x7fd8ff, transparent: true, opacity: 0.3,
     roughness: 0.12, metalness: 0.1,
     emissive: 0x0a2740, emissiveIntensity: 0.5,
   });
@@ -228,9 +248,12 @@ function buildSteps() {
     right.labelMat.needsUpdate = true;
     left.word = leftWord; right.word = rightWord;
 
-    const frame = new THREE.Mesh(frameGeo, new THREE.MeshStandardMaterial({ color: 0x1b2340, roughness: 0.6, metalness: 0.3 }));
-    frame.position.y = -0.14;
-    group.add(frame, left.mesh, right.mesh);
+    for (const side of [-1, 1]) {
+      const frame = new THREE.Mesh(frameGeo, frameMat);
+      frame.position.set(side * SIDE_X, -0.13, 0);
+      group.add(frame);
+    }
+    group.add(left.mesh, right.mesh);
     scene.add(group);
     steps.push({ group, left, right, target: pair.target, correctSide, done: false });
   }
@@ -269,7 +292,7 @@ const player = new THREE.Group();
     player.add(e);
   });
 }
-player.position.set(0, 0.4, START_PLATFORM_Z);
+player.position.set(0, 0.15, START_PLATFORM_Z);
 player.scale.setScalar(1.35); // 放大角色讓遠景也看得清楚
 scene.add(player);
 
@@ -304,25 +327,55 @@ function setSelectedSide(side) {
   }
 }
 
+// ←/→：人物實際左右跳一步到所選玻璃上方（僅移位，不判定生死）
+function sidestep(side) {
+  if (busy || over || won || falling || hop) return;
+  setSelectedSide(side);
+  const target = new THREE.Vector3(side * SIDE_X, 0.15, player.position.z);
+  if (Math.abs(player.position.x - target.x) < 0.01) return;
+  startHop(target, 0.16, 0.32, null);
+}
+
 function choose(side) {
-  if (busy || over || won || falling) return;
+  if (busy || over || won || falling || hop) return;
   const st = steps[current];
   if (!st || st.done) return;
   busy = true;
   const panel = side === -1 ? st.left : st.right;
-  const targetPos = new THREE.Vector3(side * SIDE_X, 0.22, st.group.position.z);
+  const targetPos = new THREE.Vector3(side * SIDE_X, 0.15, st.group.position.z);
   startHop(targetPos, 0.34, 0.85, () => {
     if (side === st.correctSide) onCorrect(st, panel);
     else onWrong(st, panel);
   });
 }
 
+function makeCheckSprite() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.font = '900 96px Arial';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 12; x.strokeStyle = 'rgba(6,40,24,.9)';
+  x.strokeText('✓', 64, 70);
+  x.fillStyle = '#4ade80';
+  x.fillText('✓', 64, 70);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(0.55, 0.55, 1);
+  return sp;
+}
+
 function onCorrect(st, panel) {
   st.done = true;
-  panel.mat.color.set(0x4ade80);
-  panel.mat.emissive.set(0x22c55e);
-  panel.mat.emissiveIntensity = 1.0;
-  panel.mat.opacity = 0.6;
+  // 輕微的綠色記號：保留玻璃透明感，只加綠光與打勾，不整片變大色塊
+  panel.mat.color.set(0xa7f3c8);
+  panel.mat.emissive.set(0x16a34a);
+  panel.mat.emissiveIntensity = 0.45;
+  panel.mat.opacity = 0.4;
+  const mark = makeCheckSprite();
+  mark.position.set(0, 0.85, 0);
+  panel.mesh.add(mark);
   sfxGood();
   score += 100;
   $('score').textContent = score;
@@ -348,7 +401,7 @@ function winGame() {
   busy = true;
   score += 300;
   $('score').textContent = score;
-  const endPos = new THREE.Vector3(0, 0.4, END_PLATFORM_Z);
+  const endPos = new THREE.Vector3(0, 0.15, END_PLATFORM_Z);
   startHop(endPos, 0.7, 1.4, () => {
     sfxWin();
     setTimeout(() => showOverlay(true), 350);
@@ -404,7 +457,7 @@ function restart() {
   busy = false; over = false; won = false; falling = false;
   selectedSide = null;
   $('score').textContent = '0';
-  player.position.set(0, 0.4, START_PLATFORM_Z);
+  player.position.set(0, 0.15, START_PLATFORM_Z);
   player.rotation.set(0, 0, 0);
   player.visible = true;
   buildSteps();
@@ -425,17 +478,42 @@ function pickSide(e) {
   while (obj && obj.userData.side === undefined) obj = obj.parent;
   return obj ? obj.userData.side : null;
 }
+// 拖曳 = 旋轉視角；點一下玻璃板 = 選擇
+let dragState = null;
 renderer.domElement.addEventListener('pointerdown', e => {
-  const side = pickSide(e);
-  if (side !== null) choose(side);
+  dragState = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false };
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
 });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!dragState || e.pointerId !== dragState.id) return;
+  const dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
+  dragState.x = e.clientX; dragState.y = e.clientY;
+  if (!dragState.moved && Math.hypot(e.clientX - dragState.x0, e.clientY - dragState.y0) < 6) return;
+  dragState.moved = true;
+  orbit.yaw -= dx * 0.005;
+  orbit.pitch = wrapPitch(orbit.pitch + dy * 0.005); // 無限仰角：可繞到橋下往上看
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!dragState || e.pointerId !== dragState.id) return;
+  const wasMoved = dragState.moved;
+  dragState = null;
+  if (!wasMoved) {
+    const side = pickSide(e);
+    if (side !== null) choose(side);
+  }
+});
+renderer.domElement.addEventListener('pointercancel', () => { dragState = null; });
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  orbit.dist = clamp(orbit.dist * (e.deltaY > 0 ? 1.09 : 0.92), 7, 30);
+}, { passive: false });
 
 // ---------- 鍵盤 ----------
 window.addEventListener('keydown', e => {
   if (e.code === 'KeyR') { restart(); return; }
   if (over || won) return;
-  if (e.code === 'ArrowLeft') { setSelectedSide(-1); speakTarget(); }
-  else if (e.code === 'ArrowRight') { setSelectedSide(1); speakTarget(); }
+  if (e.code === 'ArrowLeft') { sidestep(-1); speakTarget(); }
+  else if (e.code === 'ArrowRight') { sidestep(1); speakTarget(); }
   else if (e.code === 'Space' || e.code === 'Enter') {
     e.preventDefault();
     if (selectedSide !== null) choose(selectedSide);
@@ -474,7 +552,7 @@ function animate() {
     if (player.position.y < -9) player.visible = false;
   } else if (!over && !won) {
     // 待機小彈跳
-    player.position.y = 0.4 + (current === 0 ? Math.abs(Math.sin(t * 2.2)) * 0.06 : 0.22);
+    player.position.y = 0.15 + Math.abs(Math.sin(t * 2.2)) * 0.05;
   }
 
   // 碎玻璃物理
@@ -511,6 +589,7 @@ function animate() {
 
   abyssGlow.material.opacity = 0.1 + Math.sin(t * 1.3) * 0.03;
 
+  updateCamera();
   renderer.render(scene, camera);
 }
 
