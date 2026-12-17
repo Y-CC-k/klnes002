@@ -179,6 +179,17 @@ function makeSlime() {
   return { group, bodyG, target: null, thinkAt: 0, hopPhase: Math.random() * 6, stunUntil: 0, hitCd: 0, cellKey: '' };
 }
 
+// 每關主題（循環）：配色＋光源隨關卡變化，火把模式仍會覆蓋為暗色
+const LEVEL_THEMES = [
+  { name: '☀️ 沙漠神殿', bg: 0xf4a261, fogD: 0.015, floor: 0xe9c46a, wall: 0xd4a373, cap: 0xb07d4f, pyr: 0xe9c46a, rock: 0x9c6644, sun: 0xffe5b4, sunI: 1.3, amb: 0xfff1d0, ambI: 0.68 },
+  { name: '🌅 落日峽谷', bg: 0xd95d39, fogD: 0.017, floor: 0xdd8a5a, wall: 0xc1664a, cap: 0xa34d33, pyr: 0xf2b880, rock: 0x7c3f2a, sun: 0xffb27d, sunI: 1.15, amb: 0xffd9b0, ambI: 0.6 },
+  { name: '🌴 綠洲叢林', bg: 0x7fb069, fogD: 0.016, floor: 0xb5c48a, wall: 0x8a9a5b, cap: 0x5f7a4d, pyr: 0xe6d28a, rock: 0x6b7a52, sun: 0xe8f5c8, sunI: 1.2, amb: 0xeaf7d8, ambI: 0.62 },
+  { name: '❄️ 冰霜神殿', bg: 0xa8dadc, fogD: 0.014, floor: 0xeaf6f6, wall: 0xbcd9e8, cap: 0x8fb8d8, pyr: 0xffffff, rock: 0x7d9bbd, sun: 0xdff4ff, sunI: 1.25, amb: 0xeafcff, ambI: 0.66 },
+  { name: '🌙 星空夜殿', bg: 0x1d1b4b, fogD: 0.02, floor: 0x4a4468, wall: 0x6c6490, cap: 0x574f7d, pyr: 0xe9c46a, rock: 0x37315c, sun: 0x9db4ff, sunI: 0.55, amb: 0xb8c4ff, ambI: 0.42 },
+  { name: '🌋 熔岩地穴', bg: 0x330f0a, fogD: 0.019, floor: 0x6b3a2a, wall: 0x8a4b32, cap: 0x6e3520, pyr: 0xff9e5e, rock: 0x3d1f16, sun: 0xff8a5e, sunI: 0.95, amb: 0xffc39e, ambI: 0.5 },
+];
+function themeForLevel(level) { return LEVEL_THEMES[(Math.max(1, level) - 1) % LEVEL_THEMES.length]; }
+
 function buildLevel() {
   while (mazeGroup.children.length > 0) mazeGroup.remove(mazeGroup.children[0]);
   wallBoxes = [];
@@ -199,10 +210,21 @@ function buildLevel() {
   const totalW = state.cols * state.cellSize;
   const totalD = state.rows * state.cellSize;
 
+  // 本關主題（配色＋光源）
+  const th = themeForLevel(state.level);
+  state.theme = th;
+  if (!state.torchMode) {
+    scene.background.setHex(th.bg);
+    scene.fog.color.setHex(th.bg);
+    scene.fog.density = th.fogD;
+    sunLight.color.setHex(th.sun); sunLight.intensity = th.sunI;
+    ambientLight.color.setHex(th.amb); ambientLight.intensity = th.ambI;
+  }
+
   // 沙漠沙地地板與浮空岩座
   const floorMesh = new THREE.Mesh(
     new THREE.BoxGeometry(totalW + 2.4, 1.0, totalD + 2.4),
-    toonMat(0xe9c46a)
+    toonMat(th.floor)
   );
   floorMesh.position.y = -0.5;
   floorMesh.receiveShadow = true;
@@ -210,7 +232,7 @@ function buildLevel() {
 
   const baseRock = new THREE.Mesh(
     new THREE.ConeGeometry(Math.max(totalW, totalD) * 0.72, 6.5, 8),
-    toonMat(0x9c6644)
+    toonMat(th.rock)
   );
   baseRock.rotation.x = Math.PI;
   baseRock.rotation.y = Math.PI / 8;
@@ -218,8 +240,8 @@ function buildLevel() {
   mazeGroup.add(baseRock);
 
   // 建立沙岩磚牆、神殿石柱與金字塔角塔
-  const wallMat = toonMat(0xd4a373);
-  const capMat = toonMat(0xb07d4f);
+  const wallMat = toonMat(th.wall);
+  const capMat = toonMat(th.cap);
   const cs = state.cellSize;
 
   const openCells = [];
@@ -239,7 +261,7 @@ function buildLevel() {
 
         // 牆頂裝飾石板或角落小金字塔
         if (isCorner) {
-          const pyr = new THREE.Mesh(new THREE.ConeGeometry(cs * 0.72, 1.4, 4), toonMat(0xe9c46a));
+          const pyr = new THREE.Mesh(new THREE.ConeGeometry(cs * 0.72, 1.4, 4), toonMat(th.pyr));
           pyr.position.set(pos.x, h + 0.7, pos.z);
           pyr.rotation.y = Math.PI / 4;
           pyr.castShadow = true;
@@ -330,6 +352,8 @@ function buildLevel() {
   }
 
   state.totalGems = gems.length;
+  const uiTheme = document.getElementById('ui-theme');
+  if (uiTheme) uiTheme.textContent = state.theme ? state.theme.name : '';
   document.getElementById('ui-level').textContent = state.level;
   document.getElementById('ui-gems').textContent = 0;
   document.getElementById('ui-total-gems').textContent = state.totalGems;
@@ -494,10 +518,14 @@ document.getElementById('btn-torch').addEventListener('click', () => {
     sunLight.intensity = 0.18;
     torchLight.intensity = 3.2;
   } else {
-    scene.background.setHex(0xf4a261);
-    scene.fog.color.setHex(0xf4a261);
-    ambientLight.intensity = 0.68;
-    sunLight.intensity = 1.3;
+    const th = state.theme || LEVEL_THEMES[0]; // 回到本關主題色（非固定沙漠色）
+    scene.background.setHex(th.bg);
+    scene.fog.color.setHex(th.bg);
+    scene.fog.density = th.fogD;
+    ambientLight.color.setHex(th.amb);
+    ambientLight.intensity = th.ambI;
+    sunLight.color.setHex(th.sun);
+    sunLight.intensity = th.sunI;
     torchLight.intensity = 0;
   }
 });
