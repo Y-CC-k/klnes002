@@ -1,6 +1,8 @@
 // desert-3d-maze.js — 沙漠神殿3D走迷宮（移植自 Downloads/desert-3d-maze.html，素材/玩法照原檔）
 // 調整：Three 0.187、移動改 dt 制（原檔為每幀固定步進）、寶石改學習水晶答題（shared wordbank）、新增觸控搖桿。
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
 
@@ -66,19 +68,23 @@ const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.3, 'trian
 
 // 2. 建立卡通沙漠探險家角色與隨身火把光源
 const playerGroup = new THREE.Group();
-const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 8), toonMat(0x2a9d8f));
-cloak.position.y = 0.625;
-cloak.castShadow = true;
-playerGroup.add(cloak);
+const playerBody = new THREE.Group(); playerGroup.add(playerBody); // 可替換的角色本體（火把固定在 playerGroup 上）
+function buildExplorer() {
+  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 8), toonMat(0x2a9d8f));
+  cloak.position.y = 0.625;
+  cloak.castShadow = true;
+  playerBody.add(cloak);
 
-const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), toonMat(0xffddb3));
-head.position.y = 1.4;
-head.castShadow = true;
-playerGroup.add(head);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), toonMat(0xffddb3));
+  head.position.y = 1.4;
+  head.castShadow = true;
+  playerBody.add(head);
 
-const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 0.25, 8), toonMat(0xe9c46a));
-hat.position.y = 1.66;
-playerGroup.add(hat);
+  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 0.25, 8), toonMat(0xe9c46a));
+  hat.position.y = 1.66;
+  playerBody.add(hat);
+}
+buildExplorer();
 
 // 火把與點光源
 const torchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.7, 6), toonMat(0x6d4c41));
@@ -468,6 +474,94 @@ document.getElementById('quiz-submit-btn').addEventListener('click', submitQuiz)
 document.getElementById('quiz-skip-btn').addEventListener('click', () => closeQuiz(false));
 document.getElementById('quiz-speak-btn').addEventListener('click', () => { if (quizCurrent) speakEnglish(quizCurrent.entry.word, { rate: 0.85, interrupt: true }); });
 quizInput.addEventListener('keydown', (e) => { if (e.code === 'Enter') submitQuiz(); e.stopPropagation(); });
+
+// 角色選擇：探險家（程序）／糖豆人（程序，拼字生存戰造型）／characters/ 資料夾 GLB 人物
+const MAZE_CHARACTERS = {
+  santa: 'lazarosv-santa-3183.glb',
+  snowman: 'u_tt01jp30jo-snowman-4528.glb',
+  penguin: 'pixellabs-cute-penguin-5764.glb',
+  gingerbread: 'eiacreations-gingerbread-man-6985.glb',
+  bear: 'tiny_planet_friends_3d-bear-3100.glb',
+  boy: 'tiny_planet_friends_3d-boy-3198.glb',
+};
+function makeBeanCharacter(colorHex, bibText) {
+  const group = new THREE.Group();
+  const bodyG = new THREE.Group(); group.add(bodyG);
+  const col = new THREE.Color(colorHex);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.55, 6, 18), new THREE.MeshStandardMaterial({ color: col, roughness: 0.38 }));
+  body.position.y = 0.98; body.castShadow = true; bodyG.add(body);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, transparent: true, opacity: 0.9 }));
+  belly.scale.set(0.82, 1.0, 0.55); belly.position.set(0, 0.78, 0.30); bodyG.add(belly);
+  const bibCanvas = document.createElement('canvas'); bibCanvas.width = 256; bibCanvas.height = 192;
+  const bx = bibCanvas.getContext('2d');
+  bx.fillStyle = '#ffffff'; bx.beginPath(); bx.roundRect(10, 10, 236, 172, 30); bx.fill();
+  bx.lineWidth = 14; bx.strokeStyle = colorHex; bx.stroke();
+  bx.font = '900 88px "Arial Black", Arial, sans-serif'; bx.textAlign = 'center'; bx.textBaseline = 'middle';
+  bx.fillStyle = '#26304d'; bx.fillText(bibText, 128, 102);
+  const bibTex = new THREE.CanvasTexture(bibCanvas); bibTex.colorSpace = THREE.SRGBColorSpace;
+  [false, true].forEach(isBack => {
+    const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.4), new THREE.MeshBasicMaterial({ map: bibTex, transparent: true }));
+    bib.position.set(0, 0.92, isBack ? -0.515 : 0.545);
+    if (isBack) bib.rotation.y = Math.PI;
+    bodyG.add(bib);
+  });
+  const face = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }));
+  face.scale.set(1.05, 0.82, 0.5); face.position.set(0, 1.32, 0.38); bodyG.add(face);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+  [-0.13, 0.13].forEach(ex => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), eyeMat); e.position.set(ex, 1.36, 0.55); bodyG.add(e); });
+  const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 16, Math.PI), eyeMat);
+  mouth.position.set(0, 1.22, 0.555); mouth.rotation.z = Math.PI; bodyG.add(mouth);
+  [-1, 1].forEach(side => {
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.32, 4, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.42 }));
+    arm.position.set(side * 0.58, 0.98, 0); arm.rotation.z = side * 0.5; arm.castShadow = true; bodyG.add(arm);
+  });
+  return group;
+}
+const charLoader = new GLTFLoader();
+charLoader.setMeshoptDecoder(MeshoptDecoder); // characters/ 的 GLB 可能使用 Meshopt 壓縮
+let playerCharToken = 0;
+function setPlayerCharacter(id) {
+  const token = ++playerCharToken;
+  while (playerBody.children.length) playerBody.remove(playerBody.children[0]);
+  try { localStorage.setItem('desertMazeCharacter', id); } catch (e) {}
+  if (id === 'explorer') { buildExplorer(); return; }
+  if (id === 'bean') {
+    const model = makeBeanCharacter('#ff5da2', '01');
+    const bb = new THREE.Box3().setFromObject(model);
+    const size = bb.getSize(new THREE.Vector3());
+    if (size.y > 0) model.scale.setScalar(1.8 / size.y);
+    const sb = new THREE.Box3().setFromObject(model);
+    const ctr = sb.getCenter(new THREE.Vector3());
+    model.position.set(-ctr.x, -sb.min.y, -ctr.z);
+    playerBody.add(model);
+    return;
+  }
+  const file = MAZE_CHARACTERS[id];
+  if (!file) { buildExplorer(); return; }
+  charLoader.load('characters/' + file, (gltf) => {
+    if (token !== playerCharToken) return; // 已切換到別的角色，忽略過期回呼
+    const model = gltf.scene;
+    const bb = new THREE.Box3().setFromObject(model);
+    const size = bb.getSize(new THREE.Vector3());
+    if (size.y > 0) model.scale.setScalar(1.8 / size.y); // 正規化到目標高度（比照浮島冒險裝飾載入方式）
+    const sb = new THREE.Box3().setFromObject(model);
+    const ctr = sb.getCenter(new THREE.Vector3());
+    model.position.set(-ctr.x, -sb.min.y, -ctr.z); // 置中貼地
+    model.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    playerBody.add(model);
+  }, undefined, () => { if (token === playerCharToken) buildExplorer(); }); // 載入失敗退回探險家
+}
+const charSelectEl = document.getElementById('char-select');
+if (charSelectEl) {
+  charSelectEl.addEventListener('change', () => setPlayerCharacter(charSelectEl.value));
+  try {
+    const saved = localStorage.getItem('desertMazeCharacter');
+    if (saved && saved !== 'explorer' && (saved === 'bean' || MAZE_CHARACTERS[saved])) {
+      charSelectEl.value = saved;
+      setPlayerCharacter(saved);
+    }
+  } catch (e) {}
+}
 
 // 6. 鍵盤、觸控搖桿與 UI 按鈕控制
 const keys = {};
