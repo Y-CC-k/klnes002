@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
+import { makeExplorerCharacter } from '../characters/explorer.js';
 import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
 
@@ -100,21 +101,7 @@ function shoot() {
 // 2. 建立卡通沙漠探險家角色與隨身火把光源
 const playerGroup = new THREE.Group();
 const playerBody = new THREE.Group(); playerGroup.add(playerBody); // 可替換的角色本體（火把固定在 playerGroup 上）
-function buildExplorer() {
-  const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 8), toonMat(0x2a9d8f));
-  cloak.position.y = 0.625;
-  cloak.castShadow = true;
-  playerBody.add(cloak);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), toonMat(0xffddb3));
-  head.position.y = 1.4;
-  head.castShadow = true;
-  playerBody.add(head);
-
-  const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 0.25, 8), toonMat(0xe9c46a));
-  hat.position.y = 1.66;
-  playerBody.add(hat);
-}
+function buildExplorer() { playerBody.add(makeExplorerCharacter()); } // 探險家本體已抽至 characters/explorer.js
 buildExplorer();
 
 // 火把與點光源
@@ -519,7 +506,10 @@ const MAZE_CHARACTERS = {
   penguin: 'pixellabs-cute-penguin-5764.glb',
   gingerbread: 'eiacreations-gingerbread-man-6985.glb',
   bear: 'tiny_planet_friends_3d-bear-3100.glb',
+  bear2: 'wings_of_freedom-bear-3111.glb',
   boy: 'tiny_planet_friends_3d-boy-3198.glb',
+  snowman2: 'pixellabs-snowman-3549.glb',
+  snowman3: 'pixellabs-snowman-3075.glb',
 };
 const charLoader = new GLTFLoader();
 charLoader.setMeshoptDecoder(MeshoptDecoder); // characters/ 的 GLB 可能使用 Meshopt 壓縮

@@ -4,6 +4,7 @@
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
+import { makeExplorerCharacter } from '../characters/explorer.js';
 
     // Web Audio API 合成音效引擎（無需外部音檔，移植自參考 v3）
     class SoundEngine {
@@ -1086,7 +1087,9 @@ import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.j
       bear: 'tiny_planet_friends_3d-bear-3100.glb',
       bear2: 'wings_of_freedom-bear-3111.glb',
       boy: 'tiny_planet_friends_3d-boy-3198.glb',
-      bean: null,
+      snowman3: 'pixellabs-snowman-3075.glb',
+      bean: null, // 程序糖豆人（見 characters/bean.js）
+      explorer: null, // 程序探險家（見 characters/explorer.js）
     };
     let currentCharacter = 'b';
     try {
@@ -1102,8 +1105,8 @@ import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.j
       }
       playerMixer = null;
       playerActions = {};
-      if (charId === 'bean') {
-        const model = makeBeanCharacter('#ff5da2', '01');
+      if (charId === 'bean' || charId === 'explorer') {
+        const model = charId === 'bean' ? makeBeanCharacter('#ff5da2', '01') : makeExplorerCharacter();
         normalizeCharacterModel(model, true);
         playerGroup.add(model);
         playerModel = model;
@@ -1156,8 +1159,8 @@ import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.j
       player2Mixer = null;
       player2Actions = {};
       player2CharId = charId;
-      if (charId === 'bean') {
-        const model = makeBeanCharacter('#38bdf8', '02');
+      if (charId === 'bean' || charId === 'explorer') {
+        const model = charId === 'bean' ? makeBeanCharacter('#38bdf8', '02') : makeExplorerCharacter();
         normalizeCharacterModel(model, true);
         player2Group.add(model);
         player2Model = model;
@@ -1187,7 +1190,7 @@ import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.j
       );
     }
     function ensurePlayer2() {
-      const desired = opponentChar || ['b', 'a', 'c', 'd', 'bean', 'santa', 'snowman', 'penguin', 'gingerbread', 'bear', 'boy'].find((c) => c !== currentCharacter) || 'b';
+      const desired = opponentChar || ['b', 'a', 'c', 'd', 'bean', 'explorer', 'santa', 'snowman', 'snowman2', 'snowman3', 'penguin', 'gingerbread', 'bear', 'bear2', 'boy'].find((c) => c !== currentCharacter) || 'b';
       if (player2CharId !== desired) loadPlayer2Character(desired);
     }
 
