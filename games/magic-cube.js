@@ -38,7 +38,6 @@ scene.add(sun);
 const fill = new THREE.DirectionalLight(0xbfd4ff, 0.5);
 fill.position.set(-8, 4, -6);
 scene.add(fill);
-let ground = null;
 
 // 簡單音效
 let audioCtx = null;
@@ -168,14 +167,8 @@ function buildStage(st) {
     scene.add(mesh);
     pieces.push(piece);
   }
-  // 地面與燈光範圍依尺寸
-  if (ground) { scene.remove(ground); ground.geometry.dispose(); }
+  // 燈光範圍依尺寸（不放地面陰影盤，避免黑色浮影）
   const maxDim = Math.max(W, H, D);
-  ground = new THREE.Mesh(new THREE.CircleGeometry(maxDim * 1.35, 40), new THREE.ShadowMaterial({ opacity: 0.28 }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -H / 2 - 0.02;
-  ground.receiveShadow = true;
-  scene.add(ground);
   sun.position.set(maxDim * 1.4, maxDim * 2.0, maxDim * 0.9);
   const sc = sun.shadow.camera;
   sc.left = -maxDim; sc.right = maxDim; sc.top = maxDim; sc.bottom = -maxDim; sc.far = maxDim * 6;
@@ -639,7 +632,6 @@ function animate() {
   _qYaw.setFromAxisAngle(_Y_AXIS, orbit.yaw);
   _qTilt.setFromAxisAngle(_X_AXIS, -orbit.pitch);
   camera.quaternion.copy(_qYaw).multiply(_qTilt);
-  if (ground) ground.visible = camera.position.y > ground.position.y; // 從底部觀看時隱藏地面避免遮擋
   // 計時器文字（節流到 0.1 秒）
   if (timerRun && !wonRound) {
     const txt = elapsedSec().toFixed(1);
