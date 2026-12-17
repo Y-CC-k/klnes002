@@ -3,6 +3,7 @@
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
 
     // Web Audio API 合成音效引擎（無需外部音檔，移植自參考 v3）
     class SoundEngine {
@@ -1087,51 +1088,6 @@
       boy: 'tiny_planet_friends_3d-boy-3198.glb',
       bean: null,
     };
-    // 糖豆人（比照拼字生存戰造型：膠囊身體＋號碼布，面向 +Z，與 GLB 角色同一套正規化）
-    function makeBeanCharacter(colorHex, bibText) {
-      const group = new THREE.Group();
-      const bodyG = new THREE.Group(); group.add(bodyG);
-      const col = new THREE.Color(colorHex);
-      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.5, 0.55, 6, 18), new THREE.MeshStandardMaterial({ color: col, roughness: 0.38 }));
-      body.position.y = 0.98; body.castShadow = true; bodyG.add(body);
-      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, transparent: true, opacity: 0.9 }));
-      belly.scale.set(0.82, 1.0, 0.55); belly.position.set(0, 0.78, 0.30); bodyG.add(belly);
-      const bibCanvas = document.createElement('canvas'); bibCanvas.width = 256; bibCanvas.height = 192;
-      const bx = bibCanvas.getContext('2d');
-      bx.fillStyle = '#ffffff'; bx.beginPath(); bx.roundRect(10, 10, 236, 172, 30); bx.fill();
-      bx.lineWidth = 14; bx.strokeStyle = colorHex; bx.stroke();
-      bx.font = '900 88px "Arial Black", Arial, sans-serif'; bx.textAlign = 'center'; bx.textBaseline = 'middle';
-      bx.fillStyle = '#26304d'; bx.fillText(bibText, 128, 102);
-      const bibTex = new THREE.CanvasTexture(bibCanvas); bibTex.colorSpace = THREE.SRGBColorSpace;
-      [false, true].forEach(isBack => {
-        const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.4), new THREE.MeshBasicMaterial({ map: bibTex, transparent: true }));
-        bib.position.set(0, 0.92, isBack ? -0.515 : 0.545);
-        if (isBack) bib.rotation.y = Math.PI;
-        bodyG.add(bib);
-      });
-      const face = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 }));
-      face.scale.set(1.05, 0.82, 0.5); face.position.set(0, 1.32, 0.38); bodyG.add(face);
-      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
-      [-0.13, 0.13].forEach(ex => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), eyeMat); e.position.set(ex, 1.36, 0.55); bodyG.add(e); });
-      const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 8, 16, Math.PI), eyeMat);
-      mouth.position.set(0, 1.22, 0.555); mouth.rotation.z = Math.PI; bodyG.add(mouth);
-      [-1, 1].forEach(side => {
-        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.32, 4, 10), new THREE.MeshStandardMaterial({ color: col, roughness: 0.42 }));
-        arm.position.set(side * 0.58, 0.98, 0); arm.rotation.z = side * 0.5; arm.castShadow = true; bodyG.add(arm);
-      });
-      return group;
-    }
-    // 以模型實際邊界調整大小（高度 1.8）、轉向 -Z、置中貼地（GLB 與程序糖豆人共用）
-    function normalizeCharacterModel(model) {
-      const initBox = new THREE.Box3().setFromObject(model);
-      const initSize = initBox.getSize(new THREE.Vector3());
-      if (initSize.y > 0) model.scale.setScalar(1.8 / initSize.y);
-      model.rotation.y = Math.PI;
-      const box = new THREE.Box3().setFromObject(model);
-      const center = box.getCenter(new THREE.Vector3());
-      model.position.set(-center.x, -box.min.y, -center.z);
-      model.userData.baseY = model.position.y;
-    }
     let currentCharacter = 'b';
     try {
       const savedChar = localStorage.getItem('spaceRunnerCharacter');
@@ -1148,7 +1104,7 @@
       playerActions = {};
       if (charId === 'bean') {
         const model = makeBeanCharacter('#ff5da2', '01');
-        normalizeCharacterModel(model);
+        normalizeCharacterModel(model, true);
         playerGroup.add(model);
         playerModel = model;
         return;
@@ -1160,7 +1116,7 @@
           if (token !== playerLoadToken) return; // 已切換到別的角色，忽略過期回呼
           const model = gltf.scene;
 
-          normalizeCharacterModel(model);
+          normalizeCharacterModel(model, true);
 
           playerGroup.add(model);
           playerModel = model;
@@ -1202,7 +1158,7 @@
       player2CharId = charId;
       if (charId === 'bean') {
         const model = makeBeanCharacter('#38bdf8', '02');
-        normalizeCharacterModel(model);
+        normalizeCharacterModel(model, true);
         player2Group.add(model);
         player2Model = model;
         return;
@@ -1213,7 +1169,7 @@
         (gltf) => {
           if (token !== player2LoadToken) return;
           const model = gltf.scene;
-          normalizeCharacterModel(model);
+          normalizeCharacterModel(model, true);
           player2Group.add(model);
           player2Model = model;
           if (gltf.animations && gltf.animations.length) {
