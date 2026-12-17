@@ -10,9 +10,9 @@ const STAGES = [
   { id: '222', name: '2×2×2', w: 2, h: 2, d: 2, desc: '迷你魔方：每一面都是一片顏色。先學會轉前面（F）、右面（R）、上面（U）！', seq: [mvS('z', 1, -1), mvS('x', 1, -1)] },
   { id: '333', name: '3×3×3', w: 3, h: 3, d: 3, desc: '標準三階魔方：挑戰讓六個面都變成單一顏色！', seq: [mvS('x', 2, -1), mvS('y', 2, -1), mvS('z', 2, -1)] },
 ];
-const FACE_DEFS = [ // BoxGeometry 材料順序 [+x,-x,+y,-y,+z,-z]
-  { k: 'px', c: 0xe63946 }, { k: 'nx', c: 0xfb8500 }, { k: 'py', c: 0xf8f9fa },
-  { k: 'ny', c: 0xffd60a }, { k: 'pz', c: 0x2dc653 }, { k: 'nz', c: 0x4361ee },
+const FACE_DEFS = [ // BoxGeometry 材料順序 [+x,-x,+y,-y,+z,-z]（六色拉大明度/色相差距，閃爍下也分得清）
+  { k: 'px', c: 0xd90429 }, { k: 'nx', c: 0xff7b00 }, { k: 'py', c: 0xf8f9fa },
+  { k: 'ny', c: 0xffcf00 }, { k: 'pz', c: 0x00b36b }, { k: 'nz', c: 0x2545e8 },
 ];
 const INNER = 0x23232e;
 const FLAT_COLORS = ['#ef476f','#ffd166','#06d6a0','#118ab2','#9b5de5','#f15bb5','#00c2a8','#fee440','#ff8500'];
@@ -28,8 +28,8 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.45);
 sun.castShadow = true;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xbfd4ff, 0.5);
@@ -318,14 +318,22 @@ function moveLabel(m) {
   return m.kind === 'row' ? `列${m.idx + 1}${m.dir > 0 ? '→' : '←'}` : `欄${m.idx + 1}${m.dir > 0 ? '↓' : '↑'}`;
 }
 
-// ---------- 高亮 ----------
+// ---------- 高亮（黃色描邊，不遮蓋原本顏色） ----------
+const hlEdgeGeo = new THREE.EdgesGeometry(pieceGeo);
+const hlMat = new THREE.LineBasicMaterial({ color: 0xffe45e, transparent: true, opacity: 0.9 });
 function setHighlight(list) {
   clearHighlight();
   hlPieces = list || [];
-  for (const p of hlPieces) for (const mt of p.mesh.material) mt.emissive.setHex(0xff9f1c);
+  for (const p of hlPieces) {
+    const lines = new THREE.LineSegments(hlEdgeGeo, hlMat);
+    p.mesh.add(lines);
+    p._hlLines = lines;
+  }
 }
 function clearHighlight() {
-  for (const p of hlPieces) for (const mt of p.mesh.material) mt.emissiveIntensity = 0;
+  for (const p of hlPieces) {
+    if (p._hlLines) { p.mesh.remove(p._hlLines); p._hlLines = null; }
+  }
   hlPieces = [];
 }
 
@@ -617,10 +625,7 @@ function animate() {
     tw.onUpdate(k);
     if (k >= 1) { tweens.splice(i, 1); tw.onDone && tw.onDone(); }
   }
-  if (hlPieces.length) {
-    const v = 0.32 + 0.22 * Math.sin(performance.now() * 0.008);
-    for (const p of hlPieces) for (const mt of p.mesh.material) mt.emissiveIntensity = v;
-  }
+  if (hlPieces.length) hlMat.opacity = 0.62 + 0.3 * Math.sin(performance.now() * 0.008);
   // 相機環繞
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
   camera.position.set(
