@@ -252,7 +252,7 @@ function buildPlatform(z, mat = stoneMat, width = 7.2) {
 }
 const START_PLATFORM_Z = 8.6;
 const END_PLATFORM_Z = -8.6;
-buildPlatform(START_PLATFORM_Z, enamelMat, 10.2); // 起始地板加大（多人共玩）
+buildPlatform(START_PLATFORM_Z, enamelMat, 12); // 起始地板「左右加寬」（x 軸），前後深度維持 2.0 不變
 buildPlatform(END_PLATFORM_Z);
 
 // ---------- 玻璃橋 ----------
@@ -529,10 +529,15 @@ function onCorrect(st, panel) {
   mark.position.set(0, 0.85, 0);
   panel.mesh.add(mark);
   merges.push({ st, t: 0, panel }); // 左右兩片滑向中央合併成一塊
-  reportClaim(st); // 多人：留下安全記號讓後面的玩家跟著走
+  const followed = !!st.remoteMark; // 跟隨別人留下的安全記號：不計分
   sfxGood();
-  score += 100;
-  $('score').textContent = score;
+  if (followed) {
+    toast('👣 跟著前人的記號走，這階不加分');
+  } else {
+    score += 100;
+    $('score').textContent = score;
+    reportClaim(st); // 多人：第一個走過的人留下記號讓後面的玩家跟著走
+  }
   current++;
   if (current >= STEPS) { winGame(); return; }
   // 合併後站到正中央
@@ -1024,7 +1029,7 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v16',
+  version: 'v17',
   steps,
   choose,
   nextLevel,
