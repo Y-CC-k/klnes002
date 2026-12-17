@@ -14,7 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- 場景 ----------
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9be2ff);
-scene.fog = new THREE.FogExp2(0x9be2ff, 0.011); // 與海洋積木同色系的地平線霧色
+scene.fog = new THREE.FogExp2(0x9be2ff, 0.0085); // 與海洋積木相同的霧濃度與地平線色
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -46,12 +46,13 @@ scene.add(sun);
     vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `varying vec3 vDir; uniform vec3 topColor; uniform vec3 midColor; uniform vec3 bottomColor; uniform vec3 sunDir; uniform vec3 sunColor;
       void main(){
-        float h = clamp(vDir.y, 0.0, 1.0);
-        vec3 col = mix(bottomColor, midColor, smoothstep(0.0, 0.22, h));
-        col = mix(col, topColor, smoothstep(0.22, 0.75, h));
+        float h = vDir.y;
+        // 與海洋積木相同的天空漸層：地平線→天頂快速過渡，只在交界處留薄薄一層水氣
+        vec3 col = mix(bottomColor, topColor, pow(clamp(h, 0.0, 1.0), 0.4));
+        float haze = pow(1.0 - clamp(abs(h), 0.0, 1.0), 6.0);
+        col = mix(col, bottomColor, haze * 0.65);
         float s = max(dot(normalize(vDir), sunDir), 0.0);
-        col += sunColor * pow(s, 220.0) * 1.4;  // 太陽圓盤
-        col += sunColor * pow(s, 10.0) * 0.14;  // 太陽暈光
+        col += sunColor * (pow(s, 350.0) * 1.1 + pow(s, 8.0) * 0.16);  // 太陽圓盤＋暈光
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -102,13 +103,13 @@ const sfxSplash = () => { beep(300, 0.16, 'sine', 0.12, 120); beep(520, 0.1, 'tr
 const waterGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
 waterGeo.rotateX(-Math.PI / 2);
 const waterBase = waterGeo.attributes.position.array.slice();
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x29b6f6, transparent: true, opacity: 0.84, roughness: 0.35, metalness: 0.08, depthWrite: false }));
+const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.6, roughness: 0.35, metalness: 0.08, depthWrite: false }));
 water.receiveShadow = true;
 scene.add(water);
 // 無限海面：遠景大平面延伸到地平線（在近處波浪細節平面之下），與霧色融合成無邊海景
 const farSea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x0277bd, roughness: 0.35, metalness: 0.08 }));
 farSea.rotation.x = -Math.PI / 2;
-farSea.position.y = -0.22;
+farSea.position.y = -0.22; // 低於近景浪谷，才不會蓋住在水面游動的魚
 scene.add(farSea);
 function waveY(x, z, t) { return Math.sin(x * 0.35 + t * 1.4) * 0.09 + Math.cos(z * 0.3 + t * 1.1) * 0.09; }
 
