@@ -213,7 +213,7 @@ function buildPillar(x, z) {
   scene.add(g);
   return g;
 }
-for (const z of [8.6, -8.6]) for (const x of [-3.7, 3.7]) buildPillar(x, z); // 兩端各兩支，共四支
+for (const z of [8.6, -8.6]) for (const x of [-2.2, 2.2]) buildPillar(x, z); // 兩端各兩支，立於平台地面上，共四支
 
 // 起點平台：烤漆金屬（亮面清漆＋金屬反射）；終點平台沿用石材
 const enamelMat = new THREE.MeshPhysicalMaterial({
@@ -710,7 +710,7 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v9',
+  version: 'v10',
   steps,
   choose,
   get current() { return current; },
