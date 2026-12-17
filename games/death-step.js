@@ -80,13 +80,43 @@ abyssGlow.rotation.x = -Math.PI / 2;
 abyssGlow.position.y = -7;
 scene.add(abyssGlow);
 
-// ---------- 視角（拖曳旋轉、滾輪縮放；以四元數定向避免極點翻轉） ----------
+// ---------- 視角（自由環繞／第一人稱／第三人稱；拖曳旋轉、滾輪縮放；以四元數定向避免極點翻轉） ----------
 const orbit = { yaw: 0, pitch: 0.36, dist: 16 };
 const orbitTarget = new THREE.Vector3(0, 0.4, 0.5);
 const wrapPitch = p => ((p % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 const _qYaw = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
 const _X_AXIS = new THREE.Vector3(1, 0, 0), _Y_AXIS = new THREE.Vector3(0, 1, 0);
+const _camTmp = new THREE.Vector3(), _camTmp2 = new THREE.Vector3();
+let camView = 'free'; // free | first | third
+const VIEW_LABELS = { free: '🎥 視角：自由', first: '👁️ 視角：第一人稱', third: '🧍 視角：第三人稱' };
+function cycleView() {
+  camView = camView === 'free' ? 'first' : camView === 'first' ? 'third' : 'free';
+  const b = $('btn-view');
+  if (b) b.textContent = VIEW_LABELS[camView];
+  if (camView !== 'first' && !falling) player.visible = true;
+}
 function updateCamera() {
+  if (camView === 'first') {
+    // 第一人稱：貼近史萊姆眼睛，拖曳可環顧四周
+    player.visible = false;
+    camera.position.set(player.position.x, player.position.y + 0.5, player.position.z);
+    _qYaw.setFromAxisAngle(_Y_AXIS, orbit.yaw);
+    _qTilt.setFromAxisAngle(_X_AXIS, -orbit.pitch);
+    camera.quaternion.copy(_qYaw).multiply(_qTilt);
+    return;
+  }
+  if (camView === 'third') {
+    // 第三人稱：跟在角色後方（+Z），可左右環繞
+    _camTmp.set(player.position.x, player.position.y + 1.1, player.position.z);
+    _camTmp2.set(
+      player.position.x + Math.sin(orbit.yaw) * 5.4,
+      player.position.y + 2.7,
+      player.position.z + Math.cos(orbit.yaw) * 5.4
+    );
+    camera.position.lerp(_camTmp2, 0.16);
+    camera.lookAt(_camTmp);
+    return;
+  }
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
   camera.position.set(
     orbitTarget.x + Math.sin(orbit.yaw) * cp * orbit.dist,
@@ -97,6 +127,7 @@ function updateCamera() {
   _qTilt.setFromAxisAngle(_X_AXIS, -orbit.pitch);
   camera.quaternion.copy(_qYaw).multiply(_qTilt);
 }
+$('btn-view').addEventListener('click', cycleView);
 updateCamera();
 
 // ---------- 音效 ----------
@@ -1059,10 +1090,12 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v18',
+  version: 'v19',
   steps,
   choose,
   nextLevel,
+  cycleView,
+  get camView() { return camView; },
   get current() { return current; },
   get level() { return level; },
   get orbit() { return orbit; },

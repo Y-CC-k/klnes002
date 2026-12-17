@@ -58,6 +58,10 @@
     #multi-status { font-size: 11.5px; color: #9fb2cc; margin-top: 7px; }
     #multi-players { font-size: 11.5px; color: #dbe7f5; margin-top: 5px; line-height: 1.6; }
     @media (max-width: 760px) { #multi-panel { width: 180px; bottom: 44px; } }
+    #btn-view { position: fixed; right: 16px; bottom: 46px; z-index: 12; padding: 9px 16px; border-radius: 999px;
+      border: 1.5px solid rgba(125,211,252,.5); background: rgba(16,20,38,.88); color: #e0f2fe;
+      font-size: 13px; font-weight: 800; cursor: pointer; backdrop-filter: blur(6px); }
+    #btn-view:hover { border-color: #7dd3fc; background: rgba(56,189,248,.22); }
 
     #overlay { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
       background: rgba(6,8,20,.82); backdrop-filter: blur(4px); padding: 16px; pointer-events: none; }
@@ -123,8 +127,10 @@
   </div>
 
   <div id="hint-bar">
-    🖱️ 點玻璃板・拖曳旋轉視角・滾輪縮放 ／ <span class="key">←</span><span class="key">→</span> 移動＋<span class="key">Space</span> 跳躍 ／ <span class="key">R</span> 重來
+    🖱️ 點玻璃板・拖曳旋轉視角・滾輪縮放 ／ <span class="key">←</span><span class="key">→</span> 移動＋<span class="key">Space</span> 跳躍 ／ <span class="key">C</span> 切換視角 ／ <span class="key">R</span> 重來
   </div>
+
+  <button id="btn-view">🎥 視角：自由</button>
 
   <div id="multi-panel">
     <div class="mp-title">👥 多人共玩</div>
@@ -177,6 +183,6 @@
       }
     }
   </script>
-  <script type="module" src="./games/death-step.js?v=18"></script>
+  <script type="module" src="./games/death-step.js?v=19"></script>
 </body>
 </html>
