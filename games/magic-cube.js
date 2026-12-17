@@ -71,7 +71,7 @@ const orbit = { yaw: 0.7, pitch: 0.62, dist: 10 };
 const wrapPitch = p => ((p % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 const _qYaw = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
 const _X_AXIS = new THREE.Vector3(1, 0, 0), _Y_AXIS = new THREE.Vector3(0, 1, 0);
-let dragOrbitOnly = true; // 預設拖曳 = 手動旋轉視角（含上下翻轉）；切換為轉層模式後才在魔方表面拖曳轉層
+let dragOrbitOnly = false; // 預設：在魔方表面拖曳 = 轉層；切到旋轉模式（或右鍵/空白處/按住空格拖曳）= 旋轉視角
 const activePointers = new Map();
 let pinchState = null;
 const tweens = [];
@@ -509,7 +509,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
   if (activePointers.size > 2) return;
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
-  const hit = (e.button === 2 || dragOrbitOnly) ? null : pickPiece(e); // 右鍵/視角模式：永遠旋轉（不用找空白處）
+  const hit = (e.button === 2 || dragOrbitOnly || spaceDown) ? null : pickPiece(e); // 右鍵/視角模式/按住空格：永遠旋轉（不用找空白處）
   if (hit) {
     const piece = hit.object.userData.piece;
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -585,12 +585,15 @@ const endDrag = e => {
   if (dragInfo && e.pointerId === dragInfo.id) dragInfo = null;
 };
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+let spaceDown = false;
 window.addEventListener('keydown', e => {
+  if (e.code === 'Space') { spaceDown = true; e.preventDefault(); }
   if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
   else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
   else if (e.code === 'ArrowUp') orbit.pitch = wrapPitch(orbit.pitch + 0.18);
   else if (e.code === 'ArrowDown') orbit.pitch = wrapPitch(orbit.pitch - 0.18);
 });
+window.addEventListener('keyup', e => { if (e.code === 'Space') spaceDown = false; });
 renderer.domElement.addEventListener('pointerup', endDrag);
 renderer.domElement.addEventListener('pointercancel', endDrag);
 renderer.domElement.addEventListener('wheel', e => {
