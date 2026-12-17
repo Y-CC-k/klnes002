@@ -68,6 +68,8 @@ let wonRound = false;
 let timerStart = 0, timerRun = false;
 let hlPieces = [];
 const orbit = { yaw: 0.7, pitch: 0.62, dist: 10 };
+const _qYaw = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
+const _X_AXIS = new THREE.Vector3(1, 0, 0), _Y_AXIS = new THREE.Vector3(0, 1, 0);
 let dragOrbitOnly = true; // 預設拖曳 = 手動旋轉視角（含上下翻轉）；切換為轉層模式後才在魔方表面拖曳轉層
 const activePointers = new Map();
 let pinchState = null;
@@ -631,7 +633,10 @@ function animate() {
     sp * orbit.dist,
     Math.cos(orbit.yaw) * cp * orbit.dist
   );
-  camera.lookAt(0, 0, 0);
+  // 四元數定向（yaw 繞 Y、pitch 繞 X 取負）：仰角連續翻過正上方/正下方時 up 向量不翻轉，畫面不跳走（取代 lookAt）
+  _qYaw.setFromAxisAngle(_Y_AXIS, orbit.yaw);
+  _qTilt.setFromAxisAngle(_X_AXIS, -orbit.pitch);
+  camera.quaternion.copy(_qYaw).multiply(_qTilt);
   if (ground) ground.visible = camera.position.y > ground.position.y; // 從底部觀看時隱藏地面避免遮擋
   // 計時器文字（節流到 0.1 秒）
   if (timerRun && !wonRound) {

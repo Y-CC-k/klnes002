@@ -624,7 +624,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
   camDrag.x = e.clientX; camDrag.y = e.clientY;
   state.camYaw -= dx * 0.005;
-  state.camPitch = Math.min(Math.PI * 2 - 0.03, Math.max(0.03, state.camPitch + dy * 0.004)); // 完整球面可翻到上方/下方觀看
+  state.camPitch = Math.min(Math.PI - 0.03, Math.max(0.03, state.camPitch + dy * 0.004)); // 完整球面可翻到上方/下方觀看
 });
 const endCamDrag = e => {
   if (!camDrag || e.pointerId !== camDrag.id) return;
@@ -650,6 +650,8 @@ window.addEventListener('resize', () => {
 const clock = new THREE.Clock();
 const _dir = new THREE.Vector3();
 const _camTarget = new THREE.Vector3();
+const _qYawM = new THREE.Quaternion(), _qTiltM = new THREE.Quaternion();
+const _X_AXIS_M = new THREE.Vector3(1, 0, 0), _Y_AXIS_M = new THREE.Vector3(0, 1, 0);
 const _topCam = new THREE.Vector3();
 function animate(now) {
   requestAnimationFrame(animate);
@@ -829,7 +831,10 @@ function animate(now) {
       playerGroup.position.z + Math.cos(state.camYaw) * cp * state.camDist
     );
     camera.position.lerp(_camTarget, 0.12);
-    camera.lookAt(playerGroup.position.x, 0.6, playerGroup.position.z);
+    // 四元數定向取代 lookAt：仰角經過正上方時 up 向量不翻轉、畫面不跳走
+    _qYawM.setFromAxisAngle(_Y_AXIS_M, state.camYaw);
+    _qTiltM.setFromAxisAngle(_X_AXIS_M, -state.camPitch);
+    camera.quaternion.copy(_qYawM).multiply(_qTiltM);
   }
 
   renderer.render(scene, camera);
