@@ -68,7 +68,7 @@ let wonRound = false;
 let timerStart = 0, timerRun = false;
 let hlPieces = [];
 const orbit = { yaw: 0.7, pitch: 0.62, dist: 10 };
-let autoRotate = false, dragOrbitOnly = false; // 自動360°旋轉 / 拖曳皆旋轉視角模式
+let dragOrbitOnly = true; // 預設拖曳 = 手動旋轉視角（含上下翻轉）；切換為轉層模式後才在魔方表面拖曳轉層
 const activePointers = new Map();
 let pinchState = null;
 const tweens = [];
@@ -483,12 +483,6 @@ $('btn-win-next').addEventListener('click', () => {
   if (idx < STAGES.length - 1) loadStage(STAGES[idx + 1], 'guided');
 });
 $('btn-win-close').addEventListener('click', () => $('win-overlay').classList.remove('active'));
-$('btn-autorotate').addEventListener('click', () => {
-  autoRotate = !autoRotate;
-  const b = $('btn-autorotate');
-  b.textContent = autoRotate ? '🔄 自動360°旋轉：開' : '🔄 自動360°旋轉：關';
-  b.classList.toggle('alt', autoRotate);
-});
 $('btn-dragmode').addEventListener('click', () => {
   dragOrbitOnly = !dragOrbitOnly;
   $('btn-dragmode').textContent = dragOrbitOnly ? '🎥 拖曳：旋轉視角模式' : '🖐️ 拖曳：轉層模式';
@@ -535,7 +529,7 @@ renderer.domElement.addEventListener('pointermove', e => {
     const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
     orbit.yaw -= (mx - pinchState.mx) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.004, 0.02, Math.PI * 2 - 0.02);
+    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.006, 0.02, Math.PI * 2 - 0.02);
     const maxDim = Math.max(W, H, D);
     orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), maxDim * 1.3, maxDim * 6 + 12);
     pinchState = { mx, my, dist };
@@ -544,7 +538,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!dragInfo || e.pointerId !== dragInfo.id) return;
   if (dragInfo.kind === 'orbit') {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.004, 0.02, Math.PI * 2 - 0.02); // 完整球面：可翻到正上方與正下方觀看
+    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.006, 0.02, Math.PI * 2 - 0.02); // 手動連續拖曳可翻完整一圈（含正下方）
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
@@ -631,7 +625,6 @@ function animate() {
     for (const p of hlPieces) for (const mt of p.mesh.material) mt.emissiveIntensity = v;
   }
   // 相機環繞
-  if (autoRotate) orbit.yaw += dt * 0.55;
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
   camera.position.set(
     Math.sin(orbit.yaw) * cp * orbit.dist,
