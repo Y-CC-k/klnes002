@@ -285,9 +285,27 @@ function buildLevel() {
   portalRing.position.set(goalPos.x, 1.05, goalPos.z);
   mazeGroup.add(portalRing);
 
-  // 隨機撒下聖甲蟲寶石（學習水晶）
-  const gemCount = Math.min(openCells.length, 4 + state.level * 2);
-  const shuffledCells = openCells.sort(() => Math.random() - 0.5).slice(0, gemCount);
+  // 撒下聖甲蟲寶石（學習水晶）：全迷宮均勻散佈——先按 3×3 區域輪流鋪點保證每角落都有，再補滿總數
+  const gemTarget = Math.min(openCells.length, Math.max(8, Math.min(36, Math.round(openCells.length / 7))));
+  const zoneCols = Math.max(1, Math.ceil(state.cols / 3)), zoneRows = Math.max(1, Math.ceil(state.rows / 3));
+  const buckets = new Map();
+  for (const cell of openCells) {
+    const zk = Math.min(2, Math.floor(cell.c / zoneCols)) + ',' + Math.min(2, Math.floor(cell.r / zoneRows));
+    if (!buckets.has(zk)) buckets.set(zk, []);
+    buckets.get(zk).push(cell);
+  }
+  for (const arr of buckets.values()) arr.sort(() => Math.random() - 0.5);
+  const bucketList = [...buckets.values()];
+  const shuffledCells = [];
+  let round = 0;
+  while (shuffledCells.length < gemTarget) {
+    let progressed = false;
+    for (const arr of bucketList) {
+      if (round < arr.length && shuffledCells.length < gemTarget) { shuffledCells.push(arr[round]); progressed = true; }
+    }
+    if (!progressed) break;
+    round++;
+  }
   shuffledCells.forEach(cell => {
     const gem = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.32, 0),
