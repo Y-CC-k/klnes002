@@ -215,11 +215,18 @@ function buildPillar(x, z) {
 }
 for (const z of [8.6, -8.6]) for (const x of [-3.7, 3.7]) buildPillar(x, z); // 兩端各兩支，共四支
 
+// 起點平台：烤漆金屬（亮面清漆＋金屬反射）；終點平台沿用石材
+const enamelMat = new THREE.MeshPhysicalMaterial({
+  color: 0x1b2b5e, metalness: 0.35, roughness: 0.18,
+  clearcoat: 1.0, clearcoatRoughness: 0.1,
+});
+const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a4468, roughness: 0.7, metalness: 0.15 });
+
 // 起點與終點平台
-function buildPlatform(z) {
+function buildPlatform(z, mat = stoneMat) {
   const m = new THREE.Mesh(
     new THREE.BoxGeometry(5.4, 0.35, 2.0),
-    new THREE.MeshStandardMaterial({ color: 0x3a4468, roughness: 0.7, metalness: 0.15 })
+    mat
   );
   m.position.set(0, -0.18, z);
   m.receiveShadow = true; m.castShadow = true;
@@ -233,7 +240,7 @@ function buildPlatform(z) {
 }
 const START_PLATFORM_Z = 8.6;
 const END_PLATFORM_Z = -8.6;
-buildPlatform(START_PLATFORM_Z);
+buildPlatform(START_PLATFORM_Z, enamelMat);
 buildPlatform(END_PLATFORM_Z);
 
 // ---------- 玻璃橋 ----------
@@ -244,6 +251,8 @@ const SIDE_X = 1.4; // 兩片玻璃間隔拉開，清楚分成左右兩塊
 const stepZ = i => START_Z - i * STEP_GAP; // 7.4 → -6.6
 
 const glassGeo = new THREE.BoxGeometry(1.9, 0.14, 1.25);
+const glassEdgeGeo = new THREE.EdgesGeometry(glassGeo);
+const glassEdgeMat = new THREE.LineBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.55 });
 const labelGeo = new THREE.PlaneGeometry(1.85, 0.95);
 const frameGeo = new THREE.BoxGeometry(1.95, 0.07, 0.2);
 const frameMat = new THREE.MeshStandardMaterial({ color: 0x1b2340, roughness: 0.6, metalness: 0.3 });
@@ -286,15 +295,20 @@ function nextWordPair() {
 }
 
 function makeGlassPanel(side) {
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x7fd8ff, transparent: true, opacity: 0.3,
-    roughness: 0.12, metalness: 0.1,
-    emissive: 0x0a2740, emissiveIntensity: 0.5,
+  const mat = new THREE.MeshPhysicalMaterial({
+    color: 0x9fe8ff, transparent: true, opacity: 0.22,
+    roughness: 0.06, metalness: 0.0,
+    clearcoat: 1.0, clearcoatRoughness: 0.06,
+    ior: 1.45, side: THREE.DoubleSide,
+    emissive: 0x0a2740, emissiveIntensity: 0.4,
   });
   const mesh = new THREE.Mesh(glassGeo, mat);
   mesh.castShadow = true; mesh.receiveShadow = true;
   mesh.position.x = side * SIDE_X;
   mesh.userData.side = side;
+  // 玻璃邊線：讓每一片讀起來是獨立的一片玻璃
+  const edge = new THREE.LineSegments(glassEdgeGeo, glassEdgeMat);
+  mesh.add(edge);
   const labelMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
   const label = new THREE.Mesh(labelGeo, labelMat);
   label.rotation.x = -Math.PI / 2;
@@ -696,7 +710,7 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v8',
+  version: 'v9',
   steps,
   choose,
   get current() { return current; },
