@@ -109,7 +109,8 @@ const state = {
   won: false,
   topDownView: false,
   torchMode: false,
-  paused: false
+  paused: false,
+  camYaw: 0, camPitch: 0.88, camDist: 15 // 滑鼠視角：方位/仰角/距離（預設值等同原跟隨位置）
 };
 
 const mazeGroup = new THREE.Group();
@@ -449,6 +450,27 @@ document.getElementById('btn-torch').addEventListener('click', () => {
   }
 });
 
+// 滑鼠視角：拖曳旋轉（方位＋仰角）、滾輪調整遠近（只綁 canvas，不影響 HUD/搖桿）
+let camDrag = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!camDrag || e.pointerId !== camDrag.id) return;
+  const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
+  camDrag.x = e.clientX; camDrag.y = e.clientY;
+  state.camYaw -= dx * 0.005;
+  state.camPitch = Math.min(1.35, Math.max(0.18, state.camPitch + dy * 0.004));
+});
+const endCamDrag = e => { if (camDrag && e.pointerId === camDrag.id) camDrag = null; };
+renderer.domElement.addEventListener('pointerup', endCamDrag);
+renderer.domElement.addEventListener('pointercancel', endCamDrag);
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  state.camDist = Math.min(34, Math.max(6, state.camDist * (e.deltaY > 0 ? 1.09 : 0.92)));
+}, { passive: false });
+
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -524,19 +546,22 @@ function animate(now) {
     portalRing.rotation.y += 0.03;
   }
 
-  // 攝影機視角切換 (第三人稱斜角跟隨 vs 全景俯瞰)
+  // 攝影機視角切換 (第三人稱斜角跟隨 vs 全景俯瞰)，兩者皆可滑鼠旋轉/縮放
   if (state.topDownView) {
-    const height = state.cols * 2.15;
-    _topCam.set(0, height, 4.5);
+    const scale = state.camDist / 15;
+    const height = state.cols * 2.15 * scale;
+    const zoff = 4.5 * scale;
+    _topCam.set(Math.sin(state.camYaw) * zoff, height, Math.cos(state.camYaw) * zoff);
     camera.position.lerp(_topCam, 0.08);
     camera.lookAt(0, 0, 0);
   } else {
+    const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
     _camTarget.set(
-      playerGroup.position.x,
-      11.5,
-      playerGroup.position.z + 9.5
+      playerGroup.position.x + Math.sin(state.camYaw) * cp * state.camDist,
+      Math.max(1.2, sp * state.camDist),
+      playerGroup.position.z + Math.cos(state.camYaw) * cp * state.camDist
     );
-    camera.position.lerp(_camTarget, 0.1);
+    camera.position.lerp(_camTarget, 0.12);
     camera.lookAt(playerGroup.position.x, 0.6, playerGroup.position.z);
   }
 
