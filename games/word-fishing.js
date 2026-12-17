@@ -1061,14 +1061,18 @@ function animate() {
     r.mesh.position.y = waveY(r.mesh.position.x, r.mesh.position.z, t) + 0.05;
     if (r.t >= 1) { scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); rings.splice(i, 1); }
   }
-  // 相機環繞（以四元數定向避免極點翻轉跳畫面，角度取餘可連續轉）
+  // 相機環繞（以四元數定向避免極點翻轉跳畫面，角度取餘可連續轉；lookAt 隨角度轉動，可俯視海面下方）
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
   camera.position.set(
     Math.sin(orbit.yaw) * cp * orbit.dist,
     sp * orbit.dist + 1.2,
     Math.cos(orbit.yaw) * cp * orbit.dist
   );
-  camera.lookAt(0, 0.4, 0);
+  camera.lookAt(
+    camera.position.x - Math.sin(orbit.yaw) * cp,
+    camera.position.y - sp,
+    camera.position.z - Math.cos(orbit.yaw) * cp
+  );
   renderer.render(scene, camera);
 }
 nextRound(true);
