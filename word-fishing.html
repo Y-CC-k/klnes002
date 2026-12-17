@@ -53,6 +53,14 @@
   .coll-chip .zh { color:#a9cbe8; font-weight:600; }
   #hint-panel { right:14px; bottom:14px; font-size:12.5px; line-height:1.75; color:#c3d9ec; max-width:300px; }
   #hint-panel a { color:#ffd93d; font-weight:800; text-decoration:none; }
+  #boat-gallery { right:14px; top:14px; width:340px; max-width:calc(100vw - 28px); max-height:calc(100vh - 140px); overflow-y:auto; display:none; }
+  #boat-gallery.show { display:block; }
+  #boat-gallery h3 { margin:0 0 8px; font-size:15px; color:#7dd3fc; }
+  .boat-card { display:flex; align-items:center; flex-wrap:wrap; gap:10px; width:100%; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.18); border-radius:12px; padding:8px 10px; margin-bottom:8px; }
+  .boat-card.current { border-color:#2ec4b6; background:rgba(46,196,182,.15); }
+  .boat-chip { width:44px; height:22px; border-radius:6px 6px 2px 2px; flex:none; box-shadow:inset 0 -6px 0 rgba(0,0,0,.18); }
+  .boat-name { font-weight:900; white-space:nowrap; }
+  .boat-desc { flex:1; min-width:130px; font-size:12px; color:#a9cbe8; line-height:1.5; }
   #toast {
     position:absolute; left:50%; top:18%; transform:translateX(-50%) translateY(-8px);
     background:rgba(8,32,54,.92); border:2px solid #2ec4b6; color:#fff; font-weight:900; font-size:17px;
@@ -130,6 +138,18 @@
     <div style="font-size:12px;color:#a9cbe8;">📖 圖鑑進度 <b id="ui-coll-count" style="color:#ffd93d;">0</b> <span id="ui-coll-total"></span></div>
     <div id="progress-wrap"><div id="progress-fill"></div></div>
     <div class="row">
+      <label>🚤 船
+        <select id="boat-select">
+          <option value="classic" selected>🛶 經典木船</option>
+          <option value="speedboat">🚤 紅色快艇</option>
+          <option value="sailblue">⛵ 藍帆小艇</option>
+          <option value="pink">🌸 粉紅小船</option>
+          <option value="workboat">🎣 釣魚工作船</option>
+        </select>
+      </label>
+      <button id="btn-boat-gallery" class="ghost">🖼️ 船圖庫</button>
+    </div>
+    <div class="row">
       <button id="btn-collection" class="alt">🐠 打開水族箱圖鑑</button>
       <button id="btn-dragmode" class="ghost">🖐️ 拖曳：控制浮標</button>
     </div>
@@ -145,6 +165,15 @@
     </div>
   </div>
 
+  <div id="boat-gallery" class="panel">
+    <h3>🖼️ 船隻圖庫</h3>
+    <div style="font-size:12px;color:#a9cbe8;line-height:1.6;margin-bottom:8px;">每種船都有不同船身顏色與外觀，點「選擇」立刻換船出海釣魚！</div>
+    <div id="boat-grid"></div>
+    <div class="row" style="margin-top:10px;">
+      <button id="btn-boat-close" class="ghost">關閉</button>
+    </div>
+  </div>
+
   <div id="hint-panel" class="panel">
     <div>🖱️ <strong>滑鼠移動 / 觸控拖曳</strong>：移動浮標（浮標靠近魚，魚會被吸引游過來）</div>
     <div>🎯 讓「身上標著目標單字」的魚咬勾；釣錯魚不會扣分，但連續答對獎勵中斷</div>
@@ -154,6 +183,6 @@
 
   <div id="toast"></div>
 
-  <script type="module" src="./games/word-fishing.js?v=2"></script>
+  <script type="module" src="./games/word-fishing.js?v=3"></script>
 </body>
 </html>
