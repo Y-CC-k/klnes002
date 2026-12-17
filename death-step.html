@@ -42,10 +42,27 @@
     .key { display: inline-block; padding: 0 6px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3);
       border-radius: 6px; font-weight: 800; font-size: 11.5px; }
 
+    /* 多人面板（左下） */
+    #multi-panel { position: fixed; left: 16px; bottom: 46px; z-index: 12; width: 224px;
+      background: rgba(16,20,38,.88); border: 2px solid rgba(255,255,255,.16); border-radius: 16px;
+      padding: 10px 12px; backdrop-filter: blur(6px); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+    #multi-panel .mp-title { font-size: 13px; font-weight: 900; color: #7dd3fc; margin-bottom: 8px; }
+    #multi-panel input { width: 100%; margin-bottom: 6px; padding: 7px 9px; border-radius: 9px;
+      border: 1.5px solid rgba(125,211,252,.4); background: #0f172a; color: #e0f2fe; font-size: 12.5px; outline: none; }
+    #multi-panel input:focus { border-color: #7dd3fc; }
+    .mp-row { display: flex; gap: 6px; }
+    .mp-row button { flex: 1; padding: 7px 8px; border: none; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg,#38bdf8,#818cf8); color: #0f1724; }
+    .mp-row button:disabled { opacity: .6; cursor: default; }
+    #btn-multi-leave { background: rgba(255,255,255,.12); color: #dbe7f5; border: 1px solid rgba(255,255,255,.24); }
+    #multi-status { font-size: 11.5px; color: #9fb2cc; margin-top: 7px; }
+    #multi-players { font-size: 11.5px; color: #dbe7f5; margin-top: 5px; line-height: 1.6; }
+    @media (max-width: 760px) { #multi-panel { width: 180px; bottom: 44px; } }
+
     #overlay { position: fixed; inset: 0; z-index: 40; display: none; align-items: center; justify-content: center;
-      background: rgba(6,8,20,.82); backdrop-filter: blur(4px); padding: 16px; }
+      background: rgba(6,8,20,.82); backdrop-filter: blur(4px); padding: 16px; pointer-events: none; }
     #overlay.active { display: flex; }
-    #ov-card { width: min(440px, 100%); background: linear-gradient(165deg, #1b2244, #10142c); border: 3px solid #ffd93d;
+    #ov-card { pointer-events: auto; width: min(440px, 100%); background: linear-gradient(165deg, #1b2244, #10142c); border: 3px solid #ffd93d;
       border-radius: 24px; padding: 26px 28px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.6); }
     #ov-icon { font-size: 52px; line-height: 1; margin-bottom: 8px; }
     #ov-title { margin: 0 0 8px; font-size: 26px; color: #ffd93d; }
@@ -99,6 +116,18 @@
     🖱️ 點玻璃板・拖曳旋轉視角・滾輪縮放 ／ <span class="key">←</span><span class="key">→</span> 移動＋<span class="key">Space</span> 跳躍 ／ <span class="key">R</span> 重來
   </div>
 
+  <div id="multi-panel">
+    <div class="mp-title">👥 多人共玩</div>
+    <input id="nick-input" maxlength="12" placeholder="你的暱稱" />
+    <input id="room-input" maxlength="16" placeholder="房間代碼" value="DEATH01" />
+    <div class="mp-row">
+      <button id="btn-multi">🎮 進入房間</button>
+      <button id="btn-multi-leave" style="display:none;">🚪 離開</button>
+    </div>
+    <div id="multi-status">單人模式</div>
+    <div id="multi-players"></div>
+  </div>
+
   <div id="overlay">
     <div id="ov-card">
       <div id="ov-icon">💀</div>
@@ -106,6 +135,7 @@
       <p id="ov-msg"></p>
       <div class="ov-btns">
         <button id="btn-retry">再玩一次</button>
+        <button id="btn-next-level">➡️ 下一關</button>
         <a id="btn-home" href="./index.html">🏠 回大廳</a>
       </div>
     </div>
@@ -136,6 +166,6 @@
       }
     }
   </script>
-  <script type="module" src="./games/death-step.js?v=15"></script>
+  <script type="module" src="./games/death-step.js?v=16"></script>
 </body>
 </html>

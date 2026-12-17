@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { speakEnglish } from '../shared/utils.js';
 import { loadDocumentBank, docWordsFor, weeksOf } from '../shared/wordbank.js';
+import { FIREBASE_CONFIG } from '../shared/firebase-config.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -234,16 +235,16 @@ const enamelMat = new THREE.MeshPhysicalMaterial({
 const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3a4468, roughness: 0.7, metalness: 0.15 });
 
 // 起點與終點平台
-function buildPlatform(z, mat = stoneMat) {
+function buildPlatform(z, mat = stoneMat, width = 7.2) {
   const m = new THREE.Mesh(
-    new THREE.BoxGeometry(7.2, 0.35, 2.0),
+    new THREE.BoxGeometry(width, 0.35, 2.0),
     mat
   );
   m.position.set(0, -0.18, z);
   m.receiveShadow = true; m.castShadow = true;
   scene.add(m);
   const rim = new THREE.Mesh(
-    new THREE.BoxGeometry(7.4, 0.08, 0.16),
+    new THREE.BoxGeometry(width + 0.2, 0.08, 0.16),
     new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0ea5e9, emissiveIntensity: 0.9 })
   );
   rim.position.set(0, 0.02, z - 0.95);
@@ -251,7 +252,7 @@ function buildPlatform(z, mat = stoneMat) {
 }
 const START_PLATFORM_Z = 8.6;
 const END_PLATFORM_Z = -8.6;
-buildPlatform(START_PLATFORM_Z, enamelMat);
+buildPlatform(START_PLATFORM_Z, enamelMat, 10.2); // 起始地板加大（多人共玩）
 buildPlatform(END_PLATFORM_Z);
 
 // ---------- 玻璃橋 ----------
@@ -391,6 +392,7 @@ function buildSteps() {
     scene.add(group);
     steps.push({ group, left, right, target: pair.target, correctSide, done: false });
   }
+  applyClaimsToSteps(); // 套用多人房間中別人走過的記號
 }
 function disposeSteps() {
   for (const s of steps) {
@@ -408,27 +410,40 @@ function disposeSteps() {
 // ---------- 玩家 ----------
 const player = new THREE.Group();
 {
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.32, 0.5, 6, 14),
-    new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.4 })
-  );
-  body.position.y = 0.62; body.castShadow = true;
+  // 史萊姆角色：壓扁的果凍身體＋肚皮＋大眼睛＋微笑（面向 -Z 前進方向）
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x57cc4a, roughness: 0.32 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), bodyMat);
+  body.scale.set(1.06, 0.8, 0.96);
+  body.position.y = 0.34;
+  body.castShadow = true;
   player.add(body);
-  const face = new THREE.Mesh(
-    new THREE.SphereGeometry(0.3, 14, 12),
-    new THREE.MeshStandardMaterial({ color: 0xffe9a8, roughness: 0.5 })
+  const belly = new THREE.Mesh(
+    new THREE.SphereGeometry(0.26, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0xb8f7a8, roughness: 0.45 })
   );
-  face.scale.set(1, 0.8, 0.55); face.position.set(0, 0.95, 0.26);
-  player.add(face);
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x141824 });
-  [-0.1, 0.1].forEach(ex => {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eyeMat);
-    e.position.set(ex, 1.0, 0.46);
+  belly.scale.set(0.95, 0.6, 0.5);
+  belly.position.set(0, 0.26, -0.32);
+  player.add(belly);
+  const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+  [-0.15, 0.15].forEach(ex => {
+    const w = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), whiteMat);
+    w.position.set(ex, 0.44, -0.33);
+    player.add(w);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+    e.position.set(ex, 0.45, -0.4);
     player.add(e);
   });
+  const mouth = new THREE.Mesh(
+    new THREE.TorusGeometry(0.1, 0.022, 8, 16, Math.PI),
+    eyeMat
+  );
+  mouth.position.set(0, 0.3, -0.4);
+  mouth.rotation.z = Math.PI; // 微笑（半圓開口朝上）
+  player.add(mouth);
 }
 player.position.set(0, 0.15, START_PLATFORM_Z);
-player.scale.setScalar(1.35); // 放大角色讓遠景也看得清楚
+player.scale.setScalar(1.35 * 3 / 5); // 3/5 大小
 scene.add(player);
 
 // ---------- 遊戲狀態 ----------
@@ -449,7 +464,7 @@ function updateCard() {
   if (!st) return;
   $('card-zh').textContent = st.target.zh || st.target.chinese;
   $('card-pron').textContent = st.target.pron || st.target.phonetic || '';
-  $('step-count').textContent = `${current + 1} / ${STEPS} 階`;
+  $('step-count').textContent = `第 ${level} 關 · ${current + 1} / ${STEPS} 階`;
 }
 
 // ---------- 互動 ----------
@@ -514,6 +529,7 @@ function onCorrect(st, panel) {
   mark.position.set(0, 0.85, 0);
   panel.mesh.add(mark);
   merges.push({ st, t: 0, panel }); // 左右兩片滑向中央合併成一塊
+  reportClaim(st); // 多人：留下安全記號讓後面的玩家跟著走
   sfxGood();
   score += 100;
   $('score').textContent = score;
@@ -530,6 +546,7 @@ function onCorrect(st, panel) {
 
 function onWrong(st, panel) {
   over = true;
+  if (multiEnabled && multi) multi.update(multi.playerRef, { alive: false, updatedAt: Date.now() }).catch(() => {});
   shatter(panel);
   // 橋上所有尚未答過的玻璃依距離依序碎裂（已答對留下記號的不碎）
   const seq = roundSeq;
@@ -595,15 +612,15 @@ function showOverlay(isWin, wordEntry) {
   $('ov-icon').textContent = isWin ? '🏆' : '💀';
   $('ov-title').textContent = isWin ? '走過死神階梯！' : '踩錯玻璃了！';
   $('ov-msg').innerHTML = isWin
-    ? `你成功走到對面高塔！<br>總分 <b>${score}</b>`
-    : `正確答案是 <b>${wordEntry.word}</b>（${wordEntry.zh}）<br>本局分數 <b>${score}</b>`;
+    ? `第 ${level} 關完成！你成功走到對面高塔！<br>總分 <b>${score}</b>`
+    : `正確答案是 <b>${wordEntry.word}</b>（${wordEntry.zh || wordEntry.chinese}）<br>本局分數 <b>${score}</b>`;
   $('overlay').classList.add('active');
   if (isWin) speakEnglish('Great job! You survived the glass bridge.', { rate: 0.9 });
   else speakEnglish(wordEntry.word, { rate: 0.85, interrupt: true });
 }
 
 // ---------- 重新開始 ----------
-function restart() {
+function restart(resetScore = true) {
   roundSeq++;
   wordPool = []; // 重新依目前年級/週次範圍抽題
   merges.length = 0;
@@ -612,10 +629,10 @@ function restart() {
   for (const s of shards) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
   shards.length = 0;
   hop = null;
-  current = 0; score = 0;
+  current = 0;
+  if (resetScore) { score = 0; $('score').textContent = '0'; }
   busy = false; over = false; won = false; falling = false;
   selectedSide = null;
-  $('score').textContent = '0';
   player.position.set(0, 0.15, START_PLATFORM_Z);
   player.rotation.set(0, 0, 0);
   player.visible = true;
@@ -683,6 +700,188 @@ function speakTarget() {
   if (st) speakEnglish(st.target.word, { rate: 0.85, interrupt: true });
 }
 $('btn-speak').addEventListener('click', speakTarget);
+
+// ---------- 多人模式（Firebase Realtime Database：共享橋面記號＋玩家位置） ----------
+const MULTI_KEY = 'deathStepMulti';
+let multi = null; // { db, ref, set, update, remove, onValue, roomRef, playerRef }
+let multiNick = '', multiRoom = '', multiOwnId = '';
+let multiEnabled = false;
+const multiPlayers = new Map(); // id -> { group, nick, color, alive, setName, wasAlive }
+const remoteClaims = {}; // `${level}-${idx}` -> { side, nick, color }
+const MULTI_COLORS = [0x38bdf8, 0x2ec4b6, 0xffd93d, 0xff7b00, 0xe63946, 0x9b5de5, 0x4cc9f0, 0x06d6a0];
+function pickMultiColor(id) {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0;
+  return MULTI_COLORS[Math.abs(h) % MULTI_COLORS.length];
+}
+function makeNameSprite(text, colorHex) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  function draw(nick) {
+    x.clearRect(0, 0, 256, 64);
+    x.font = '900 34px "Segoe UI", Arial';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.lineWidth = 7; x.strokeStyle = 'rgba(4,16,34,.9)';
+    x.strokeText(nick, 128, 32);
+    x.fillStyle = '#' + colorHex.toString(16).padStart(6, '0');
+    x.fillText(nick, 128, 32);
+    tex.needsUpdate = true;
+  }
+  draw(text);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(1.5, 0.38, 1);
+  return { sprite: sp, setName: draw };
+}
+function buildRemoteBean(id, nick, colorHex) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.SphereGeometry(0.4, 18, 14),
+    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, transparent: true, opacity: 0.92 })
+  );
+  body.scale.set(1.05, 0.8, 0.95);
+  body.position.y = 0.33;
+  group.add(body);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x181828 });
+  [-0.14, 0.14].forEach(ex => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+    e.position.set(ex, 0.44, -0.33);
+    group.add(e);
+  });
+  const name = makeNameSprite(nick, colorHex);
+  name.sprite.position.y = 1.05;
+  group.add(name.sprite);
+  group.scale.setScalar(0.81);
+  scene.add(group);
+  return { group, setName: name.setName, nick, color: colorHex, alive: true };
+}
+function renderMultiList() {
+  const el = $('multi-players');
+  if (!el) return;
+  let html = '';
+  for (const r of multiPlayers.values()) html += `<div>● ${r.nick || '玩家'}${r.alive === false ? ' 💀' : ''}</div>`;
+  el.innerHTML = html || '<div style="color:#7a8ba3;">尚無其他玩家</div>';
+}
+function syncRemotePlayers(val) {
+  const seen = new Set();
+  for (const [id, p] of Object.entries(val || {})) {
+    if (id === multiOwnId || !p) continue;
+    seen.add(id);
+    let r = multiPlayers.get(id);
+    if (!r) {
+      r = buildRemoteBean(id, p.nick || '玩家', p.color || pickMultiColor(id));
+      multiPlayers.set(id, r);
+    }
+    if (p.nick && p.nick !== r.nick) { r.nick = p.nick; r.setName(p.nick); }
+    r.alive = p.alive !== false;
+    const sameLevel = (parseInt(p.level, 10) || 1) === level;
+    const stepIdx = clamp(parseInt(p.step, 10) || 0, 0, STEPS - 1);
+    r.group.visible = sameLevel && r.alive;
+    if (r.group.visible) r.group.position.set(clamp(parseFloat(p.x) || 0, -6, 6), 0.15, stepZ(stepIdx));
+    if (r.wasAlive === true && r.alive === false) toast(`💀 ${r.nick} 掉下橋了！`);
+    r.wasAlive = r.alive;
+  }
+  for (const [id, r] of multiPlayers) {
+    if (!seen.has(id)) { scene.remove(r.group); multiPlayers.delete(id); }
+  }
+  renderMultiList();
+}
+function applyClaimsToSteps() {
+  for (let i = 0; i < steps.length; i++) {
+    const st = steps[i];
+    if (st.done || st.remoteMark) continue;
+    const cl = remoteClaims[`${level}-${i}`];
+    if (!cl || cl.side !== st.correctSide) continue;
+    const p = cl.side === -1 ? st.left : st.right;
+    p.mat.color.set(0x86efac);
+    p.mat.emissive.set(0x15803d);
+    p.mat.emissiveIntensity = 0.7;
+    const ns = makeNameSprite(cl.nick || '玩家', cl.color || 0x4ade80);
+    ns.sprite.position.set(0, 0.9, 0);
+    p.mesh.add(ns.sprite);
+    st.remoteMark = true;
+  }
+}
+function reportClaim(st) {
+  if (!multiEnabled || !multi) return;
+  const idx = steps.indexOf(st);
+  if (idx < 0) return;
+  multi.set(multi.ref(multi.db, `deathStepRooms/${multiRoom}/claims/${level}-${idx}`), {
+    side: st.correctSide, nick: multiNick, color: pickMultiColor(multiOwnId), at: Date.now(),
+  }).catch(() => {});
+}
+function initMulti() {
+  const nickEl = $('nick-input'), roomEl = $('room-input'), btn = $('btn-multi'),
+        leaveBtn = $('btn-multi-leave'), statusEl = $('multi-status');
+  if (!nickEl || !roomEl || !btn) return;
+  try {
+    const s = JSON.parse(localStorage.getItem(MULTI_KEY) || '{}');
+    if (s.nick) nickEl.value = s.nick;
+    if (s.room) roomEl.value = s.room;
+  } catch (e) {}
+  btn.addEventListener('click', async () => {
+    if (multi) return;
+    multiNick = (nickEl.value || '').trim() || '玩家';
+    multiRoom = (roomEl.value || 'DEATH01').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'DEATH01';
+    multiOwnId = 'ds:' + multiNick + ':' + Math.random().toString(36).slice(2, 7);
+    try { localStorage.setItem(MULTI_KEY, JSON.stringify({ nick: multiNick, room: multiRoom })); } catch (e) {}
+    btn.disabled = true; btn.textContent = '連線中…';
+    try {
+      const [{ initializeApp }, { getDatabase, ref, set, update, remove, onValue, onDisconnect }] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
+      ]);
+      const db = getDatabase(initializeApp(FIREBASE_CONFIG));
+      const roomRef = ref(db, `deathStepRooms/${multiRoom}`);
+      const playerRef = ref(db, `deathStepRooms/${multiRoom}/players/${multiOwnId}`);
+      multi = { db, ref, set, update, remove, onValue, roomRef, playerRef };
+      multiEnabled = true;
+      onDisconnect(playerRef).remove().catch(() => {});
+      await set(playerRef, {
+        nick: multiNick, color: pickMultiColor(multiOwnId), level,
+        step: current, x: player.position.x, alive: !over, score, updatedAt: Date.now(),
+      });
+      onValue(ref(db, `deathStepRooms/${multiRoom}/players`), snap => syncRemotePlayers(snap.val()));
+      onValue(ref(db, `deathStepRooms/${multiRoom}/claims`), snap => {
+        const val = snap.val() || {};
+        for (const k of Object.keys(remoteClaims)) delete remoteClaims[k];
+        Object.assign(remoteClaims, val);
+        applyClaimsToSteps(); // 只補上新記號，不重複標記
+      });
+      btn.textContent = '✅ 已進入 ' + multiRoom;
+      leaveBtn.style.display = '';
+      statusEl.textContent = '🌐 已連線：' + multiRoom;
+      statusEl.style.color = '#2ec4b6';
+      toast('👥 已進入多人房間 ' + multiRoom);
+    } catch (e) {
+      console.warn('多人連線失敗', e);
+      multi = null; multiEnabled = false;
+      btn.disabled = false; btn.textContent = '🎮 進入房間';
+      statusEl.textContent = '⚠️ 連線失敗（維持單人）';
+      statusEl.style.color = '#fca5a5';
+    }
+  });
+  leaveBtn.addEventListener('click', () => {
+    if (multi) multi.remove(multi.playerRef).catch(() => {});
+    multi = null; multiEnabled = false;
+    for (const r of multiPlayers.values()) scene.remove(r.group);
+    multiPlayers.clear();
+    btn.disabled = false; btn.textContent = '🎮 進入房間';
+    leaveBtn.style.display = 'none';
+    statusEl.textContent = '單人模式';
+    statusEl.style.color = '#9fb2cc';
+    renderMultiList();
+  });
+}
+// 自身狀態定期同步（位置、階數、存活）
+setInterval(() => {
+  if (!multiEnabled || !multi) return;
+  multi.update(multi.playerRef, {
+    level, step: current, x: player.position.x, alive: !over, score, updatedAt: Date.now(),
+  }).catch(() => {});
+}, 300);
 
 // ---------- 主迴圈 ----------
 const clock = new THREE.Clock();
@@ -791,6 +990,33 @@ window.addEventListener('resize', () => {
 });
 $('btn-retry').addEventListener('click', restart);
 
+  // ---------- 關卡與場景主題（過關後換景） ----------
+  const THEMES = [
+    { name: '月夜星空', bg: 0x0b1020, abyss: 0xff4d2e, crystalEm: 0x38bdf8, crystal: 0x8be9ff },
+    { name: '紫霞神殿', bg: 0x160b2a, abyss: 0x9d4edd, crystalEm: 0xc084fc, crystal: 0xe9d5ff },
+    { name: '翡翠森林', bg: 0x07140d, abyss: 0x2d6a4f, crystalEm: 0x34d399, crystal: 0xa7f3d0 },
+    { name: '熔岩地穴', bg: 0x1a0806, abyss: 0xff6a3d, crystalEm: 0xfb7185, crystal: 0xffc2d4 },
+    { name: '冰霜神殿', bg: 0x081420, abyss: 0x38bdf8, crystalEm: 0x7dd3fc, crystal: 0xdff4ff },
+  ];
+  let level = 1;
+  function applyTheme() {
+    const th = THEMES[(level - 1) % THEMES.length];
+    scene.background.setHex(th.bg);
+    scene.fog.color.setHex(th.bg);
+    abyssGlow.material.color.setHex(th.abyss);
+    abyssLight.color.setHex(th.abyss);
+    for (const c of crystals) { c.material.emissive.setHex(th.crystalEm); c.material.color.setHex(th.crystal); }
+    const sub = $('subtitle');
+    if (sub) sub.textContent = `第 ${level} 關 · ${th.name}｜看中文提示，選出正確的英文單字玻璃`;
+  }
+  function nextLevel() {
+    level++;
+    applyTheme();
+    restart(false); // 換景重開，分數延續
+  }
+  $('btn-next-level').addEventListener('click', nextLevel);
+  initMulti();
+
 // ---------- 初始化 ----------
 buildSteps();
 updateCard();
@@ -798,10 +1024,12 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v15',
+  version: 'v16',
   steps,
   choose,
+  nextLevel,
   get current() { return current; },
+  get level() { return level; },
   get orbit() { return orbit; },
   get playerX() { return player.position.x; },
   get words() { return activeWords(); },
