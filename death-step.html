@@ -27,6 +27,12 @@
     #card-zh { font-size: clamp(28px, 5vw, 38px); font-weight: 900; color: #ffd93d; line-height: 1.25; margin: 6px 0 0; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
     .card-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 4px; }
     #card-pron { font-size: 14px; color: #7dd3fc; font-weight: 700; }
+    .card-selects { display: flex; justify-content: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .card-selects select {
+      padding: 6px 9px; border-radius: 10px; border: 1.5px solid rgba(125,211,252,.45);
+      background: #0f172a; color: #e0f2fe; font-size: 12.5px; font-weight: 800; outline: none; cursor: pointer;
+    }
+    .card-selects select:hover { border-color: #7dd3fc; }
     #btn-speak { pointer-events: auto; border: 1px solid rgba(125,211,252,.6); background: rgba(56,189,248,.16); color: #e0f2fe;
       border-radius: 999px; padding: 4px 12px; font-size: 14px; cursor: pointer; }
     #btn-speak:hover { background: rgba(56,189,248,.32); }
@@ -73,6 +79,19 @@
         <span id="card-pron"></span>
         <button id="btn-speak" title="唸出單字">🔊 發音</button>
       </div>
+      <div class="card-selects">
+        <label>📖
+          <select id="grade-select">
+            <option value="3" selected>三年級</option>
+            <option value="4">四年級</option>
+            <option value="5">五年級</option>
+            <option value="6">六年級</option>
+          </select>
+        </label>
+        <label>🗓️
+          <select id="week-select"><option value="all">全部週次</option></select>
+        </label>
+      </div>
     </div>
   </div>
 
@@ -117,6 +136,6 @@
       }
     }
   </script>
-  <script type="module" src="./games/death-step.js?v=11"></script>
+  <script type="module" src="./games/death-step.js?v=15"></script>
 </body>
 </html>

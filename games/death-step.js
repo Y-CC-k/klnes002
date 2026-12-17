@@ -3,6 +3,7 @@
 // 上方卡片顯示中文意思與音標；踩對玻璃發光留下記號，踩錯碎裂墜落。
 import * as THREE from 'three';
 import { speakEnglish } from '../shared/utils.js';
+import { loadDocumentBank, docWordsFor, weeksOf } from '../shared/wordbank.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -169,6 +170,7 @@ const brickTex = makeBrickTexture();
 const marbleTex = makeMarbleTexture();
 const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.92 });
 const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.32, metalness: 0.05 });
+const crystals = []; // 柱頂水晶（主迴圈旋轉）
 function makeGraniteTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
@@ -204,6 +206,15 @@ function buildPillar(x, z) {
   cap.position.y = H + 0.24;
   cap.castShadow = true;
   g.add(cap);
+  // 柱上立水晶（頂端旋轉發光）
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.36, 0),
+    new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x38bdf8, emissiveIntensity: 1.5, roughness: 0.15, metalness: 0.1 })
+  );
+  crystal.position.y = H + 0.85;
+  crystal.castShadow = true;
+  g.add(crystal);
+  crystals.push(crystal);
   // 底座花崗岩
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.3, 1.15), graniteMat);
   base.position.y = 0.15;
@@ -275,9 +286,42 @@ function makeLabelTexture(text) {
   return tex;
 }
 
+// ---------- 單字來源：document/grade3-6.json（可選年級＋週次）；載入失敗用備案題庫 ----------
+let wordBank = {};
+let quizGrade = '3';
+let quizWeek = 'all';
+function activeWords() {
+  let list = docWordsFor(wordBank, quizGrade);
+  if (quizWeek !== 'all') {
+    const f = list.filter(w => String(w.week) === String(quizWeek));
+    if (f.length) list = f;
+  }
+  if (!list.length) list = WORD_BANK;
+  return list;
+}
+const gradeSel = $('grade-select'), weekSel = $('week-select');
+function populateWeeks() {
+  const prev = weekSel.value;
+  const weeks = weeksOf(wordBank, quizGrade);
+  weekSel.innerHTML = '<option value="all">全部週次</option>' + weeks.map(w => `<option value="${w}">第${w}週</option>`).join('');
+  weekSel.value = [...weekSel.options].some(o => o.value === prev) ? prev : 'all';
+  quizWeek = weekSel.value;
+}
+gradeSel.addEventListener('change', () => { quizGrade = gradeSel.value; populateWeeks(); restart(); });
+weekSel.addEventListener('change', () => { quizWeek = weekSel.value; restart(); });
+loadDocumentBank({ grades: [3, 4, 5, 6], lettersOnly: true })
+  .then(bank => { wordBank = bank; populateWeeks(); })
+  .catch(() => { wordBank = {}; populateWeeks(); });
+
 let wordPool = [];
 function refillPool() {
-  const arr = WORD_BANK.slice();
+  const seen = new Set();
+  const arr = activeWords().filter(w => {
+    const k = String(w.word).toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
@@ -285,11 +329,13 @@ function refillPool() {
   wordPool = arr;
 }
 function nextWordPair() {
+  const list = activeWords();
   if (wordPool.length < 2) refillPool();
-  const target = wordPool.pop();
+  const target = wordPool.pop() || list[Math.floor(Math.random() * list.length)];
   let decoy = wordPool.pop();
-  if (!decoy || decoy.word === target.word) {
-    decoy = WORD_BANK.find(w => w.word !== target.word) || WORD_BANK[1];
+  if (!decoy || String(decoy.word).toLowerCase() === String(target.word).toLowerCase()) {
+    const others = list.filter(w => String(w.word).toLowerCase() !== String(target.word).toLowerCase());
+    decoy = others.length ? others[Math.floor(Math.random() * others.length)] : target;
   }
   return { target, decoy };
 }
@@ -394,14 +440,15 @@ let won = false;        // 通關
 let falling = false;    // 玩家墜落中
 let selectedSide = null;
 let roundSeq = 0;       // 局數序號：重新開始後讓舊的延遲碎裂略過
+const merges = [];      // 答對後左右兩片玻璃合併的動畫 {st, t}
 let hop = null;         // { from, to, t, dur, arc, onDone }
 const shards = [];      // 碎玻璃
 
 function updateCard() {
   const st = steps[current];
   if (!st) return;
-  $('card-zh').textContent = st.target.zh;
-  $('card-pron').textContent = st.target.pron;
+  $('card-zh').textContent = st.target.zh || st.target.chinese;
+  $('card-pron').textContent = st.target.pron || st.target.phonetic || '';
   $('step-count').textContent = `${current + 1} / ${STEPS} 階`;
 }
 
@@ -466,11 +513,14 @@ function onCorrect(st, panel) {
   const mark = makeCheckSprite();
   mark.position.set(0, 0.85, 0);
   panel.mesh.add(mark);
+  merges.push({ st, t: 0, panel }); // 左右兩片滑向中央合併成一塊
   sfxGood();
   score += 100;
   $('score').textContent = score;
   current++;
   if (current >= STEPS) { winGame(); return; }
+  // 合併後站到正中央
+  startHop(new THREE.Vector3(0, 0.15, st.group.position.z), 0.22, 0.35, null);
   setTimeout(() => {
     setSelectedSide(null);
     updateCard();
@@ -555,6 +605,8 @@ function showOverlay(isWin, wordEntry) {
 // ---------- 重新開始 ----------
 function restart() {
   roundSeq++;
+  wordPool = []; // 重新依目前年級/週次範圍抽題
+  merges.length = 0;
   $('overlay').classList.remove('active');
   disposeSteps();
   for (const s of shards) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
@@ -683,11 +735,47 @@ function animate() {
 
   // 塔頂寶石旋轉與浮動
 
-  // 下一階提示微微起伏
+  // 答對後：左右兩片玻璃滑向中央、拼成一塊完整的安全階
+  for (let i = merges.length - 1; i >= 0; i--) {
+    const m = merges[i];
+    m.t = Math.min(1, m.t + dt / 0.35);
+    const k = m.t * m.t * (3 - 2 * m.t);
+    const x = SIDE_X + (0.95 - SIDE_X) * k; // 1.4 → 0.95（兩片剛好相接）
+    if (m.st.left.mesh.visible) m.st.left.mesh.position.x = -x;
+    if (m.st.right.mesh.visible) m.st.right.mesh.position.x = x;
+    if (m.t > 0.5) {
+      for (const p of [m.st.left, m.st.right]) {
+        if (!p.mesh.visible) continue;
+        p.mat.color.set(0xa7f3c8);
+        p.mat.emissive.set(0x16a34a);
+        p.mat.emissiveIntensity = 0.4;
+        p.mat.opacity = 0.4;
+      }
+      // 錯誤單字淡出，只留正確單字在合併後的玻璃上
+      const other = m.st.left === m.panel ? m.st.right : m.st.left;
+      if (other.mesh.visible && other.labelMat.opacity > 0.1) {
+        other.labelMat.opacity = Math.max(0.1, other.labelMat.opacity - dt * 3);
+      }
+    }
+    if (m.t >= 1) merges.splice(i, 1);
+  }
+
+  // 柱頂水晶旋轉與浮動
+  crystals.forEach((c, i) => {
+    c.rotation.y += dt * 1.4;
+    c.position.y = 6.05 + Math.sin(t * 1.8 + i * 1.3) * 0.08;
+  });
+
+  // 下一階提示微微起伏＋預先亮起（目前的階柔和發光，選邊為黃、已答為綠）
   const st = steps[current];
   if (st && !st.done) {
     st.left.mesh.position.y = Math.sin(t * 2 + 0.4) * 0.015;
     st.right.mesh.position.y = Math.sin(t * 2) * 0.015;
+    const glow = 0.55 + Math.sin(t * 3) * 0.2;
+    for (const [p, s] of [[st.left, -1], [st.right, 1]]) {
+      if (s === selectedSide) { p.mat.emissive.set(0xffd93d); p.mat.emissiveIntensity = 0.95; }
+      else { p.mat.emissive.set(0x0ea5e9); p.mat.emissiveIntensity = glow; }
+    }
   }
 
   abyssGlow.material.opacity = 0.1 + Math.sin(t * 1.3) * 0.03;
@@ -710,9 +798,11 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v11',
+  version: 'v15',
   steps,
   choose,
   get current() { return current; },
   get orbit() { return orbit; },
+  get playerX() { return player.position.x; },
+  get words() { return activeWords(); },
 };
