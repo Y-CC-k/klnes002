@@ -1,40 +1,39 @@
-// death-step.js — 死神階梯（生存：不斷下降的雙排玻璃階梯，每片顯示單字，踩對發光留記號，踩錯碎裂掉落）
+// death-step.js — 死神階梯（v2 重構）
+// 雙塔之間的懸空玻璃橋：每一階左右兩片玻璃各寫一個英文單字，
+// 上方卡片顯示中文意思與音標；踩對玻璃發光留下記號，踩錯碎裂墜落。
 import * as THREE from 'three';
+import { speakEnglish } from '../shared/utils.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ---------- 詞庫（簡化版：15 個常用單字，每個有英文、中文、發音）----------
+// ---------- 單字庫（中文＋音標；玻璃上顯示英文） ----------
 const WORD_BANK = [
   { word: 'apple', zh: '蘋果', pron: '/ˈæp.əl/' },
   { word: 'school', zh: '學校', pron: '/skuːl/' },
-  { word: 'water', zh: '水', pron: '/ˈwɔː.t̬ɚ/' },
+  { word: 'water', zh: '水', pron: '/ˈwɔː.tɚ/' },
   { word: 'friend', zh: '朋友', pron: '/frend/' },
   { word: 'summer', zh: '夏天', pron: '/ˈsʌm.ɚ/' },
   { word: 'tiger', zh: '老虎', pron: '/ˈtaɪ.ɡɚ/' },
   { word: 'happy', zh: '開心的', pron: '/ˈhæp.i/' },
   { word: 'book', zh: '書本', pron: '/bʊk/' },
-  { word: 'chair', zh: '椅子', pron: '/tʃeə(r)/' },
+  { word: 'chair', zh: '椅子', pron: '/tʃɛr/' },
   { word: 'dog', zh: '狗', pron: '/dɔːɡ/' },
   { word: 'cat', zh: '貓', pron: '/kæt/' },
   { word: 'mother', zh: '母親', pron: '/ˈmʌð.ɚ/' },
   { word: 'father', zh: '父親', pron: '/ˈfɑː.ðɚ/' },
   { word: 'teacher', zh: '老師', pron: '/ˈtiːtʃ.ɚ/' },
-  { word: 'student', zh: '學生', pron: '/ˈstjuː.dənt/' },
+  { word: 'student', zh: '學生', pron: '/ˈstuː.dənt/' },
 ];
-
-let currentWordIndex = 0;
-let score = 0;
-let gameOver = false;
-let fallTimer = 0;
-let correctTilesThisRound = 0;
 
 // ---------- 場景 ----------
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d0f1a);
+scene.background = new THREE.Color(0x0b1020);
+scene.fog = new THREE.Fog(0x0b1020, 24, 52);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
-camera.position.set(0, 8, 15);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 220);
+camera.position.set(0, 6.8, 13.2);
+camera.lookAt(0, 0.3, -0.8);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -42,277 +41,486 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-document.body.appendChild(renderer.domElement);
+document.body.prepend(renderer.domElement);
 
 // ---------- 光源 ----------
-scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-sun.position.set(5, 10, 7);
-sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
-scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x1b1030, 0.95));
+const moon = new THREE.DirectionalLight(0xdfe9ff, 1.5);
+moon.position.set(6, 14, 7);
+moon.castShadow = true;
+moon.shadow.mapSize.set(1024, 1024);
+moon.shadow.camera.left = -16; moon.shadow.camera.right = 16;
+moon.shadow.camera.top = 16; moon.shadow.camera.bottom = -16;
+moon.shadow.camera.far = 44;
+scene.add(moon);
+const abyssLight = new THREE.PointLight(0xff6a3d, 1.2, 34);
+abyssLight.position.set(0, -4, 0);
+scene.add(abyssLight);
+
+// ---------- 星空與深淵微光 ----------
+{
+  const n = 240, pos = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, r = 32 + Math.random() * 46;
+    pos[i * 3] = Math.cos(a) * r;
+    pos[i * 3 + 1] = 5 + Math.random() * 32;
+    pos[i * 3 + 2] = Math.sin(a) * r - 8;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xcfe6ff, size: 0.28, transparent: true, opacity: 0.8 })));
+}
+const abyssGlow = new THREE.Mesh(
+  new THREE.CircleGeometry(34, 40),
+  new THREE.MeshBasicMaterial({ color: 0xff4d2e, transparent: true, opacity: 0.12, depthWrite: false })
+);
+abyssGlow.rotation.x = -Math.PI / 2;
+abyssGlow.position.y = -7;
+scene.add(abyssGlow);
+
+// ---------- 音效 ----------
+let audioCtx = null;
+function beep(freq, dur = 0.12, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+const sfxStep = () => beep(520, 0.08, 'triangle', 0.1);
+const sfxGood = () => { beep(660, 0.12, 'triangle', 0.14); beep(990, 0.18, 'sine', 0.12, null, 0.08); };
+const sfxBreak = () => { beep(300, 0.22, 'sawtooth', 0.14, 90); beep(180, 0.3, 'square', 0.1, 60, 0.05); };
+const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.24, 'triangle', 0.14, null, i * 0.1));
+
+// ---------- 雙塔 ----------
+function buildTower(z) {
+  const g = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x2b3352, roughness: 0.9 });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x46538a, roughness: 0.55, metalness: 0.25 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 1.4, 8), stone);
+  base.position.y = -0.7; base.receiveShadow = true; g.add(base);
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 7.2, 8), stone);
+  pillar.position.y = 3.6; pillar.castShadow = true; g.add(pillar);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.35, 1.2, 8), trim);
+  top.position.y = 7.6; top.castShadow = true; g.add(top);
+  const gem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.52, 0),
+    new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x38bdf8, emissiveIntensity: 1.6, roughness: 0.2 })
+  );
+  gem.position.y = 8.7; g.add(gem);
+  g.position.z = z;
+  scene.add(g);
+  return gem;
+}
+const gemA = buildTower(10.2);
+const gemB = buildTower(-10.2);
+
+// 起點與終點平台
+function buildPlatform(z) {
+  const m = new THREE.Mesh(
+    new THREE.BoxGeometry(5.4, 0.35, 2.0),
+    new THREE.MeshStandardMaterial({ color: 0x3a4468, roughness: 0.7, metalness: 0.15 })
+  );
+  m.position.set(0, -0.18, z);
+  m.receiveShadow = true; m.castShadow = true;
+  scene.add(m);
+  const rim = new THREE.Mesh(
+    new THREE.BoxGeometry(5.6, 0.08, 0.16),
+    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0ea5e9, emissiveIntensity: 0.9 })
+  );
+  rim.position.set(0, 0.02, z - 0.95);
+  scene.add(rim);
+}
+const START_PLATFORM_Z = 8.6;
+const END_PLATFORM_Z = -8.6;
+buildPlatform(START_PLATFORM_Z);
+buildPlatform(END_PLATFORM_Z);
+
+// ---------- 玻璃橋 ----------
+const STEPS = 8;
+const STEP_GAP = 2.0;
+const START_Z = 7.4;
+const SIDE_X = 1.15;
+const stepZ = i => START_Z - i * STEP_GAP; // 7.4 → -6.6
+
+const glassGeo = new THREE.BoxGeometry(2.0, 0.14, 1.25);
+const labelGeo = new THREE.PlaneGeometry(1.95, 0.95);
+const frameGeo = new THREE.BoxGeometry(4.65, 0.09, 0.3);
+
+function makeLabelTexture(text) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 512, 256);
+  const t = text.length > 9 ? text.slice(0, 9) : text;
+  x.font = '900 104px "Segoe UI", Arial, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 16; x.strokeStyle = 'rgba(8,20,40,.92)';
+  x.strokeText(t, 256, 132);
+  x.fillStyle = '#eaf6ff';
+  x.fillText(t, 256, 132);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+let wordPool = [];
+function refillPool() {
+  const arr = WORD_BANK.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  wordPool = arr;
+}
+function nextWordPair() {
+  if (wordPool.length < 2) refillPool();
+  const target = wordPool.pop();
+  let decoy = wordPool.pop();
+  if (!decoy || decoy.word === target.word) {
+    decoy = WORD_BANK.find(w => w.word !== target.word) || WORD_BANK[1];
+  }
+  return { target, decoy };
+}
+
+function makeGlassPanel(side) {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x7fd8ff, transparent: true, opacity: 0.34,
+    roughness: 0.12, metalness: 0.1,
+    emissive: 0x0a2740, emissiveIntensity: 0.5,
+  });
+  const mesh = new THREE.Mesh(glassGeo, mat);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.position.x = side * SIDE_X;
+  mesh.userData.side = side;
+  const labelMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
+  const label = new THREE.Mesh(labelGeo, labelMat);
+  label.rotation.x = -Math.PI / 2;
+  label.position.y = 0.085;
+  label.userData.side = side;
+  mesh.add(label);
+  return { mesh, mat, labelMat };
+}
+
+const steps = []; // { group, left, right, target, correctSide, done }
+function buildSteps() {
+  for (let i = 0; i < STEPS; i++) {
+    const pair = nextWordPair();
+    const correctSide = Math.random() < 0.5 ? -1 : 1;
+    const group = new THREE.Group();
+    group.position.z = stepZ(i);
+
+    const left = makeGlassPanel(-1);
+    const right = makeGlassPanel(1);
+    const leftWord = correctSide === -1 ? pair.target : pair.decoy;
+    const rightWord = correctSide === -1 ? pair.decoy : pair.target;
+    left.labelMat.map = makeLabelTexture(leftWord.word);
+    right.labelMat.map = makeLabelTexture(rightWord.word);
+    left.labelMat.needsUpdate = true;
+    right.labelMat.needsUpdate = true;
+    left.word = leftWord; right.word = rightWord;
+
+    const frame = new THREE.Mesh(frameGeo, new THREE.MeshStandardMaterial({ color: 0x1b2340, roughness: 0.6, metalness: 0.3 }));
+    frame.position.y = -0.14;
+    group.add(frame, left.mesh, right.mesh);
+    scene.add(group);
+    steps.push({ group, left, right, target: pair.target, correctSide, done: false });
+  }
+}
+function disposeSteps() {
+  for (const s of steps) {
+    scene.remove(s.group);
+    for (const p of [s.left, s.right]) {
+      if (p.labelMat.map) p.labelMat.map.dispose();
+      p.labelMat.dispose();
+      p.mat.dispose();
+    }
+  }
+  steps.length = 0;
+}
 
 // ---------- 玩家 ----------
 const player = new THREE.Group();
-player.position.y = 1.5;
+{
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(0.32, 0.5, 6, 14),
+    new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.4 })
+  );
+  body.position.y = 0.62; body.castShadow = true;
+  player.add(body);
+  const face = new THREE.Mesh(
+    new THREE.SphereGeometry(0.3, 14, 12),
+    new THREE.MeshStandardMaterial({ color: 0xffe9a8, roughness: 0.5 })
+  );
+  face.scale.set(1, 0.8, 0.55); face.position.set(0, 0.95, 0.26);
+  player.add(face);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x141824 });
+  [-0.1, 0.1].forEach(ex => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), eyeMat);
+    e.position.set(ex, 1.0, 0.46);
+    player.add(e);
+  });
+}
+player.position.set(0, 0.4, START_PLATFORM_Z);
 scene.add(player);
 
-const playerBody = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.4, 0.4, 1.6, 12),
-  new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.4, metalness: 0.1 })
-);
-playerBody.position.y = 0.8;
-player.add(playerBody);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.45, 12, 12),
-  new THREE.MeshStandardMaterial({ color: 0xffd93d, roughness: 0.4, metalness: 0.1 })
-);
-head.position.y = 1.5;
-player.add(head);
-
-// 眼睛
-const eyeMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-[-0.1, 0.1].forEach(side => {
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), eyeMat);
-  eye.position.set(side * 0.25, 0.15, 0.5);
-  head.add(eye);
-});
-
-// ---------- 階梯資訊 ----------
-const STEP_HEIGHT = 2.0;
-const STEP_WIDTH = 2.8;
+// ---------- 遊戲狀態 ----------
+let current = 0;        // 目前第幾階
 let score = 0;
-let gameOver = false;
-let fallTimer = 0;
-let currentWord = null;
-let selectedOption = null;
+let busy = false;       // 跳躍/判定中
+let over = false;       // 失敗
+let won = false;        // 通關
+let falling = false;    // 玩家墜落中
+let selectedSide = null;
+let hop = null;         // { from, to, t, dur, arc, onDone }
+const shards = [];      // 碎玻璃
 
-// ---------- UI 元素 ----------
-$('word-en').textContent = '';
-$('word-zh').textContent = '';
-$('word-pron').textContent = '';
-$('score').textContent = '0';
-$('options').innerHTML = '';
-
-// ---------- 顯示當前單字 ----------
-function showCurrentWord() {
-  currentWord = WORD_BANK[Math.floor(Math.random() * WORD_BANK.length)];
-  $('word-en').textContent = currentWord.word.toUpperCase();
-  $('word-zh').textContent = currentWord.zh;
-  $('word-pron').textContent = currentWord.pron;
+function updateCard() {
+  const st = steps[current];
+  if (!st) return;
+  $('card-zh').textContent = st.target.zh;
+  $('card-pron').textContent = st.target.pron;
+  $('step-count').textContent = `${current + 1} / ${STEPS} 階`;
 }
 
-// ---------- 生成選項牌 ----------
-function generateOptions() {
-  const correctOption = Math.floor(Math.random() * 4); // 正確選項位置 0-3
-  
-  // 打亂 4 個選項：1 正確 + 3 錯誤（從詞庫中隨機選，確保不重複）
-  const wrongWords = WORD_BANK.filter(w => w.word !== currentWord.word);
-  const wrongOpts = [];
-  while (wrongOpts.length < 3) {
-    const rand = wrongWords[Math.floor(Math.random() * wrongWords.length)];
-    if (!wrongOpts.includes(rand)) wrongOpts.push(rand);
-  }
-  
-  const allOpts = [{ ...currentWord, isCorrect: true }, ...wrongOpts.map(w => ({ ...w, isCorrect: false }))];
-  // 打亂順序
-  for (let i = allOpts.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [allOpts[i], allOpts[j]] = [allOpts[j], allOpts[i]];
-  }
-  
-  $('options').innerHTML = '';
-  allOpts.forEach((opt, idx) => {
-    const card = document.createElement('div');
-    card.className = 'option-card' + (idx === correctOption ? ' selected' : '');
-    card.innerHTML = `
-      <div class="letter">${opt.word.toUpperCase()}</div>
-      <div class="zh">${opt.zh}</div>
-    `;
-    card.dataset.index = idx;
-    card.dataset.correct = idx === correctOption;
-    card.addEventListener('click', () => selectOption(idx, card));
-    $('options').appendChild(card);
-  });
-  
-  return correctOption;
-}
-
-// ---------- 玩家選擇 ----------
-let selectedIdx = -1;
-function selectOption(idx, cardElement) {
-  // 移除之前的選中狀態
-  document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
-  
-  selectedIdx = idx;
-  cardElement.classList.add('selected');
-  selectedOption = cardElement;
-  
-  // 檢查是否正確
-  const isCorrect = cardElement.dataset.correct === 'true';
-  handleAnswer(isCorrect);
-}
-
-// ---------- 處理答案 ----------
-function handleAnswer(isCorrect) {
-  if (isCorrect) {
-    // 踩對：分數 + 100，發光留記號，生成新單字
-    score += 100;
-    $('score').textContent = score;
-    
-    // 顯示脈衝效果
-    const pulseEl = document.createElement('div');
-    pulseEl.style.position = 'absolute';
-    pulseEl.style.width = '100%';
-    pulseEl.style.height = '100%';
-    pulseEl.style.borderRadius = '12px';
-    pulseEl.style.background = 'rgba(74,222,128,.4)';
-    pulseEl.style.pointerEvents = 'none';
-    pulseEl.style.animation = 'pulse 0.5s ease-out';
-    selectedOption.appendChild(pulseEl);
-    
-    setTimeout(() => {
-      // 移除已選卡片，生成新單字
-      selectedOption.remove();
-      showCurrentWord();
-      generateOptions();
-    }, 500);
-  } else {
-    // 踩錯：分數扣 200，玻璃碎裂動畫，顯示遊戲結束
-    score = Math.max(0, score - 200);
-    $('score').textContent = score;
-    
-    // 碎裂效果
-    selectedOption.style.transition = 'all 0.3s';
-    selectedOption.style.transform = 'scale(0)';
-    selectedOption.style.opacity = '0';
-    
-    setTimeout(() => {
-      selectedOption.remove();
-      // 顯示遊戲結束面板
-      gameOver = true;
-      $('game-over').style.display = 'flex';
-      $('game-score').textContent = Math.floor(score);
-      // 停止階梯下降，只保持畫面
-      fallTimer = 0;
-    }, 300);
+// ---------- 互動 ----------
+function setSelectedSide(side) {
+  selectedSide = side;
+  const st = steps[current];
+  if (!st) return;
+  for (const [p, s] of [[st.left, -1], [st.right, 1]]) {
+    if (st.done) continue;
+    if (s === side) { p.mat.emissive.set(0xffd93d); p.mat.emissiveIntensity = 0.85; }
+    else { p.mat.emissive.set(0x0a2740); p.mat.emissiveIntensity = 0.5; }
   }
 }
 
-// ---------- 階梯生成 ----------
-function createStepRow(zPos, isLeft) {
-  // 左玻璃板
-  const leftGlass = new THREE.Mesh(
-    new THREE.BoxGeometry(STEP_WIDTH, 0.2, 0.1),
-    new THREE.MeshStandardMaterial({ color: 0x1e3a5f, transparent: true, opacity: 0.9, roughness: 0.3 })
-  );
-  leftGlass.position.set(-STEP_WIDTH / 2 - 0.15, 0.1, zPos);
-  leftGlass.castShadow = true;
-  leftGlass.receiveShadow = true;
-  scene.add(leftGlass);
-  
-  // 右玻璃板
-  const rightGlass = new THREE.Mesh(
-    new THREE.BoxGeometry(STEP_WIDTH, 0.2, 0.1),
-    new THREE.MeshStandardMaterial({ color: 0x1e3a5f, transparent: true, opacity: 0.9, roughness: 0.3 })
-  );
-  rightGlass.position.set(STEP_WIDTH / 2 + 0.15, 0.1, zPos);
-  rightGlass.castShadow = true;
-  rightGlass.receiveShadow = true;
-  scene.add(rightGlass);
-  
-  // 中間光球（顯示當前單字）
-  const glowGeo = new THREE.SphereGeometry(0.35, 12, 12);
-  const glowMat = new THREE.MeshStandardMaterial({
-    color: 0xffd93d,
-    emissive: 0xffd93d,
-    emissiveIntensity: 0.6,
-    roughness: 0.1
+function choose(side) {
+  if (busy || over || won || falling) return;
+  const st = steps[current];
+  if (!st || st.done) return;
+  busy = true;
+  const panel = side === -1 ? st.left : st.right;
+  const targetPos = new THREE.Vector3(side * SIDE_X, 0.22, st.group.position.z);
+  startHop(targetPos, 0.34, 0.85, () => {
+    if (side === st.correctSide) onCorrect(st, panel);
+    else onWrong(st, panel);
   });
-  const glow = new THREE.Mesh(glowGeo, glowMat);
-  glow.position.set(0, 0.5, zPos);
-  glow.castShadow = true;
-  scene.add(glow);
-  
-  // 生成單字選項在兩塊玻璃上
-  // 這裡我們通過 UI 顯示，場景中只顯示單字在玻璃上的文字（簡化處理）
-  
-  return { z: zPos, leftGlass, rightGlass };
 }
 
-// ---------- 初始化第一層
-createStepRow(-3, true);
-createStepRow(3, false);
+function onCorrect(st, panel) {
+  st.done = true;
+  panel.mat.color.set(0x4ade80);
+  panel.mat.emissive.set(0x22c55e);
+  panel.mat.emissiveIntensity = 1.0;
+  panel.mat.opacity = 0.6;
+  sfxGood();
+  score += 100;
+  $('score').textContent = score;
+  current++;
+  if (current >= STEPS) { winGame(); return; }
+  setTimeout(() => {
+    setSelectedSide(null);
+    updateCard();
+    busy = false;
+  }, 380);
+}
 
-// ---------- 輸入 ----------
-const keys = {};
-window.addEventListener('keydown', e => keys[e.code] = true);
-window.addEventListener('keyup', e => keys[e.code] = false);
+function onWrong(st, panel) {
+  over = true;
+  shatter(panel);
+  falling = true;
+  sfxBreak();
+  setTimeout(() => showOverlay(false, st.target), 950);
+}
 
-// 點擊選項（電腦/觸控）
-document.querySelectorAll('.option-card').forEach(card => {
-  card.addEventListener('click', () => {
-    const idx = parseInt(card.dataset.index);
-    selectOption(idx, card);
+function winGame() {
+  won = true;
+  busy = true;
+  score += 300;
+  $('score').textContent = score;
+  const endPos = new THREE.Vector3(0, 0.4, END_PLATFORM_Z);
+  startHop(endPos, 0.7, 1.4, () => {
+    sfxWin();
+    setTimeout(() => showOverlay(true), 350);
   });
+}
+
+function startHop(to, dur, arc, onDone) {
+  hop = { from: player.position.clone(), to: to.clone(), t: 0, dur, arc, onDone };
+  sfxStep();
+}
+
+// ---------- 碎玻璃 ----------
+function shatter(panel) {
+  panel.mesh.visible = false;
+  const base = new THREE.Vector3();
+  panel.mesh.getWorldPosition(base);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x9be2ff, transparent: true, opacity: 0.85, roughness: 0.2 });
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2 + Math.random() * 0.22, 0.05, 0.16 + Math.random() * 0.22),
+      mat.clone()
+    );
+    m.position.copy(base).add(new THREE.Vector3((Math.random() - 0.5) * 1.6, Math.random() * 0.2, (Math.random() - 0.5) * 1.0));
+    scene.add(m);
+    shards.push({
+      mesh: m,
+      vx: (Math.random() - 0.5) * 3.4, vy: 1.6 + Math.random() * 3.2, vz: (Math.random() - 0.5) * 3.4,
+      rx: (Math.random() - 0.5) * 9, rz: (Math.random() - 0.5) * 9, life: 1.5,
+    });
+  }
+}
+
+// ---------- 結算 ----------
+function showOverlay(isWin, wordEntry) {
+  $('ov-icon').textContent = isWin ? '🏆' : '💀';
+  $('ov-title').textContent = isWin ? '走過死神階梯！' : '踩錯玻璃了！';
+  $('ov-msg').innerHTML = isWin
+    ? `你成功走到對面高塔！<br>總分 <b>${score}</b>`
+    : `正確答案是 <b>${wordEntry.word}</b>（${wordEntry.zh}）<br>本局分數 <b>${score}</b>`;
+  $('overlay').classList.add('active');
+  if (isWin) speakEnglish('Great job! You survived the glass bridge.', { rate: 0.9 });
+  else speakEnglish(wordEntry.word, { rate: 0.85, interrupt: true });
+}
+
+// ---------- 重新開始 ----------
+function restart() {
+  $('overlay').classList.remove('active');
+  disposeSteps();
+  for (const s of shards) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
+  shards.length = 0;
+  hop = null;
+  current = 0; score = 0;
+  busy = false; over = false; won = false; falling = false;
+  selectedSide = null;
+  $('score').textContent = '0';
+  player.position.set(0, 0.4, START_PLATFORM_Z);
+  player.rotation.set(0, 0, 0);
+  player.visible = true;
+  buildSteps();
+  updateCard();
+}
+
+// ---------- 滑鼠/觸控點選玻璃 ----------
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+function pickSide(e) {
+  const st = steps[current];
+  if (!st) return null;
+  ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects([st.left.mesh, st.right.mesh], true);
+  if (!hits.length) return null;
+  let obj = hits[0].object;
+  while (obj && obj.userData.side === undefined) obj = obj.parent;
+  return obj ? obj.userData.side : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => {
+  const side = pickSide(e);
+  if (side !== null) choose(side);
 });
 
-// ---------- 遊戲迴圈 ----------
+// ---------- 鍵盤 ----------
+window.addEventListener('keydown', e => {
+  if (e.code === 'KeyR') { restart(); return; }
+  if (over || won) return;
+  if (e.code === 'ArrowLeft') { setSelectedSide(-1); speakTarget(); }
+  else if (e.code === 'ArrowRight') { setSelectedSide(1); speakTarget(); }
+  else if (e.code === 'Space' || e.code === 'Enter') {
+    e.preventDefault();
+    if (selectedSide !== null) choose(selectedSide);
+  }
+});
+function speakTarget() {
+  const st = steps[current];
+  if (st) speakEnglish(st.target.word, { rate: 0.85, interrupt: true });
+}
+$('btn-speak').addEventListener('click', speakTarget);
+
+// ---------- 主迴圈 ----------
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.1);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = performance.now() / 1000;
 
-  if (gameOver) {
-    fallTimer += dt;
-    if (fallTimer > 3) {
-      // 重置遊戲
-      resetGame();
+  // 跳躍補間
+  if (hop) {
+    hop.t += dt / hop.dur;
+    const k = clamp(hop.t, 0, 1);
+    player.position.lerpVectors(hop.from, hop.to, k);
+    player.position.y += Math.sin(k * Math.PI) * hop.arc;
+    player.rotation.z = Math.sin(k * Math.PI) * 0.25;
+    if (k >= 1) {
+      player.rotation.z = 0;
+      const done = hop.onDone;
+      hop = null;
+      if (done) done();
     }
-    renderer.render(scene, camera);
-    return;
+  } else if (falling) {
+    player.position.y -= 9.5 * dt;
+    player.rotation.x += dt * 3.2;
+    player.rotation.z += dt * 2.1;
+    if (player.position.y < -9) player.visible = false;
+  } else if (!over && !won) {
+    // 待機小彈跳
+    player.position.y = 0.4 + (current === 0 ? Math.abs(Math.sin(t * 2.2)) * 0.06 : 0.22);
   }
 
-  // 玩家移動（左右）
-  if (keys['ArrowLeft'] || keys['KeyA']) {
-    player.position.x = clamp(player.position.x - 3 * dt, -5, 5);
-  }
-  if (keys['ArrowRight'] || keys['KeyD']) {
-    player.position.x = clamp(player.position.x + 3 * dt, -5, 5);
-  }
-  if (keys['ArrowUp'] || keys['KeyW']) {
-    player.position.y = clamp(player.position.y + 3 * dt, 1.5, 20);
-  }
-  if (keys['ArrowDown'] || keys['KeyS']) {
-    player.position.y = clamp(player.position.y - 3 * dt, 1.5, 20);
+  // 碎玻璃物理
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const s = shards[i];
+    s.life -= dt;
+    s.vy -= 9 * dt;
+    s.mesh.position.x += s.vx * dt;
+    s.mesh.position.y += s.vy * dt;
+    s.mesh.position.z += s.vz * dt;
+    s.mesh.rotation.x += s.rx * dt;
+    s.mesh.rotation.z += s.rz * dt;
+    s.mesh.material.opacity = Math.max(0, s.life / 1.5) * 0.85;
+    if (s.life <= 0) {
+      scene.remove(s.mesh);
+      s.mesh.geometry.dispose();
+      s.mesh.material.dispose();
+      shards.splice(i, 1);
+    }
   }
 
-  // 階梯下降 - 階層不斷向下移動
-  const fallSpeed = 20 + score * 0.3;
-  
-  // 移除最下方的階梯並生成新層
-  // 簡化：檢查場景中 Z 座標最低的物件
-  
-  // 更新分數顯示
-  $('score').textContent = Math.floor(score);
+  // 塔頂寶石旋轉與浮動
+  gemA.rotation.y += dt * 1.2;
+  gemB.rotation.y -= dt * 1.2;
+  gemA.position.y = 8.7 + Math.sin(t * 1.6) * 0.12;
+  gemB.position.y = 8.7 + Math.cos(t * 1.4) * 0.12;
+
+  // 下一階提示微微起伏
+  const st = steps[current];
+  if (st && !st.done) {
+    st.left.mesh.position.y = Math.sin(t * 2 + 0.4) * 0.015;
+    st.right.mesh.position.y = Math.sin(t * 2) * 0.015;
+  }
+
+  abyssGlow.material.opacity = 0.1 + Math.sin(t * 1.3) * 0.03;
 
   renderer.render(scene, camera);
 }
 
-function resetGame() {
-  gameOver = false;
-  fallTimer = 0;
-  score = 0;
-  $('score').textContent = '0';
-  $('game-over').classList.remove('show');
-  
-  // 清場景中所有階梯物件
-  // 簡化處理：重新開始頁面
-  location.reload();
-}
+window.addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+$('btn-retry').addEventListener('click', restart);
 
-// 開始遊戲
-showCurrentWord();
-generateOptions();
+// ---------- 初始化 ----------
+buildSteps();
+updateCard();
 animate();
