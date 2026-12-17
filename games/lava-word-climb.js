@@ -6,6 +6,7 @@ import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
 import { makeExplorerCharacter } from '../characters/explorer.js';
 import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
+import { multi, multiEnabled, multiOwnId, initMulti, setOwnPlayerPos, broadcastCatch } from './lava-multi.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -29,6 +30,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left = -22; sun.shadow.camera.right = 22; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
 scene.add(sun);
+initMulti({ scene });
 
 // ---------- 無限天空（同釣魚王/海洋積木色系）----------
 {
@@ -243,6 +245,7 @@ function animate() {
     Math.sin(camYaw) * 10, 6, Math.cos(camYaw) * 10
   );
   camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+  if (multiEnabled) setOwnPlayerPos(player.position.x, player.position.y, player.position.z, playerYaw, layer);
   renderer.render(scene, camera);
 }
 nextLayer(true);
@@ -299,11 +302,13 @@ function checkStairLanding() {
     layer = Math.max(layer, idx + 1);
     score += 100;
     toast('✅ 踩對 ' + target.word + '！');
+    broadcastCatch(target.word, true);
     speakEnglish(target.word, { rate: 0.85, interrupt: true });
     nextLayer(false);
   } else {
     hp--;
     toast('❌ 那是 ' + decoy.word + '！');
+    broadcastCatch(decoy.word, false);
     if (hp <= 0) { toast('💀 生命歸零，重新開始'); layer = 0; score = 0; hp = 3; nextLayer(true); }
   }
   updateUI();
