@@ -512,6 +512,7 @@ quizInput.addEventListener('keydown', (e) => { if (e.code === 'Enter') submitQui
 
 // 角色選擇：探險家（程序）／糖豆人（程序，拼字生存戰造型）／characters/ 資料夾 GLB 人物
 const MAZE_CHARACTERS = {
+  a: 'a.glb', b: 'b.glb', c: 'c.glb', d: 'd.glb', // 跑酷賽 A–D 角色（同一資料夾共用）
   santa: 'lazarosv-santa-3183.glb',
   snowman: 'u_tt01jp30jo-snowman-4528.glb',
   penguin: 'pixellabs-cute-penguin-5764.glb',
