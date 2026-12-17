@@ -65,5 +65,5 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 - 改 Firebase 設定只改 `shared/firebase-config.js`；改題庫載入邏輯只改 `shared/wordbank.js`；改各遊戲玩法改 `games/<遊戲>.js`。
 - 素材已去重（刪約 36MB）：`document/eng01|eng02` 是唯一執行時副本；`_source/` 只保留原版唯一檔（docx、考卷 database/questions、高音質 Audio1 原版、full 合輯、Type 音檔等）。考卷圖片引用已正規化到 `document/eng02/images/` 的 canonical 檔。
-- 六款遊戲頁面皆為骨架＋模組拆分：HTML 只剩骨架，邏輯在 `games/*.js`。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。拼字生存戰已進一步抽出 `games/spell/` 的無狀態章節（audio/helpers/worddata）；其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用全域 `G` 與 scene 單例，待狀態模組化後再逐章移出。
+- 八款遊戲頁面皆為骨架＋模組拆分：HTML 只剩骨架，邏輯在 `games/*.js`。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。拼字生存戰已進一步抽出 `games/spell/` 的無狀態章節（audio/helpers/worddata）；其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用全域 `G` 與 scene 單例，待狀態模組化後再逐章移出。
 - `archive/` 內的備份檔不會被 `server.js` 或 GitHub Pages 部署（gitignore），需要時手動搬回根目錄即可。
