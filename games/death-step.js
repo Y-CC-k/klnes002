@@ -252,7 +252,7 @@ function buildPlatform(z, mat = stoneMat, width = 7.2) {
 }
 const START_PLATFORM_Z = 8.6;
 const END_PLATFORM_Z = -8.6;
-buildPlatform(START_PLATFORM_Z, enamelMat, 12); // 起始地板「左右加寬」（x 軸），前後深度維持 2.0 不變
+buildPlatform(START_PLATFORM_Z, enamelMat); // 尺寸維持與終點平台一致（不加寬、不加長）
 buildPlatform(END_PLATFORM_Z);
 
 // ---------- 玻璃橋 ----------
@@ -464,7 +464,7 @@ function updateCard() {
   if (!st) return;
   $('card-zh').textContent = st.target.zh || st.target.chinese;
   $('card-pron').textContent = st.target.pron || st.target.phonetic || '';
-  $('step-count').textContent = `第 ${level} 關 · ${current + 1} / ${STEPS} 階`;
+  $('step-count').textContent = `第 ${level} / ${MAX_LEVELS} 關 · ${current + 1} / ${STEPS} 階`;
 }
 
 // ---------- 互動 ----------
@@ -613,12 +613,40 @@ function shatter(panel) {
 }
 
 // ---------- 結算 ----------
+const SCORE_KEY = 'deathStepScoresV1';
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function loadScores() {
+  try { const a = JSON.parse(localStorage.getItem(SCORE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function saveRun() {
+  const list = loadScores();
+  const nick = multiEnabled ? multiNick : (($('nick-input') && $('nick-input').value.trim()) || '你');
+  list.push({ nick, score, level, ts: Date.now() });
+  list.sort((a, b) => b.score - a.score);
+  const top = list.slice(0, 8);
+  try { localStorage.setItem(SCORE_KEY, JSON.stringify(top)); } catch (e) {}
+  return top;
+}
+function renderLeaderboard(top) {
+  const el = $('leader-board');
+  if (!el) return;
+  const list = top || loadScores();
+  const rows = list.map((r, i) =>
+    `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name">${escapeHtml(r.nick || '玩家')}</span><span class="lb-score">${r.score || 0}</span></div>`
+  ).join('');
+  el.innerHTML = '<div class="lb-title">🏆 排行榜（本機前 8 名）</div>' +
+    (rows || '<div class="lb-empty">還沒有紀錄，完成一局就會上榜！</div>');
+}
 function showOverlay(isWin, wordEntry) {
   $('ov-icon').textContent = isWin ? '🏆' : '💀';
   $('ov-title').textContent = isWin ? '走過死神階梯！' : '踩錯玻璃了！';
   $('ov-msg').innerHTML = isWin
     ? `第 ${level} 關完成！你成功走到對面高塔！<br>總分 <b>${score}</b>`
     : `正確答案是 <b>${wordEntry.word}</b>（${wordEntry.zh || wordEntry.chinese}）<br>本局分數 <b>${score}</b>`;
+  const finalLevel = level >= MAX_LEVELS;
+  $('btn-next-level').style.display = (isWin && !finalLevel) ? '' : 'none';
+  if (!isWin || finalLevel) renderLeaderboard(saveRun()); // 一輪結束才進榜
+  else renderLeaderboard();
   $('overlay').classList.add('active');
   if (isWin) speakEnglish('Great job! You survived the glass bridge.', { rate: 0.9 });
   else speakEnglish(wordEntry.word, { rate: 0.85, interrupt: true });
@@ -1004,6 +1032,7 @@ $('btn-retry').addEventListener('click', restart);
     { name: '冰霜神殿', bg: 0x081420, abyss: 0x38bdf8, crystalEm: 0x7dd3fc, crystal: 0xdff4ff },
   ];
   let level = 1;
+  const MAX_LEVELS = 8;
   function applyTheme() {
     const th = THEMES[(level - 1) % THEMES.length];
     scene.background.setHex(th.bg);
@@ -1012,9 +1041,10 @@ $('btn-retry').addEventListener('click', restart);
     abyssLight.color.setHex(th.abyss);
     for (const c of crystals) { c.material.emissive.setHex(th.crystalEm); c.material.color.setHex(th.crystal); }
     const sub = $('subtitle');
-    if (sub) sub.textContent = `第 ${level} 關 · ${th.name}｜看中文提示，選出正確的英文單字玻璃`;
+    if (sub) sub.textContent = `第 ${level} / ${MAX_LEVELS} 關 · ${th.name}｜看中文提示，選出正確的英文單字玻璃`;
   }
   function nextLevel() {
+    if (level >= MAX_LEVELS) return; // 8 關為上限，結束後看排行榜
     level++;
     applyTheme();
     restart(false); // 換景重開，分數延續
@@ -1029,7 +1059,7 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v17',
+  version: 'v18',
   steps,
   choose,
   nextLevel,

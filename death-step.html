@@ -69,6 +69,16 @@
     #ov-msg { color: #dbe7f5; font-size: 15px; line-height: 1.8; margin: 0 0 20px; }
     #ov-msg b { color: #4ade80; font-size: 18px; }
     .ov-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    #leader-board { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: 14px;
+      padding: 10px 14px; margin: 0 0 18px; text-align: left; }
+    #leader-board .lb-title { font-size: 13.5px; font-weight: 900; color: #ffd93d; margin-bottom: 6px; text-align: center; }
+    #leader-board .lb-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+    #leader-board .lb-row:last-child { border-bottom: none; }
+    #leader-board .lb-rank { width: 22px; font-weight: 900; color: #7dd3fc; text-align: center; }
+    #leader-board .lb-row:first-of-type .lb-rank { color: #ffd93d; }
+    #leader-board .lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+    #leader-board .lb-score { font-weight: 900; color: #4ade80; font-variant-numeric: tabular-nums; }
+    #leader-board .lb-empty { font-size: 12.5px; color: #9fb2cc; text-align: center; }
     #btn-retry { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #0f1724; border: none; padding: 12px 26px;
       border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; }
     #btn-retry:hover { filter: brightness(1.1); }
@@ -133,6 +143,7 @@
       <div id="ov-icon">💀</div>
       <h2 id="ov-title"></h2>
       <p id="ov-msg"></p>
+      <div id="leader-board"></div>
       <div class="ov-btns">
         <button id="btn-retry">再玩一次</button>
         <button id="btn-next-level">➡️ 下一關</button>
@@ -166,6 +177,6 @@
       }
     }
   </script>
-  <script type="module" src="./games/death-step.js?v=17"></script>
+  <script type="module" src="./games/death-step.js?v=18"></script>
 </body>
 </html>
