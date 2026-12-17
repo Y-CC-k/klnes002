@@ -37,7 +37,7 @@ shared/
 document/                   題庫資料（唯一一份，去重後）
   grade3-7.json             年級題庫（遊戲實際讀取）
   eng01/ eng02/             聽力音檔與圖片（grade JSON 內的 audio / image 引用）
-characters/                   人物模型集中處（跑酷 A–D＋聖誕人物：老人/雪人/企鵝/薑餅人/熊/男孩；糖豆人為程序生成同造型）
+characters/                   人物集中處（跑酷 A–D＋聖誕人物 GLB：老人/雪人/企鵝/薑餅人/熊/男孩；bean.js 為共用糖豆人建構＋模型正規化模組）
 christmas/ trees/ suburban/ obstacles/   道具/場景/樹木/建築 GLB 素材
 server.js                   零依賴靜態伺服器 + SQLite 排行榜 API
 firebase.json / firebase.rules.json   Firebase RTDB 規則（單一檔案）
