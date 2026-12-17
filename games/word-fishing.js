@@ -14,7 +14,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // ---------- 場景 ----------
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9be2ff);
-scene.fog = new THREE.FogExp2(0x9be2ff, 0.0085); // 與海洋積木相同的霧濃度與地平線色
+scene.fog = new THREE.FogExp2(0x9be2ff, 0.007); // 極淡霧，讓海天連接像海洋積木一樣乾淨
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -103,13 +103,13 @@ const sfxSplash = () => { beep(300, 0.16, 'sine', 0.12, 120); beep(520, 0.1, 'tr
 const waterGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
 waterGeo.rotateX(-Math.PI / 2);
 const waterBase = waterGeo.attributes.position.array.slice();
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x4fc3f7, transparent: true, opacity: 0.6, roughness: 0.35, metalness: 0.08, depthWrite: false }));
+const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x7fd6f3, transparent: true, opacity: 0.45, roughness: 0.35, metalness: 0.08, depthWrite: false }));
 water.receiveShadow = true;
 scene.add(water);
-// 無限海面：遠景大平面延伸到地平線（在近處波浪細節平面之下），與霧色融合成無邊海景
+// 無限海面：遠景大平面延伸到地平線（位置遠低於近景波浪浪谷，絕對不蓋住在水面游動的魚），與霧色融合成無邊海景
 const farSea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x0277bd, roughness: 0.35, metalness: 0.08 }));
 farSea.rotation.x = -Math.PI / 2;
-farSea.position.y = -0.22; // 低於近景浪谷，才不會蓋住在水面游動的魚
+farSea.position.y = -0.55;
 scene.add(farSea);
 function waveY(x, z, t) { return Math.sin(x * 0.35 + t * 1.4) * 0.09 + Math.cos(z * 0.3 + t * 1.1) * 0.09; }
 
