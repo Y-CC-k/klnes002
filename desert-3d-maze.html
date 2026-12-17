@@ -181,7 +181,19 @@
       border-radius: 50%;
       background: rgba(233,196,106,.9);
     }
-    @media (pointer: coarse) { #joy-base { display: block; } }
+    #shoot-btn {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      font-size: 30px;
+      z-index: 15;
+      display: none;
+      touch-action: none;
+    }
+    @media (pointer: coarse) { #joy-base { display: block; } #shoot-btn { display: block; } }
   </style>
   <script type="importmap">
     {
@@ -239,11 +251,13 @@
       <div><strong>目標</strong>：穿過沙岩迷宮抵達發光傳送門</div>
       <div><strong>提示</strong>：碰到聖甲蟲寶石會出單字題，答對才得分</div>
       <div><strong>史萊姆怪</strong>：在通道裡跳來跳去，碰到會被擊退並 +3 秒，繞開它！</div>
+      <div><strong>空格 / 點擊畫面 / 🎯鈕</strong>：射擊史萊姆（擊殺 -2 秒）</div>
       <div style="margin-top:6px;"><a href="./index.html">🏠 回遊戲大廳</a></div>
     </div>
   </div>
 
   <div id="joy-base"><div id="joy-knob"></div></div>
+  <button id="shoot-btn" title="射擊史萊姆">🎯</button>
 
   <div id="quiz-overlay">
     <div class="quiz-card">

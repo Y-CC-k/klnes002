@@ -66,6 +66,36 @@ const sfxCorrect = () => { beep(660, 0.14, 'triangle', 0.16); beep(880, 0.2, 'si
 const sfxWrong = () => beep(180, 0.22, 'sawtooth', 0.12, 110);
 const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.3, 'triangle', 0.16, null, i * 0.11));
 
+// 射擊史萊姆：發射光球（朝角色面朝方向），命中牆壁/史萊姆爆開；擊殺 -2 秒
+let projectiles = [], bursts = [];
+const shotGeo = new THREE.SphereGeometry(0.1, 10, 8);
+const shotMat = new THREE.MeshBasicMaterial({ color: 0xffb703 });
+const burstGeo = new THREE.SphereGeometry(0.09, 8, 6);
+let lastShotAt = 0;
+function spawnBurst(x, y, z, colorHex) {
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true });
+  for (let i = 0; i < 10; i++) {
+    const m = new THREE.Mesh(burstGeo, mat);
+    m.position.set(x, y, z);
+    const a = Math.random() * Math.PI * 2, sp = 1.5 + Math.random() * 2.5;
+    bursts.push({ mesh: m, vx: Math.cos(a) * sp, vy: 2.5 + Math.random() * 2.5, vz: Math.sin(a) * sp, life: 0.55 });
+    scene.add(m);
+  }
+}
+function shoot() {
+  if (state.won || state.paused) return;
+  const now = performance.now();
+  if (now - lastShotAt < 350) return;
+  lastShotAt = now;
+  const rotY = playerGroup.rotation.y;
+  const dir = new THREE.Vector3(Math.sin(rotY), 0, Math.cos(rotY));
+  const mesh = new THREE.Mesh(shotGeo, shotMat);
+  mesh.position.set(playerGroup.position.x + dir.x * 0.7, 0.95, playerGroup.position.z + dir.z * 0.7);
+  scene.add(mesh);
+  projectiles.push({ mesh, dir, life: 1100 });
+  beep(880, 0.08, 'square', 0.1, 440);
+}
+
 // 2. 建立卡通沙漠探險家角色與隨身火把光源
 const playerGroup = new THREE.Group();
 const playerBody = new THREE.Group(); playerGroup.add(playerBody); // 可替換的角色本體（火把固定在 playerGroup 上）
@@ -201,6 +231,11 @@ function buildLevel() {
   wallBoxes = [];
   gems = [];
   slimes = [];
+  for (const p of projectiles) scene.remove(p.mesh);
+  projectiles = [];
+  for (const b of bursts) scene.remove(b.mesh);
+  bursts = [];
+  state.kills = 0;
   state.won = false;
   state.paused = false;
   state.gemsCollected = 0;
@@ -565,7 +600,11 @@ if (charSelectEl) {
 
 // 6. 鍵盤、觸控搖桿與 UI 按鈕控制
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.code] = true; });
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'Space') e.preventDefault(); // 避免已聚焦的按鈕被空白鍵觸發
+  if (e.code === 'Space' || e.code === 'KeyF') shoot();
+});
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
 const joyVec = { x: 0, y: 0 };
@@ -577,6 +616,7 @@ joyBase.addEventListener('pointerdown', e => { joyPointerId = e.pointerId; joyBa
 joyBase.addEventListener('pointermove', e => { if (e.pointerId === joyPointerId) joyMove(e); });
 joyBase.addEventListener('pointerup', joyReset);
 joyBase.addEventListener('pointercancel', joyReset);
+document.getElementById('shoot-btn')?.addEventListener('pointerdown', e => { e.preventDefault(); shoot(); });
 function joyMove(e) {
   const r = joyBase.getBoundingClientRect();
   let dx = e.clientX - (r.left + r.width / 2);
@@ -627,7 +667,7 @@ document.getElementById('btn-torch').addEventListener('click', () => {
 // 滑鼠視角：拖曳旋轉（方位＋仰角）、滾輪調整遠近（只綁 canvas，不影響 HUD/搖桿）
 let camDrag = null;
 renderer.domElement.addEventListener('pointerdown', e => {
-  camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  camDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() };
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
 });
 renderer.domElement.addEventListener('pointermove', e => {
@@ -637,7 +677,13 @@ renderer.domElement.addEventListener('pointermove', e => {
   state.camYaw -= dx * 0.005;
   state.camPitch = Math.min(1.35, Math.max(0.18, state.camPitch + dy * 0.004));
 });
-const endCamDrag = e => { if (camDrag && e.pointerId === camDrag.id) camDrag = null; };
+const endCamDrag = e => {
+  if (!camDrag || e.pointerId !== camDrag.id) return;
+  const moved = Math.hypot(e.clientX - camDrag.x0, e.clientY - camDrag.y0);
+  const dur = performance.now() - camDrag.t0;
+  camDrag = null;
+  if (moved < 6 && dur < 400) shoot(); // 點擊（非拖曳）= 朝面朝方向射擊
+};
 renderer.domElement.addEventListener('pointerup', endCamDrag);
 renderer.domElement.addEventListener('pointercancel', endCamDrag);
 renderer.domElement.addEventListener('wheel', e => {
@@ -705,6 +751,7 @@ function animate(now) {
 
       // 史萊姆怪：跳躍巡邏 + 碰觸懲罰
       for (const s of slimes) {
+        if (s.dead) continue;
         s.hopPhase += dt * 7;
         const hop = Math.abs(Math.sin(s.hopPhase));
         s.group.position.y = hop * 0.26;
@@ -756,6 +803,50 @@ function animate(now) {
         }
       }
 
+      // 射擊光球飛行與命中（牆壁格判定）
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.life -= dt * 1000;
+        p.mesh.position.addScaledVector(p.dir, 15 * dt);
+        const px = p.mesh.position.x, pz = p.mesh.position.z;
+        let dead = p.life <= 0;
+        if (!dead) {
+          const cs = state.cellSize;
+          const offX = -((state.cols - 1) * cs) / 2, offZ = -((state.rows - 1) * cs) / 2;
+          const gx = Math.round((px - offX) / cs), gz = Math.round((pz - offZ) / cs);
+          if (gx < 0 || gz < 0 || gx >= state.cols || gz >= state.rows || grid[gz][gx] === 1) {
+            dead = true;
+            spawnBurst(px, 0.95, pz, 0xffd166);
+          }
+        }
+        if (!dead) {
+          for (const s of slimes) {
+            if (s.dead) continue;
+            const dx = s.group.position.x - px, dz = s.group.position.z - pz;
+            if (dx * dx + dz * dz < 0.75 * 0.75) {
+              s.dead = true; s.group.visible = false;
+              spawnBurst(s.group.position.x, 0.6, s.group.position.z, 0x57cc4a);
+              beep(220, 0.18, 'triangle', 0.16, 60);
+              state.startTime += 2000; // 擊殺獎勵 -2 秒
+              state.kills = (state.kills || 0) + 1;
+              dead = true;
+              break;
+            }
+          }
+        }
+        if (dead) { scene.remove(p.mesh); projectiles.splice(i, 1); }
+      }
+      // 爆開粒子（重力彈跳、逐漸縮小）
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= dt;
+        b.vy -= 9 * dt;
+        b.mesh.position.x += b.vx * dt; b.mesh.position.y += b.vy * dt; b.mesh.position.z += b.vz * dt;
+        if (b.mesh.position.y < 0.08) { b.mesh.position.y = 0.08; b.vy *= -0.4; }
+        b.mesh.scale.setScalar(Math.max(0.01, b.life / 0.55));
+        if (b.life <= 0) { scene.remove(b.mesh); b.mesh.material.dispose(); bursts.splice(i, 1); }
+      }
+
       // 檢查是否抵達終點傳送門
       const gx = playerGroup.position.x - goalPos.x;
       const gz = playerGroup.position.z - goalPos.z;
@@ -763,7 +854,7 @@ function animate(now) {
         state.won = true;
         sfxWin();
         document.getElementById('win-summary').textContent =
-          `通關時間：${state.elapsed} 秒 ｜ 答對寶石：${state.gemsCollected} / ${state.totalGems}`;
+          `通關時間：${state.elapsed} 秒 ｜ 答對寶石：${state.gemsCollected} / ${state.totalGems} ｜ 擊殺史萊姆：${state.kills || 0}`;
         document.getElementById('win-overlay').classList.add('active');
       }
     }
