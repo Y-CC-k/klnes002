@@ -118,28 +118,102 @@ const sfxGood = () => { beep(660, 0.12, 'triangle', 0.14); beep(990, 0.18, 'sine
 const sfxBreak = () => { beep(300, 0.22, 'sawtooth', 0.14, 90); beep(180, 0.3, 'square', 0.1, 60, 0.05); };
 const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.24, 'triangle', 0.14, null, i * 0.1));
 
-// ---------- 雙塔（置於兩側，不擋住橋面與角色的視線） ----------
-function buildTower(x, z) {
+// ---------- 四支裝飾柱（柱身磚塊、柱頂大理石） ----------
+function makeBrickTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#6e3a2e'; // 灰泥縫
+  x.fillRect(0, 0, 256, 256);
+  const bw = 64, bh = 32;
+  for (let row = 0; row < 8; row++) {
+    const off = (row % 2) * (bw / 2);
+    for (let col = -1; col < 5; col++) {
+      const shade = 0.82 + Math.random() * 0.34;
+      const r = Math.floor(158 * shade), g = Math.floor(74 * shade), b = Math.floor(56 * shade);
+      x.fillStyle = `rgb(${r},${g},${b})`;
+      x.fillRect(col * bw + off + 2, row * bh + 2, bw - 4, bh - 4);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1.6, 5);
+  return t;
+}
+function makeMarbleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#f3efe6';
+  x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 16; i++) {
+    const gray = 90 + Math.random() * 90;
+    x.strokeStyle = `rgba(${gray},${gray - 10},${gray - 22},${0.1 + Math.random() * 0.16})`;
+    x.lineWidth = 0.6 + Math.random() * 1.8;
+    x.beginPath();
+    let px = Math.random() * 256, py = 0;
+    x.moveTo(px, py);
+    while (py < 256) {
+      px += (Math.random() - 0.5) * 42;
+      py += 10 + Math.random() * 22;
+      x.lineTo(px, py);
+    }
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const brickTex = makeBrickTexture();
+const marbleTex = makeMarbleTexture();
+const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.92 });
+const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.32, metalness: 0.05 });
+function makeGraniteTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8b8b93';
+  x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2600; i++) {
+    const g = Math.floor(58 + Math.random() * 132);
+    x.fillStyle = `rgba(${g},${g},${Math.min(255, g + 12)},${0.35 + Math.random() * 0.5})`;
+    const s = Math.random() < 0.9 ? 1.4 : 2.8;
+    x.fillRect(Math.random() * 256, Math.random() * 256, s, s);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const graniteMat = new THREE.MeshStandardMaterial({ map: makeGraniteTexture(), roughness: 0.55, metalness: 0.08 });
+
+function buildPillar(x, z) {
   const g = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0x2b3352, roughness: 0.9 });
-  const trim = new THREE.MeshStandardMaterial({ color: 0x46538a, roughness: 0.55, metalness: 0.25 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.7, 1.4, 8), stone);
-  base.position.y = -0.7; base.receiveShadow = true; g.add(base);
-  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.45, 7.2, 8), stone);
-  pillar.position.y = 3.6; pillar.castShadow = true; g.add(pillar);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 1.35, 1.2, 8), trim);
-  top.position.y = 7.6; top.castShadow = true; g.add(top);
-  const gem = new THREE.Mesh(
-    new THREE.OctahedronGeometry(0.52, 0),
-    new THREE.MeshStandardMaterial({ color: 0x8be9ff, emissive: 0x38bdf8, emissiveIntensity: 1.6, roughness: 0.2 })
-  );
-  gem.position.y = 8.7; g.add(gem);
+  const H = 5.2;
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.9, H, 0.9), brickMat);
+  shaft.position.y = H / 2;
+  shaft.castShadow = true; shaft.receiveShadow = true;
+  g.add(shaft);
+  // 柱頂大理石：頸線＋頂板
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.14, 1.08), marbleMat);
+  neck.position.y = H + 0.02;
+  neck.castShadow = true;
+  g.add(neck);
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.3, 1.32), marbleMat);
+  cap.position.y = H + 0.24;
+  cap.castShadow = true;
+  g.add(cap);
+  // 底座花崗岩
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.3, 1.15), graniteMat);
+  base.position.y = 0.15;
+  base.castShadow = true;
+  g.add(base);
   g.position.set(x, 0, z);
   scene.add(g);
-  return gem;
+  return g;
 }
-const gemA = buildTower(-6.2, 9.4);
-const gemB = buildTower(6.2, -9.4);
+for (const z of [8.6, -8.6]) for (const x of [-3.7, 3.7]) buildPillar(x, z); // 兩端各兩支，共四支
 
 // 起點與終點平台
 function buildPlatform(z) {
@@ -262,6 +336,7 @@ function disposeSteps() {
   for (const s of steps) {
     scene.remove(s.group);
     for (const p of [s.left, s.right]) {
+      p.mesh.traverse(o => { if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (p.labelMat.map) p.labelMat.map.dispose();
       p.labelMat.dispose();
       p.mat.dispose();
@@ -304,6 +379,7 @@ let over = false;       // 失敗
 let won = false;        // 通關
 let falling = false;    // 玩家墜落中
 let selectedSide = null;
+let roundSeq = 0;       // 局數序號：重新開始後讓舊的延遲碎裂略過
 let hop = null;         // { from, to, t, dur, arc, onDone }
 const shards = [];      // 碎玻璃
 
@@ -391,6 +467,22 @@ function onCorrect(st, panel) {
 function onWrong(st, panel) {
   over = true;
   shatter(panel);
+  // 橋上所有尚未答過的玻璃依距離依序碎裂（已答對留下記號的不碎）
+  const seq = roundSeq;
+  let delay = 90;
+  for (let i = current; i < steps.length; i++) {
+    const s = steps[i];
+    if (s.done) continue;
+    for (const p of [s.left, s.right]) {
+      if (p === panel || !p.mesh.visible) continue;
+      setTimeout(() => {
+        if (seq !== roundSeq || !p.mesh.visible) return; // 已重開新局則略過
+        shatter(p);
+        beep(240 + Math.random() * 120, 0.1, 'triangle', 0.05, 90);
+      }, delay);
+      delay += 70;
+    }
+  }
   falling = true;
   sfxBreak();
   setTimeout(() => showOverlay(false, st.target), 950);
@@ -448,6 +540,7 @@ function showOverlay(isWin, wordEntry) {
 
 // ---------- 重新開始 ----------
 function restart() {
+  roundSeq++;
   $('overlay').classList.remove('active');
   disposeSteps();
   for (const s of shards) { scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose(); }
@@ -575,10 +668,6 @@ function animate() {
   }
 
   // 塔頂寶石旋轉與浮動
-  gemA.rotation.y += dt * 1.2;
-  gemB.rotation.y -= dt * 1.2;
-  gemA.position.y = 8.7 + Math.sin(t * 1.6) * 0.12;
-  gemB.position.y = 8.7 + Math.cos(t * 1.4) * 0.12;
 
   // 下一階提示微微起伏
   const st = steps[current];
@@ -604,3 +693,12 @@ $('btn-retry').addEventListener('click', restart);
 buildSteps();
 updateCard();
 animate();
+
+// 除錯/測試接口（不影響遊戲）
+window.__deathStep = {
+  version: 'v8',
+  steps,
+  choose,
+  get current() { return current; },
+  get orbit() { return orbit; },
+};
