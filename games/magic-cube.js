@@ -497,7 +497,7 @@ function dominantAxis(v) {
 }
 renderer.domElement.addEventListener('pointerdown', e => {
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
-  const hit = pickPiece(e);
+  const hit = e.button === 2 ? null : pickPiece(e); // 右鍵拖曳永遠旋轉視角（不用找空白處）
   if (hit) {
     const piece = hit.object.userData.piece;
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -511,7 +511,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!dragInfo || e.pointerId !== dragInfo.id) return;
   if (dragInfo.kind === 'orbit') {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.004, 0.12, 1.45);
+    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.004, 0.02, Math.PI - 0.02); // 完整球面：可翻到正上方與正下方觀看
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
@@ -556,6 +556,13 @@ renderer.domElement.addEventListener('pointermove', e => {
   }
 });
 const endDrag = e => { if (dragInfo && e.pointerId === dragInfo.id) dragInfo = null; };
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
+  else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
+  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.18, 0.02, Math.PI - 0.02);
+  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.18, 0.02, Math.PI - 0.02);
+});
 renderer.domElement.addEventListener('pointerup', endDrag);
 renderer.domElement.addEventListener('pointercancel', endDrag);
 renderer.domElement.addEventListener('wheel', e => {
@@ -594,6 +601,7 @@ function animate() {
     Math.cos(orbit.yaw) * cp * orbit.dist
   );
   camera.lookAt(0, 0, 0);
+  if (ground) ground.visible = camera.position.y > ground.position.y; // 從底部觀看時隱藏地面避免遮擋
   // 計時器文字（節流到 0.1 秒）
   if (timerRun && !wonRound) {
     const txt = elapsedSec().toFixed(1);
