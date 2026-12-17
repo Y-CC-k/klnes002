@@ -1,4 +1,4 @@
-// desert-3d-maze.js — 沙漠神殿3D走迷宮（移植自 Downloads/desert-3d-maze.html，素材/玩法照原檔）
+// desert-3d-maze.js — 神殿迷宮（移植自 Downloads/desert-3d-maze.html，素材/玩法照原檔）
 // 調整：Three 0.187、移動改 dt 制（原檔為每幀固定步進）、寶石改學習水晶答題（shared wordbank）、新增觸控搖桿。
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';

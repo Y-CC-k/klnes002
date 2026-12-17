@@ -20,7 +20,7 @@ node server.js          # http://localhost:8765（題庫、排行榜 API 都需�
 | 拼字生存戰 | `spell-survival-3d.html` | 1–30 人搶字母磚 | Firebase `spellRooms` |
 | 單字防禦塔 | `word-defense-tower.html` | 打字打怪守塔 | Firebase `tdRooms` |
 | 天空浮島冒險 | `desert-3d-roguelike.html` | 浮島 Roguelike | 純單機 |
-| 沙漠神殿走迷宮 | `desert-3d-maze.html` | 3D 迷宮探險（原 Downloads 檔案移植，寶石改學習答題） | 純單機 |
+| 神殿迷宮 | `desert-3d-maze.html` | 3D 迷宮探險（原 Downloads 檔案移植，寶石改學習答題） | 純單機 |
 
 ## 目錄結構
 
