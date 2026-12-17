@@ -68,6 +68,8 @@ let wonRound = false;
 let timerStart = 0, timerRun = false;
 let hlPieces = [];
 const orbit = { yaw: 0.7, pitch: 0.62, dist: 10 };
+// 仰角以 2π 取餘：連續同方向拖曳可一直繞圈、不會卡在上限（sin/cos 週期性，接縫無感）
+const wrapPitch = p => ((p % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 const _qYaw = new THREE.Quaternion(), _qTilt = new THREE.Quaternion();
 const _X_AXIS = new THREE.Vector3(1, 0, 0), _Y_AXIS = new THREE.Vector3(0, 1, 0);
 let dragOrbitOnly = true; // 預設拖曳 = 手動旋轉視角（含上下翻轉）；切換為轉層模式後才在魔方表面拖曳轉層
@@ -531,7 +533,7 @@ renderer.domElement.addEventListener('pointermove', e => {
     const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
     const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
     orbit.yaw -= (mx - pinchState.mx) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.006, 0.02, Math.PI * 2 - 0.02);
+    orbit.pitch = wrapPitch(orbit.pitch + (my - pinchState.my) * 0.006);
     const maxDim = Math.max(W, H, D);
     orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), maxDim * 1.3, maxDim * 6 + 12);
     pinchState = { mx, my, dist };
@@ -540,7 +542,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!dragInfo || e.pointerId !== dragInfo.id) return;
   if (dragInfo.kind === 'orbit') {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
-    orbit.pitch = clamp(orbit.pitch + (e.clientY - dragInfo.y) * 0.006, 0.02, Math.PI * 2 - 0.02); // 手動連續拖曳可翻完整一圈（含正下方）
+    orbit.pitch = wrapPitch(orbit.pitch + (e.clientY - dragInfo.y) * 0.006); // 連續拖曳可一直繞圈不停（含正下方，接縫處自動取餘）
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
@@ -593,8 +595,8 @@ renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
   else if (e.code === 'ArrowRight') orbit.yaw -= 0.22;
-  else if (e.code === 'ArrowUp') orbit.pitch = clamp(orbit.pitch + 0.18, 0.02, Math.PI * 2 - 0.02);
-  else if (e.code === 'ArrowDown') orbit.pitch = clamp(orbit.pitch - 0.18, 0.02, Math.PI * 2 - 0.02);
+  else if (e.code === 'ArrowUp') orbit.pitch = wrapPitch(orbit.pitch + 0.18);
+  else if (e.code === 'ArrowDown') orbit.pitch = wrapPitch(orbit.pitch - 0.18);
 });
 renderer.domElement.addEventListener('pointerup', endDrag);
 renderer.domElement.addEventListener('pointercancel', endDrag);
