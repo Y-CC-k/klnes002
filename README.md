@@ -21,7 +21,7 @@ node server.js          # http://localhost:8765（題庫、排行榜 API 都需�
 | 單字防禦塔 | `word-defense-tower.html` | 打字打怪守塔 | Firebase `tdRooms` |
 | 天空浮島冒險 | `desert-3d-roguelike.html` | 浮島 Roguelike | 純單機 |
 | 神殿迷宮 | `desert-3d-maze.html` | 3D 迷宮探險（原 Downloads 檔案移植，寶石改學習答題） | 純單機 |
-| 魔方遊戲教室 | `magic-cube.html` | 五種尺寸魔方（2×2×1～3×3×3）跟做教學＋計時練習 | 純單機 |
+| 魔方遊戲教室 | `magic-cube.html` | 四種尺寸魔方（2×2×2、3×3×1、3×3×2、3×3×3）跟做教學＋計時練習 | 純單機 |
 
 ## 目錄結構
 

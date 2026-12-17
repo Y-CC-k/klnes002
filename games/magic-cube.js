@@ -7,7 +7,6 @@ const mvS = (ax, sl, dir) => ({ t: 's', ax, sl, dir });
 const mvB = (cx, cy, dir) => ({ t: 'b', cx, cy, dir });
 const mvH = (kind, idx, dir) => ({ t: 'h', kind, idx, dir });
 const STAGES = [
-  { id: '221', name: '2×2×1', w: 2, h: 2, d: 1, desc: '扁扁的四格磚：四種顏色各就各位。可用整列/整欄滑動與 2×2 方塊旋轉。', seq: [mvH('row', 0, 1), mvB(0, 0, -1), mvH('col', 1, 1)] },
   { id: '222', name: '2×2×2', w: 2, h: 2, d: 2, desc: '迷你魔方：每一面都是一片顏色。先學會轉前面（F）、右面（R）、上面（U）！', seq: [mvS('z', 1, -1), mvS('x', 1, -1)] },
   { id: '331', name: '3×3×1', w: 3, h: 3, d: 1, desc: '九格平面圖：用 2×2 方塊旋轉和整列滑行，把九種顏色排回圖案（數字是它們的家）。', seq: [mvB(0, 0, -1), mvH('row', 1, 1), mvB(1, 1, 1)] },
   { id: '332', name: '3×3×2', w: 3, h: 3, d: 2, desc: '長方體魔方：只有前面與後面的方向可以轉（側面轉了形狀會對不齊）。讓每一面變成單一顏色！', seq: [mvS('z', 1, -1), mvS('z', 0, 1)] },
