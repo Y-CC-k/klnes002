@@ -68,6 +68,9 @@ let wonRound = false;
 let timerStart = 0, timerRun = false;
 let hlPieces = [];
 const orbit = { yaw: 0.7, pitch: 0.62, dist: 10 };
+let autoRotate = false, dragOrbitOnly = false; // 自動360°旋轉 / 拖曳皆旋轉視角模式
+const activePointers = new Map();
+let pinchState = null;
 const tweens = [];
 const pieceGeo = new THREE.BoxGeometry(0.94, 0.94, 0.94);
 const progress = (() => { try { return JSON.parse(localStorage.getItem('magicCubeProgressV1') || '{}'); } catch (e) { return {}; } })();
@@ -480,6 +483,16 @@ $('btn-win-next').addEventListener('click', () => {
   if (idx < STAGES.length - 1) loadStage(STAGES[idx + 1], 'guided');
 });
 $('btn-win-close').addEventListener('click', () => $('win-overlay').classList.remove('active'));
+$('btn-autorotate').addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  const b = $('btn-autorotate');
+  b.textContent = autoRotate ? '🔄 自動360°旋轉：開' : '🔄 自動360°旋轉：關';
+  b.classList.toggle('alt', autoRotate);
+});
+$('btn-dragmode').addEventListener('click', () => {
+  dragOrbitOnly = !dragOrbitOnly;
+  $('btn-dragmode').textContent = dragOrbitOnly ? '🎥 拖曳：旋轉視角模式' : '🖐️ 拖曳：轉層模式';
+});
 
 // ---------- 拖曳操作（轉層 / 視角） ----------
 const raycaster = new THREE.Raycaster();
@@ -496,8 +509,16 @@ function dominantAxis(v) {
   return { ax, sign: v[ax] >= 0 ? 1 : -1 };
 }
 renderer.domElement.addEventListener('pointerdown', e => {
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    pinchState = { mx: (pts[0].x + pts[1].x) / 2, my: (pts[0].y + pts[1].y) / 2, dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1 };
+    dragInfo = null;
+    return;
+  }
+  if (activePointers.size > 2) return;
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) {}
-  const hit = e.button === 2 ? null : pickPiece(e); // 右鍵拖曳永遠旋轉視角（不用找空白處）
+  const hit = (e.button === 2 || dragOrbitOnly) ? null : pickPiece(e); // 右鍵/視角模式：永遠旋轉（不用找空白處）
   if (hit) {
     const piece = hit.object.userData.piece;
     const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
@@ -508,6 +529,18 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
 });
 renderer.domElement.addEventListener('pointermove', e => {
+  if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinchState && activePointers.size === 2) {
+    const pts = [...activePointers.values()];
+    const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    orbit.yaw -= (mx - pinchState.mx) * 0.005;
+    orbit.pitch = clamp(orbit.pitch + (my - pinchState.my) * 0.004, 0.02, Math.PI - 0.02);
+    const maxDim = Math.max(W, H, D);
+    orbit.dist = clamp(orbit.dist * (pinchState.dist / dist), maxDim * 1.3, maxDim * 6 + 12);
+    pinchState = { mx, my, dist };
+    return;
+  }
   if (!dragInfo || e.pointerId !== dragInfo.id) return;
   if (dragInfo.kind === 'orbit') {
     orbit.yaw -= (e.clientX - dragInfo.x) * 0.005;
@@ -555,7 +588,11 @@ renderer.domElement.addEventListener('pointermove', e => {
     dragInfo.dead = true; // 此方向不合法（如長方體側面拖曳），忽略本次操作
   }
 });
-const endDrag = e => { if (dragInfo && e.pointerId === dragInfo.id) dragInfo = null; };
+const endDrag = e => {
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) pinchState = null;
+  if (dragInfo && e.pointerId === dragInfo.id) dragInfo = null;
+};
 renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
   if (e.code === 'ArrowLeft') orbit.yaw += 0.22;
@@ -594,6 +631,7 @@ function animate() {
     for (const p of hlPieces) for (const mt of p.mesh.material) mt.emissiveIntensity = v;
   }
   // 相機環繞
+  if (autoRotate) orbit.yaw += dt * 0.55;
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);
   camera.position.set(
     Math.sin(orbit.yaw) * cp * orbit.dist,

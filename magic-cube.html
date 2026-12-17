@@ -115,11 +115,16 @@
       <button id="btn-undo" class="ghost">↩️ 復原上一步</button>
       <button id="btn-reset" class="ghost">🔄 還原成完成狀態</button>
     </div>
+    <div class="row">
+      <button id="btn-autorotate" class="ghost">🔄 自動360°旋轉：關</button>
+      <button id="btn-dragmode" class="ghost">🖐️ 拖曳：轉層模式</button>
+    </div>
   </div>
 
   <div id="hint-panel" class="panel">
     <div>🖱️ <strong>拖曳魔方表面</strong>：轉動該層（平面的拖曳左右/上下 = 整列滑動）</div>
-    <div>🔄 <strong>拖曳空白處 / 右鍵拖曳</strong>：360° 旋轉視角（可翻到上下方）· <strong>滾輪</strong>：調整遠近 · <strong>方向鍵</strong>：轉視角</div>
+    <div>🔄 <strong>拖曳空白處 / 右鍵拖曳</strong>：360° 旋轉視角（可翻到上下方）· <strong>滾輪</strong>：調整遠近 · <strong>方向鍵</strong>：轉視角 · <strong>雙指</strong>：捏合縮放＋拖曳旋轉</div>
+    <div>🎥 左面板「自動360°旋轉」打開後相機會自己繞圈；「拖曳模式」切換可讓所有拖曳都變成旋轉視角</div>
     <div>👇 下方按鈕也能下指令，跟做時亮起的就是下一步</div>
     <div style="margin-top:6px;"><a href="./index.html">🏠 回遊戲大廳</a></div>
   </div>
@@ -141,6 +146,6 @@
     </div>
   </div>
 
-  <script type="module" src="./games/magic-cube.js"></script>
+  <script type="module" src="./games/magic-cube.js?v=2"></script>
 </body>
 </html>
