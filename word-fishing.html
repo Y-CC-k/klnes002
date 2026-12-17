@@ -47,6 +47,8 @@
   #progress-wrap { height:10px; background:rgba(255,255,255,.12); border-radius:999px; overflow:hidden; margin-bottom:10px; }
   #progress-fill { height:100%; width:0%; background:linear-gradient(90deg,#2ec4b6,#38bdf8); transition:width .4s ease; }
   #collection-panel { right:14px; top:14px; width:300px; max-width:calc(100vw - 28px); max-height:calc(100vh - 140px); overflow-y:auto; display:none; }
+  #multi-panel { right:14px; top:14px; width:260px; max-width:calc(100vw - 28px); max-height:calc(100vh - 28px); overflow-y:auto; display:none; border-color:rgba(255,217,61,.45); }
+  #multi-panel.show { display:block; }
   #collection-panel.show { display:block; }
   #collection-panel h3 { margin:0 0 8px; font-size:15px; color:#7dd3fc; }
   .coll-grid { display:flex; flex-wrap:wrap; gap:6px; }
@@ -154,9 +156,27 @@
         </select>
       </label>
     </div>
+    <div class="row" style="border-top:1px solid rgba(255,255,255,.12);padding-top:8px;margin-top:8px;">
+      <label>👤 暱稱
+        <input id="nick-input" type="text" maxlength="10" placeholder="輸入暱稱" style="flex:1;padding:4px 6px;border:1px solid #5ec8f8;border-radius:6px;background:#08203a;color:#e6f4ff;font-size:12px;"/>
+      </label>
+      <label>🏠 房號
+        <input id="room-input" type="text" maxlength="20" value="fishing1" style="flex:1;padding:4px 6px;border:1px solid #5ec8f8;border-radius:6px;background:#08203a;color:#e6f4ff;font-size:12px;"/>
+      </label>
+      <button id="btn-multi" class="ghost">🔌 進入多人房間</button>
+    </div>
     <div class="row">
       <button id="btn-collection" class="alt">🐠 打開水族箱圖鑑</button>
       <button id="btn-dragmode" class="ghost">🖐️ 拖曳：控制浮標</button>
+    </div>
+  </div>
+
+  <div id="multi-panel" class="panel">
+    <h3>🌐 多人遊戲</h3>
+    <div id="multi-status" style="font-size:12px;color:#a9cbe8;margin-bottom:6px;">本機單人模式</div>
+    <div id="multi-players" style="font-size:12px;line-height:1.6;color:#cfeaff;max-height:120px;overflow-y:auto;"></div>
+    <div class="row" style="margin-top:8px;">
+      <button id="btn-multi-leave" class="ghost">🚪 離開房間</button>
     </div>
   </div>
 
@@ -181,6 +201,6 @@
   <button id="btn-show-hint" class="ghost" style="position:absolute;right:14px;bottom:14px;display:none;z-index:11;">❓ 說明</button>
   <div id="toast"></div>
 
-  <script type="module" src="./games/word-fishing.js?v=12"></script>
+  <script type="module" src="./games/word-fishing.js?v=13"></script>
 </body>
 </html>

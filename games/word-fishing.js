@@ -7,9 +7,168 @@ import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
 import { makeExplorerCharacter } from '../characters/explorer.js';
 import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
-
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- 多人模式（Firebase Realtime Database，參考 hex-ocean-sandbox） ----------
+let multi = null; // { db, ref, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, playersRef, playerRef, connected }
+const multiPlayers = new Map(); // id -> {group, nameSprite, nick, boatIdx, updatedAt}
+const multiAvatars = [0x38bdf8, 0x2ec4b6, 0xffd93d, 0xff7b00, 0xe63946, 0x9b5de5, 0x4cc9f0, 0x06d6a0];
+function pickAvatarColor(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return multiAvatars[Math.abs(h) % multiAvatars.length]; }
+function buildRemoteAvatar(id, color) {
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.45), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+  body.position.y = 0.45; body.castShadow = true; group.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: 0xffddb3, roughness: 0.6 }));
+  head.position.y = 1.05; head.castShadow = true; group.add(head);
+  const nameCanvas = document.createElement('canvas'); nameCanvas.width = 256; nameCanvas.height = 64;
+  const nameCtx = nameCanvas.getContext('2d');
+  const nameTex = new THREE.CanvasTexture(nameCanvas);
+  const nameSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex, transparent: true, depthWrite: false }));
+  nameSprite.scale.set(1.6, 0.4, 1); nameSprite.position.y = 1.5; group.add(nameSprite);
+  function setName(nick) {
+    nameCtx.clearRect(0, 0, 256, 64);
+    nameCtx.font = '900 34px Arial'; nameCtx.textAlign = 'center'; nameCtx.textBaseline = 'middle';
+    nameCtx.lineWidth = 6; nameCtx.strokeStyle = 'rgba(4,32,54,0.9)'; nameCtx.strokeText(nick, 128, 32);
+    nameCtx.fillStyle = '#ffffff'; nameCtx.fillText(nick, 128, 32);
+    nameTex.needsUpdate = true;
+  }
+  return { group, body, head, nameSprite, setName };
+}
+function hashId(id) { let h = 0; for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) | 0; return Math.abs(h); }
+
+const MULTI_KEY = 'wordFishingMulti';
+let multiNick = '', multiRoom = '', multiOwnId = '';
+let multiEnabled = false;
+let bobberOwner = null; // 多人時浮標位置由 Firebase 共享，此處只記錄本機最後同步時間
+
+const nickEl = $('nick-input'), roomEl = $('room-input'), multiBtn = $('btn-multi'),
+      multiPanel = $('multi-panel'), multiStatus = $('multi-status'), multiPlayersEl = $('multi-players'),
+      multiLeaveBtn = $('btn-multi-leave');
+function updateMultiStatus(txt, color = '#7dd3fc') { if (multiStatus) { multiStatus.textContent = txt; multiStatus.style.color = color; } }
+function renderMultiList() {
+  if (!multiPlayersEl) return;
+  let html = '';
+  for (const [id, p] of multiPlayers) {
+    const me = id === multiOwnId ? ' (我)' : '';
+    html += `<div style="margin:4px 0;display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#${p.color.toString(16).padStart(6,'0')}"></span><span style="flex:1;font-size:12px;">${p.nick || ('玩家・'+id.slice(0,4))}${me}</span></div>`;
+  }
+  multiPlayersEl.innerHTML = html || '<div style="font-size:11px;color:#8fb0c8;">尚無其他玩家</div>';
+}
+function updateMultiPlayerCount() {
+  const n = multiPlayers.size;
+  const badge = $('multi-badge');
+  if (badge) badge.textContent = `👥 ${n}`;
+}
+function saveMultiPrefs() { try { localStorage.setItem(MULTI_KEY, JSON.stringify({ nick: multiNick, room: multiRoom })); } catch (e) {} }
+function loadMultiPrefs() { try { const s = JSON.parse(localStorage.getItem(MULTI_KEY) || '{}'); if (s.nick) { multiNick = s.nick; nickEl.value = s.nick; } if (s.room) { multiRoom = s.room; roomEl.value = s.room; } } catch (e) {} }
+
+async function initMulti() {
+  if (!nickEl || !roomEl || !multiBtn || !multiPanel) return;
+  loadMultiPrefs();
+  multiBtn.addEventListener('click', async () => {
+    const nick = (nickEl.value || '').trim() || '玩家';
+    const room = (roomEl.value || 'fishing1').trim().replace(/[^a-zA-Z0-9_-]/g, '') || 'fishing1';
+    multiNick = nick; multiRoom = room; multiOwnId = 'fish:' + nick + ':' + Date.now();
+    saveMultiPrefs();
+    multiBtn.textContent = '連線中…'; multiBtn.disabled = true;
+    try {
+      const [{ initializeApp }, { getDatabase, ref, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved }] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.12.5/firebase-database.js'),
+      ]);
+      const app = initializeApp(FIREBASE_CONFIG);
+      const db = getDatabase(app);
+      const path = `SProoms/${multiRoom}`;
+      const playersRef = ref(db, `${path}/players`);
+      const playerRef = ref(db, `${path}/players/${multiOwnId}`);
+      const bobberRef = ref(db, `${path}/bobber`);
+      const catchRef = ref(db, `${path}/catches`);
+      multi = { db, ref, set, remove, onValue, onChildAdded, onChildChanged, onChildRemoved, playersRef, playerRef, bobberRef, catchRef };
+
+      // 本機玩家進入
+      onValue(ref(db, '.info/connected'), (snap) => {
+        if (snap.val() === true && multi) {
+          onDisconnect(playerRef).remove().catch(() => {});
+          set(playerRef, { nick: multiNick, id: multiOwnId, color: pickAvatarColor(multiOwnId), boat: currentBoat, x: 0.25, y: 0.7, z: 0, yaw: fisherRig ? fisherRig.rotation.y : 0, updatedAt: Date.now() }).catch(() => {});
+        }
+        updateMultiStatus(multi ? '🌐 已連線多人房間：' + multiRoom : '本機單人模式', multi ? '#2ec4b6' : '#7dd3fc');
+        updateMultiPlayerCount();
+      });
+
+      onChildAdded(playersRef, (snap) => upsertMultiPlayer(snap.key, snap.val()));
+      onChildChanged(playersRef, (snap) => upsertMultiPlayer(snap.key, snap.val()));
+      onChildRemoved(playersRef, (snap) => { const p = multiPlayers.get(snap.key); if (p) { scene.remove(p.group); multiPlayers.delete(snap.key); renderMultiList(); updateMultiPlayerCount(); } });
+
+      // 共享浮標位置（所有人看到同一個浮標 → 多人合作釣魚）
+      onValue(bobberRef, (snap) => {
+        const v = snap.val();
+        if (v && multiEnabled) {
+          const myId = multiOwnId;
+          // 若是其他人更新，同步本機浮標；若是自己，不覆寫（避免打架）
+          if (v.uid !== myId) {
+            bobberTarget.set(v.x || 0, 0, v.z || 0);
+          }
+        }
+      });
+      // 本機浮標位置定期上傳
+      setInterval(() => {
+        if (multi && multiEnabled && bobber) {
+          set(bobberRef, { uid: multiOwnId, x: bobber.position.x, z: bobber.position.z, t: Date.now() }).catch(() => {});
+        }
+      }, 200);
+
+      // 釣魚結果廣播
+      onChildAdded(catchRef, (snap) => {
+        const v = snap.val();
+        if (!v || v.uid === multiOwnId) return;
+        toast(`🎣 ${v.nick || '某人'} 釣到了 ${v.word}！`);
+        // 遠端玩家角色做釣魚動畫
+        const p = multiPlayers.get(v.uid);
+        if (p) { p.group.rotation.y += Math.PI; setTimeout(() => { p.group.rotation.y -= Math.PI; }, 400); }
+      });
+
+      multiPanel.classList.add('show');
+      multiBtn.textContent = '🔌 已進入房間';
+      multiLeaveBtn.style.display = '';
+      multiEnabled = true;
+      renderMultiList(); updateMultiPlayerCount();
+    } catch (err) {
+      console.warn('多人模式初始化失敗，保持單人模式', err);
+      updateMultiStatus('⚠️ 多人連線失敗（單人模式）', '#fca5a5');
+      multiBtn.textContent = '🔌 進入多人房間'; multiBtn.disabled = false;
+    }
+  });
+  multiLeaveBtn.addEventListener('click', () => {
+    if (multi && multi.playerRef) { multi.remove(multi.playerRef).catch(() => {}); multi = null; }
+    multiEnabled = false;
+    multiPlayers.forEach(p => scene.remove(p.group));
+    multiPlayers.clear();
+    multiPanel.classList.remove('show');
+    multiBtn.textContent = '🔌 進入多人房間'; multiBtn.disabled = false;
+    multiLeaveBtn.style.display = 'none';
+    updateMultiStatus('本機單人模式', '#7dd3fc'); updateMultiPlayerCount(); renderMultiList();
+  });
+}
+function upsertMultiPlayer(id, val) {
+  if (!id || id === multiOwnId || !val) return;
+  let p = multiPlayers.get(id);
+  if (!p) {
+    const color = val.color != null ? val.color : pickAvatarColor(id);
+    p = buildRemoteAvatar(id, color);
+    p.setName(val.nick || ('玩家・' + id.slice(0, 4)));
+    scene.add(p.group);
+    multiPlayers.set(id, p);
+  }
+  p.group.position.set(val.x || 0.25, val.y || 0.7, val.z || 0);
+  if (val.yaw != null) p.group.rotation.y = val.yaw;
+  p.updatedAt = val.updatedAt || Date.now();
+  renderMultiList(); updateMultiPlayerCount();
+}
+function broadcastCatch(word) {
+  if (!multi || !multiEnabled || !multi.catchRef) return;
+  set(multi.catchRef.push(), { uid: multiOwnId, nick: multiNick, word, t: Date.now() }).catch(() => {});
+}
 
 // ---------- 場景 ----------
 const scene = new THREE.Scene();
@@ -103,13 +262,13 @@ const sfxSplash = () => { beep(300, 0.16, 'sine', 0.12, 120); beep(520, 0.1, 'tr
 const waterGeo = new THREE.PlaneGeometry(90, 90, 48, 48);
 waterGeo.rotateX(-Math.PI / 2);
 const waterBase = waterGeo.attributes.position.array.slice();
-const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x7fd6f3, transparent: true, opacity: 0.45, roughness: 0.35, metalness: 0.08, depthWrite: false }));
+const water = new THREE.Mesh(waterGeo, new THREE.MeshStandardMaterial({ color: 0x9fdcf4, transparent: true, opacity: 0.3, roughness: 0.35, metalness: 0.08, depthWrite: false }));
 water.receiveShadow = true;
 scene.add(water);
 // 無限海面：遠景大平面延伸到地平線（位置遠低於近景波浪浪谷，絕對不蓋住在水面游動的魚），與霧色融合成無邊海景
 const farSea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x0277bd, roughness: 0.35, metalness: 0.08 }));
 farSea.rotation.x = -Math.PI / 2;
-farSea.position.y = -0.55;
+farSea.position.y = -0.75; // 拉更低，絕對不蓋住在水面游動的魚
 scene.add(farSea);
 function waveY(x, z, t) { return Math.sin(x * 0.35 + t * 1.4) * 0.09 + Math.cos(z * 0.3 + t * 1.1) * 0.09; }
 
