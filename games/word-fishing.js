@@ -201,10 +201,12 @@ document.getElementById('boat-select')?.addEventListener('change', e => selectBo
   selectBoat(savedBoat);
 }
 // 站在船上的釣手（可選擇人物：探險家／糖豆人／characters/ GLB 人物，與跑酷賽、神殿迷宮同一人物池）
+// fisherRig 每幀轉向浮標方向（人物＋釣竿一起朝向）
+const fisherRig = new THREE.Group();
+fisherRig.position.set(0.25, 0.7, 0);
+boat.add(fisherRig);
 const fisher = new THREE.Group();
-fisher.position.set(0.25, 0.7, 0);
-fisher.rotation.y = -0.6;
-boat.add(fisher);
+fisherRig.add(fisher);
 fisher.add(makeExplorerCharacter());
 const FISHING_CHARACTERS = {
   a: 'a.glb', b: 'b.glb', c: 'c.glb', d: 'd.glb',
@@ -255,9 +257,9 @@ if (charSelectEl) {
 }
 // 釣竿＋釣線＋浮標
 const rodGroup = new THREE.Group();
-rodGroup.position.set(0.65, 2.05, 0.3);
-rodGroup.rotation.set(0, -0.55, -0.95);
-boat.add(rodGroup);
+rodGroup.position.set(0.45, 1.35, 0.25);
+rodGroup.rotation.set(0.95, 0, 0); // 竿身朝向 rig 前方（+Z），rig 轉向浮標時釣竿跟著指過去
+fisherRig.add(rodGroup);
 const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.035, 3.1, 6), new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.7 }));
 rod.position.y = 1.55;
 rodGroup.add(rod);
@@ -280,17 +282,78 @@ const bobber = new THREE.Group();
 scene.add(bobber);
 const bobberTarget = new THREE.Vector3(4.5, 0, 3.5);
 
-// 水族箱（船邊透明箱，釣起的魚會在裡面游）
+// 水族箱（船邊透明箱，釣起的魚會在裡面游；木框底座＋礫石＋水草珊瑚＋氣泡）
 const tankGroup = new THREE.Group();
 tankGroup.position.set(-0.7, 0.55, 1.9);
 boat.add(tankGroup);
+const tankPlants = [], tankBubbles = [];
 {
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.15, 1.15), new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.16, depthWrite: false }));
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x14532d, roughness: 0.7 });
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.15, 1.15), new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.14, depthWrite: false }));
   tankGroup.add(glass);
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(glass.geometry), new THREE.LineBasicMaterial({ color: 0xbdefff }));
-  tankGroup.add(edges);
-  const sand = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 1.05), new THREE.MeshStandardMaterial({ color: 0xe9d8a6, roughness: 1 }));
-  sand.position.y = -0.5; tankGroup.add(sand);
+  // 底座與支腳（伸入水中固定在船邊）
+  const base = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.16, 1.32), frameMat);
+  base.position.y = -0.62; base.castShadow = true; tankGroup.add(base);
+  for (const [lx, lz] of [[-1.25, -0.5], [-1.25, 0.5], [1.25, -0.5], [1.25, 0.5]]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), frameMat);
+    leg.position.set(lx, -0.95, lz); tankGroup.add(leg);
+  }
+  // 頂框與角柱
+  for (const s of [-1, 1]) {
+    const rimLong = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.09, 0.12), frameMat);
+    rimLong.position.set(0, 0.58, s * 0.6); tankGroup.add(rimLong);
+    const rimShort = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 1.28), frameMat);
+    rimShort.position.set(s * 1.38, 0.58, 0); tankGroup.add(rimShort);
+  }
+  for (const [px, pz] of [[-1.35, -0.58], [-1.35, 0.58], [1.35, -0.58], [1.35, 0.58]]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.15, 0.09), frameMat);
+    post.position.set(px, 0, pz); tankGroup.add(post);
+  }
+  // 沙底與礫石
+  const sand = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.14, 1.07), new THREE.MeshStandardMaterial({ color: 0xe9d8a6, roughness: 1 }));
+  sand.position.y = -0.47; tankGroup.add(sand);
+  const pebbleMats = [0x9b8b7a, 0xb8a88f, 0x7d7466, 0xcbbfa5].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+  const pebbleGeo = new THREE.SphereGeometry(0.06, 8, 6);
+  for (let i = 0; i < 30; i++) {
+    const peb = new THREE.Mesh(pebbleGeo, pebbleMats[i % pebbleMats.length]);
+    peb.position.set(-1.2 + Math.random() * 2.4, -0.4, -0.45 + Math.random() * 0.9);
+    peb.scale.set(1 + Math.random(), 0.55, 1 + Math.random() * 0.6);
+    tankGroup.add(peb);
+  }
+  // 水草（3 簇，頂端會輕擺）
+  const weedMat = new THREE.MeshStandardMaterial({ color: 0x2fbf71, roughness: 0.8 });
+  for (const gx of [-0.95, 0.05, 0.9]) {
+    const cluster = new THREE.Group();
+    cluster.position.set(gx, -0.42, Math.random() * 0.4 - 0.2);
+    for (let k = 0; k < 3; k++) {
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55 + Math.random() * 0.35, 6), weedMat);
+      blade.position.set((k - 1) * 0.09, 0.3, (k % 2 ? 0.07 : -0.07));
+      blade.rotation.z = (k - 1) * 0.22;
+      cluster.add(blade);
+    }
+    cluster.userData.ph = Math.random() * 6;
+    tankGroup.add(cluster);
+    tankPlants.push(cluster);
+  }
+  // 珊瑚與海星
+  const coralMat = new THREE.MeshStandardMaterial({ color: 0xff8fab, roughness: 0.7 });
+  for (let k = 0; k < 4; k++) {
+    const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.42, 6), coralMat);
+    branch.position.set(0.95 + (k - 1.5) * 0.09, -0.22, 0.28 + (k % 2) * 0.1);
+    branch.rotation.z = (k - 1.5) * 0.35;
+    tankGroup.add(branch);
+  }
+  const star = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.09, 5), new THREE.MeshStandardMaterial({ color: 0xff9f45, roughness: 0.8 }));
+  star.position.set(-0.55, -0.38, 0.35); star.rotation.y = 0.6; tankGroup.add(star);
+  // 上升氣泡
+  const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 });
+  for (let i = 0; i < 7; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.03 + Math.random() * 0.03, 8, 6), bubbleMat);
+    b.position.set(-1.1 + Math.random() * 2.2, -0.45 + Math.random() * 0.9, -0.4 + Math.random() * 0.8);
+    b.userData.sp = 0.25 + Math.random() * 0.35;
+    tankGroup.add(b);
+    tankBubbles.push(b);
+  }
 }
 const tankFishes = []; // {mesh, tail, angle, speed, r, yOff, phase}
 function addTankFish(colorHex) {
@@ -665,6 +728,14 @@ function animate() {
   let biteShake = 0;
   for (const f of fishes) if (!f.caught && f.biteT > 0.08) biteShake = Math.max(biteShake, f.biteT);
   bobber.position.y = waveY(bobber.position.x, bobber.position.z, t) + 0.08 + (biteShake ? Math.sin(now * 0.09) * 0.05 * biteShake * 4 : 0);
+  // 人物＋釣竿朝向浮標（平滑轉向，取最短弧）
+  {
+    const targetYaw = Math.atan2(bobber.position.x - 0.25, bobber.position.z);
+    let d = targetYaw - fisherRig.rotation.y;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    fisherRig.rotation.y += d * Math.min(1, dt * 6);
+  }
   // 釣線
   rodTip.getWorldPosition(_v1);
   _v2.copy(bobber.position); _v2.y += 0.32;
@@ -727,6 +798,12 @@ function animate() {
       jumping = null;
       setTimeout(() => nextRound(false), 250);
     }
+  }
+  // 水草搖曳＋氣泡上升
+  for (const p of tankPlants) p.rotation.z = Math.sin(now * 0.002 + p.userData.ph) * 0.12;
+  for (const b of tankBubbles) {
+    b.position.y += b.userData.sp * dt;
+    if (b.position.y > 0.5) b.position.y = -0.45;
   }
   // 水族箱迷你魚繞圈
   for (const tf of tankFishes) {
