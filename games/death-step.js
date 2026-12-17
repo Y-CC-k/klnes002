@@ -710,7 +710,7 @@ animate();
 
 // 除錯/測試接口（不影響遊戲）
 window.__deathStep = {
-  version: 'v10',
+  version: 'v11',
   steps,
   choose,
   get current() { return current; },
