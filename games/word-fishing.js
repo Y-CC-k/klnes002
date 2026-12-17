@@ -71,6 +71,29 @@ const BOATS = {
 let currentBoat = 'classic';
 const boatDecor = new THREE.Group();
 boat.add(boatDecor);
+// 雕塑船體：由方塊頂點修整出尖船頭、船尾微收、V 型船底與舷邊外張（取代原本方塊＋三角錐）
+function sculptHullGeometry() {
+  const len = 3.9, hgt = 0.72, wid = 1.85;
+  const g = new THREE.BoxGeometry(len, hgt, wid, 16, 3, 8);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const tx = x / len + 0.5; // 0=船尾 1=船頭
+    let zs = 1;
+    if (tx > 0.72) { const k = (tx - 0.72) / 0.28; zs *= 1 - 0.88 * Math.pow(k, 1.6); }
+    if (tx < 0.1) { const k = (0.1 - tx) / 0.1; zs *= 1 - 0.3 * k; }
+    if (y > 0) zs *= 1.07; // 舷邊外張
+    z *= zs;
+    if (y < 0) {
+      const side = Math.abs(z) / (wid / 2);
+      y += side * side * 0.3; // V 型船底：兩側上提
+      if (tx > 0.8) y += (tx - 0.8) * 1.1; // 船頭底部上揚
+    }
+    pos.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 function buildBoatDecor(id) {
   const st = BOATS[id] || BOATS.classic;
   while (boatDecor.children.length) {
@@ -78,31 +101,67 @@ function buildBoatDecor(id) {
     boatDecor.remove(c);
     c.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
   }
-  const hullMat = new THREE.MeshStandardMaterial({ color: st.hull, roughness: 0.7 });
-  const hull = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.65, 1.7), hullMat);
-  hull.position.y = 0.28; hull.castShadow = true; boatDecor.add(hull);
-  const bow = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.5, 4), hullMat);
-  bow.position.set(2.25, 0.28, 0); bow.rotation.set(0, Math.PI / 4, -Math.PI / 2); bow.scale.set(1, 1, 0.55); bow.castShadow = true; boatDecor.add(bow);
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.1, 1.5), new THREE.MeshStandardMaterial({ color: st.deck, roughness: 0.9 }));
-  deck.position.y = 0.65; boatDecor.add(deck);
+  const glossy = !st.mast; // 快艇/工作船用亮面船身，帆船用霧面木質
+  const hullMat = new THREE.MeshStandardMaterial({ color: st.hull, roughness: glossy ? 0.38 : 0.72, metalness: glossy ? 0.1 : 0 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(st.hull).multiplyScalar(0.66), roughness: 0.8 });
+  const hull = new THREE.Mesh(sculptHullGeometry(), hullMat);
+  hull.position.y = 0.3; hull.castShadow = true; boatDecor.add(hull);
+  // 舷側條紋（只放在中段直線區）
+  for (const s of [-1, 1]) for (const yy of [0.44, 0.14]) {
+    const strake = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.07, 0.05), darkMat);
+    strake.position.set(-0.25, yy, s * 0.96); boatDecor.add(strake);
+  }
+  // 甲板拼板（5 條交錯色調）
+  const deckBase = new THREE.Color(st.deck);
+  for (let i = 0; i < 5; i++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.06, 0.29), new THREE.MeshStandardMaterial({ color: deckBase.clone().multiplyScalar(i % 2 ? 0.92 : 1.02), roughness: 0.85 }));
+    plank.position.set(-0.1, 0.68, -0.6 + i * 0.3);
+    boatDecor.add(plank);
+  }
+  // 舷邊壓條（兩側＋船尾）
+  for (const s of [-1, 1]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.08, 0.1), darkMat);
+    rail.position.set(-0.1, 0.72, s * 0.88); boatDecor.add(rail);
+  }
+  const sternRail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 1.4), darkMat);
+  sternRail.position.set(-1.78, 0.72, 0); boatDecor.add(sternRail);
   if (st.mast) {
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.3, 8), hullMat);
-    mast.position.set(-1.1, 1.7, 0); boatDecor.add(mast);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 2.6, 8), hullMat);
+    mast.position.set(-1.05, 1.95, 0); mast.castShadow = true; boatDecor.add(mast);
+    const boom = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6), hullMat);
+    boom.position.set(-0.25, 1.15, 0); boom.rotation.z = Math.PI / 2 - 0.22; boatDecor.add(boom);
     const sailShape = new THREE.Shape();
-    sailShape.moveTo(0, 0); sailShape.lineTo(1.5, 0.25); sailShape.lineTo(0, 1.7); sailShape.lineTo(0, 0);
+    sailShape.moveTo(0, 0); sailShape.lineTo(1.55, 0.3); sailShape.lineTo(0.08, 1.85); sailShape.lineTo(0, 0);
     const sail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), new THREE.MeshStandardMaterial({ color: st.sail, side: THREE.DoubleSide, roughness: 0.9 }));
-    sail.position.set(-1.05, 0.95, 0); boatDecor.add(sail);
+    sail.position.set(-1.0, 1.05, 0); sail.castShadow = true; boatDecor.add(sail);
+    const rigPts = [
+      new THREE.Vector3(-1.05, 3.2, 0), new THREE.Vector3(1.85, 0.8, 0),
+      new THREE.Vector3(-1.05, 3.2, 0), new THREE.Vector3(-1.8, 0.8, 0.55),
+      new THREE.Vector3(-1.05, 3.2, 0), new THREE.Vector3(-1.8, 0.8, -0.55),
+    ];
+    const rig = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rigPts), new THREE.LineBasicMaterial({ color: 0x5b4a36, transparent: true, opacity: 0.85 }));
+    boatDecor.add(rig);
     const flag = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 3), new THREE.MeshStandardMaterial({ color: st.flag, flatShading: true }));
-    flag.position.set(-0.82, 2.85, 0); flag.rotation.z = -Math.PI / 2; boatDecor.add(flag);
+    flag.position.set(-0.78, 3.18, 0); flag.rotation.z = -Math.PI / 2; boatDecor.add(flag);
   } else {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.0, 6), hullMat);
-    pole.position.set(-1.55, 1.05, 0); boatDecor.add(pole);
+    pole.position.set(-1.62, 1.05, 0); boatDecor.add(pole);
     const flag = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 3), new THREE.MeshStandardMaterial({ color: st.flag, flatShading: true }));
-    flag.position.set(-1.28, 1.42, 0); flag.rotation.z = -Math.PI / 2; boatDecor.add(flag);
+    flag.position.set(-1.35, 1.42, 0); flag.rotation.z = -Math.PI / 2; boatDecor.add(flag);
   }
   if (st.windshield) {
     const ws = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 1.3), new THREE.MeshBasicMaterial({ color: 0x9be8ff, transparent: true, opacity: 0.4 }));
     ws.position.set(1.15, 0.95, 0); ws.rotation.z = -0.35; boatDecor.add(ws);
+    for (const s of [-1, 1]) { // 座椅＋椅背
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.52), darkMat);
+      seat.position.set(0.15, 0.82, s * 0.38); boatDecor.add(seat);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.52), darkMat);
+      back.position.set(-0.12, 1.05, s * 0.38); back.rotation.z = 0.18; boatDecor.add(back);
+    }
+    const motor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.52, 0.3), new THREE.MeshStandardMaterial({ color: 0x22242c, roughness: 0.5, metalness: 0.3 }));
+    motor.position.set(-2.02, 0.55, 0); motor.castShadow = true; boatDecor.add(motor);
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.6, 0.08), motor.material);
+    shaft.position.set(-2.08, 0.05, 0); boatDecor.add(shaft);
   }
   if (st.canopy) {
     const roofMat = new THREE.MeshStandardMaterial({ color: st.deck, roughness: 0.85 });
@@ -111,6 +170,19 @@ function buildBoatDecor(id) {
     for (const [px, pz] of [[-1.7, -0.65], [-1.7, 0.65], [0.0, -0.65], [0.0, 0.65]]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.35, 6), hullMat);
       pole.position.set(px, 1.35, pz); boatDecor.add(pole);
+    }
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.72, 1.25), new THREE.MeshStandardMaterial({ color: st.deck, roughness: 0.8 }));
+    cabin.position.set(-1.2, 1.05, 0); cabin.castShadow = true; boatDecor.add(cabin);
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x16324a, roughness: 0.2, metalness: 0.4 });
+    for (const s of [-1, 1]) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.34, 0.04), winMat);
+      win.position.set(-1.2, 1.18, s * 0.64); boatDecor.add(win);
+    }
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.09, 10, 20), new THREE.MeshStandardMaterial({ color: 0xff7b00, roughness: 0.6 }));
+    ring.position.set(-0.62, 1.15, 0.66); boatDecor.add(ring);
+    for (const [cx2, cz2] of [[1.15, -0.35], [1.15, 0.35]]) {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.55), darkMat);
+      crate.position.set(cx2, 0.92, cz2); crate.castShadow = true; boatDecor.add(crate);
     }
   }
 }
@@ -121,28 +193,8 @@ function selectBoat(id) {
   const sel = document.getElementById('boat-select');
   if (sel) sel.value = id;
   try { localStorage.setItem('wordFishingBoat', id); } catch (e) {}
-  renderBoatGallery();
-}
-function renderBoatGallery() {
-  const grid = document.getElementById('boat-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  for (const [id, st] of Object.entries(BOATS)) {
-    const card = document.createElement('div');
-    card.className = 'boat-card' + (id === currentBoat ? ' current' : '');
-    const hex = '#' + st.hull.toString(16).padStart(6, '0');
-    card.innerHTML = `<span class="boat-chip" style="background:${hex}"></span><span class="boat-name">${st.name}</span><span class="boat-desc">${st.desc}</span>`;
-    const btn = document.createElement('button');
-    btn.textContent = id === currentBoat ? '使用中 ✓' : '選擇';
-    btn.className = id === currentBoat ? 'alt' : 'ghost';
-    btn.addEventListener('click', () => selectBoat(id));
-    card.appendChild(btn);
-    grid.appendChild(card);
-  }
 }
 document.getElementById('boat-select')?.addEventListener('change', e => selectBoat(e.target.value));
-document.getElementById('btn-boat-gallery')?.addEventListener('click', () => { renderBoatGallery(); document.getElementById('boat-gallery').classList.add('show'); });
-document.getElementById('btn-boat-close')?.addEventListener('click', () => document.getElementById('boat-gallery').classList.remove('show'));
 {
   let savedBoat = 'classic';
   try { const s = localStorage.getItem('wordFishingBoat'); if (s && BOATS[s]) savedBoat = s; } catch (e) {}
