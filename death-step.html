@@ -90,6 +90,23 @@
     </div>
   </div>
 
+  <script>
+    // 錯誤可見化：模組載入或執行出错時直接在畫面上顯示，而不是一片黑
+    (function () {
+      function showErr(msg) {
+        var el = document.getElementById('boot-error');
+        if (!el) { el = document.createElement('div'); el.id = 'boot-error';
+          el.style.cssText = 'position:fixed;left:50%;bottom:60px;transform:translateX(-50%);z-index:99;max-width:90vw;background:rgba(120,20,30,.95);color:#fff;border:2px solid #f87171;border-radius:12px;padding:10px 16px;font:13px/1.6 monospace;white-space:pre-wrap;';
+          document.body.appendChild(el); }
+        el.textContent += msg + '\n';
+      }
+      window.addEventListener('error', function (e) { showErr('⚠️ ' + (e.message || '載入失敗') + (e.filename ? ' @ ' + e.filename.split('/').pop() : '')); });
+      window.addEventListener('unhandledrejection', function (e) { showErr('⚠️ ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
+      if (location.protocol === 'file:') {
+        showErr('⚠️ 目前用 file:// 直接開啟，瀏覽器會擋住遊戲模組載入。\n請改用：cd threejs-demo  →  node server.js  →  開啟 http://localhost:8765/death-step.html');
+      }
+    })();
+  </script>
   <script type="importmap">
     {
       "imports": {
@@ -98,6 +115,6 @@
       }
     }
   </script>
-  <script type="module" src="./games/death-step.js?v=2"></script>
+  <script type="module" src="./games/death-step.js?v=3"></script>
 </body>
 </html>
