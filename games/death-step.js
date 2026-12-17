@@ -157,7 +157,7 @@ function selectOption(idx, cardElement) {
 // ---------- 處理答案 ----------
 function handleAnswer(isCorrect) {
   if (isCorrect) {
-    // 踩對：分數 + 100，發光效果，生成新單字
+    // 踩對：分數 + 100，發光留記號，生成新單字
     score += 100;
     $('score').textContent = score;
     
@@ -179,7 +179,7 @@ function handleAnswer(isCorrect) {
       generateOptions();
     }, 500);
   } else {
-    // 踩錯：分數歸零或扣分，玻璃碎裂動畫，遊戲結束或重置
+    // 踩錯：分數扣 200，玻璃碎裂動畫，顯示遊戲結束
     score = Math.max(0, score - 200);
     $('score').textContent = score;
     
@@ -190,10 +190,12 @@ function handleAnswer(isCorrect) {
     
     setTimeout(() => {
       selectedOption.remove();
-      // 遊戲結束
+      // 顯示遊戲結束面板
       gameOver = true;
-      $('result').textContent = '踩錯單字掉落！分數: ' + Math.floor(score);
-      $('game-over').classList.add('show');
+      $('game-over').style.display = 'flex';
+      $('game-score').textContent = Math.floor(score);
+      // 停止階梯下降，只保持畫面
+      fallTimer = 0;
     }, 300);
   }
 }

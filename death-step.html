@@ -67,6 +67,25 @@
 
   <div id="hint-info">點選正確的單字繼續前進</div>
 
+  <!-- 遊戲結束面板 -->
+  <div id="game-over" style="
+    position: fixed; inset: 0; background: rgba(0,0,0,.85); color: #e6edf6; display: none;
+    align-items: center; justify-content: center; z-index: 29; font-family: 'Segoe UI', 'Microsoft JhengHei', sans-serif;
+  ">
+    <div>
+      <h2>🪦 遊戲結束</h2>
+      <div id="game-score" style="font-size: 48px; margin: 20px 0;">0</div>
+      <button id="restart-btn" style="
+        background: linear-gradient(135deg,#38bdf8,#818cf8); color: #0f1724; border: none; padding: 12px 24px;
+        border-radius: 8px; font-size: 16px; cursor: pointer;
+      ">再玩一次</button>
+      <button id="menu-btn" style="
+        margin-left: 16px; background: #63b3e8; color: #fff; border: none; padding: 12px 24px;
+        border-radius: 8px; font-size: 16px; cursor: pointer;
+      ">回大廳</button>
+    </div>
+  </div>
+
   <!-- 遊戲場景容器 -->
   <div id="scene-container"></div>
 
