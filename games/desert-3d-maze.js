@@ -1,0 +1,547 @@
+// desert-3d-maze.js — 沙漠神殿3D走迷宮（移植自 Downloads/desert-3d-maze.html，素材/玩法照原檔）
+// 調整：Three 0.187、移動改 dt 制（原檔為每幀固定步進）、寶石改學習水晶答題（shared wordbank）、新增觸控搖桿。
+import * as THREE from 'three';
+import { loadDocumentBank } from '../shared/wordbank.js';
+import { speakEnglish } from '../shared/utils.js';
+
+// 1. 初始化場景、攝影機與渲染器
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf4a261);
+scene.fog = new THREE.FogExp2(0xf4a261, 0.015);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 180);
+camera.position.set(0, 18, 16);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+// 光源設置
+const ambientLight = new THREE.AmbientLight(0xfff1d0, 0.68);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xffe5b4, 1.3);
+sunLight.position.set(16, 28, 18);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+const d = 28;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+scene.add(sunLight);
+
+function toonMat(color, emissive = 0x000000, emissiveIntensity = 0.2) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    emissive,
+    emissiveIntensity,
+    roughness: 0.78,
+    flatShading: true
+  });
+}
+
+// 簡易音效（正確/錯誤/通關）
+let audioCtx = null;
+function beep(freq, dur = 0.15, type = 'sine', vol = 0.15, slideTo = null, delay = 0) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const t0 = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) { /* 無聲降級 */ }
+}
+const sfxCorrect = () => { beep(660, 0.14, 'triangle', 0.16); beep(880, 0.2, 'sine', 0.14, null, 0.09); };
+const sfxWrong = () => beep(180, 0.22, 'sawtooth', 0.12, 110);
+const sfxWin = () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.3, 'triangle', 0.16, null, i * 0.11));
+
+// 2. 建立卡通沙漠探險家角色與隨身火把光源
+const playerGroup = new THREE.Group();
+const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.25, 8), toonMat(0x2a9d8f));
+cloak.position.y = 0.625;
+cloak.castShadow = true;
+playerGroup.add(cloak);
+
+const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 10), toonMat(0xffddb3));
+head.position.y = 1.4;
+head.castShadow = true;
+playerGroup.add(head);
+
+const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 0.25, 8), toonMat(0xe9c46a));
+hat.position.y = 1.66;
+playerGroup.add(hat);
+
+// 火把與點光源
+const torchStick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.7, 6), toonMat(0x6d4c41));
+torchStick.position.set(0.55, 0.85, 0.25);
+torchStick.rotation.x = 0.3;
+playerGroup.add(torchStick);
+
+const torchFlame = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), toonMat(0xffbe0b, 0xff5400, 1.5));
+torchFlame.position.set(0.55, 1.22, 0.36);
+playerGroup.add(torchFlame);
+
+const torchLight = new THREE.PointLight(0xff9e00, 0, 14);
+torchLight.position.set(0.55, 1.5, 0.36);
+playerGroup.add(torchLight);
+
+scene.add(playerGroup);
+
+// 3. 迷宮演算法與關卡狀態
+const state = {
+  level: 1,
+  cols: 11,
+  rows: 11,
+  cellSize: 2.2,
+  startTime: 0,
+  elapsed: 0,
+  gemsCollected: 0,
+  totalGems: 0,
+  won: false,
+  topDownView: false,
+  torchMode: false,
+  paused: false
+};
+
+const mazeGroup = new THREE.Group();
+scene.add(mazeGroup);
+
+let grid = [];
+let wallBoxes = [];
+let gems = [];
+let goalPos = new THREE.Vector3();
+let portalRing = null;
+
+// 深度優先搜尋 (Recursive Backtracker) 生成完美迷宮
+function generateMazeGrid(cols, rows) {
+  const m = Array.from({ length: rows }, () => Array(cols).fill(1)); // 1=牆壁, 0=通道
+
+  function carve(cx, cy) {
+    m[cy][cx] = 0;
+    const dirs = [
+      [0, -2], [2, 0], [0, 2], [-2, 0]
+    ].sort(() => Math.random() - 0.5);
+
+    for (const [dx, dy] of dirs) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx > 0 && nx < cols - 1 && ny > 0 && ny < rows - 1 && m[ny][nx] === 1) {
+        m[cy + dy / 2][cx + dx / 2] = 0;
+        carve(nx, ny);
+      }
+    }
+  }
+
+  carve(1, 1);
+  m[1][1] = 0;
+  m[rows - 2][cols - 2] = 0;
+  return m;
+}
+
+function gridToWorld(gx, gz) {
+  const offsetX = -((state.cols - 1) * state.cellSize) / 2;
+  const offsetZ = -((state.rows - 1) * state.cellSize) / 2;
+  return new THREE.Vector3(
+    offsetX + gx * state.cellSize,
+    0,
+    offsetZ + gz * state.cellSize
+  );
+}
+
+function buildLevel() {
+  while (mazeGroup.children.length > 0) mazeGroup.remove(mazeGroup.children[0]);
+  wallBoxes = [];
+  gems = [];
+  state.won = false;
+  state.paused = false;
+  state.gemsCollected = 0;
+  state.startTime = performance.now();
+  document.getElementById('quiz-overlay').classList.remove('active');
+
+  // 隨關卡擴大迷宮尺寸 (保持奇數)
+  const size = Math.min(21, 9 + state.level * 2);
+  state.cols = size;
+  state.rows = size;
+  grid = generateMazeGrid(state.cols, state.rows);
+
+  const totalW = state.cols * state.cellSize;
+  const totalD = state.rows * state.cellSize;
+
+  // 沙漠沙地地板與浮空岩座
+  const floorMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(totalW + 2.4, 1.0, totalD + 2.4),
+    toonMat(0xe9c46a)
+  );
+  floorMesh.position.y = -0.5;
+  floorMesh.receiveShadow = true;
+  mazeGroup.add(floorMesh);
+
+  const baseRock = new THREE.Mesh(
+    new THREE.ConeGeometry(Math.max(totalW, totalD) * 0.72, 6.5, 8),
+    toonMat(0x9c6644)
+  );
+  baseRock.rotation.x = Math.PI;
+  baseRock.rotation.y = Math.PI / 8;
+  baseRock.position.y = -4.2;
+  mazeGroup.add(baseRock);
+
+  // 建立沙岩磚牆、神殿石柱與金字塔角塔
+  const wallMat = toonMat(0xd4a373);
+  const capMat = toonMat(0xb07d4f);
+  const cs = state.cellSize;
+
+  const openCells = [];
+
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = 0; c < state.cols; c++) {
+      const pos = gridToWorld(c, r);
+      if (grid[r][c] === 1) {
+        const isCorner = (r === 0 || r === state.rows - 1) && (c === 0 || c === state.cols - 1);
+        const h = isCorner ? 2.5 : 1.55;
+
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(cs, h, cs), wallMat);
+        wall.position.set(pos.x, h / 2, pos.z);
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        mazeGroup.add(wall);
+
+        // 牆頂裝飾石板或角落小金字塔
+        if (isCorner) {
+          const pyr = new THREE.Mesh(new THREE.ConeGeometry(cs * 0.72, 1.4, 4), toonMat(0xe9c46a));
+          pyr.position.set(pos.x, h + 0.7, pos.z);
+          pyr.rotation.y = Math.PI / 4;
+          pyr.castShadow = true;
+          mazeGroup.add(pyr);
+        } else if ((r + c) % 3 === 0) {
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(cs * 1.04, 0.18, cs * 1.04), capMat);
+          cap.position.set(pos.x, h + 0.09, pos.z);
+          mazeGroup.add(cap);
+        }
+
+        // 儲存牆壁 AABB 碰撞箱
+        wallBoxes.push({
+          minX: pos.x - cs / 2,
+          maxX: pos.x + cs / 2,
+          minZ: pos.z - cs / 2,
+          maxZ: pos.z + cs / 2
+        });
+      } else {
+        if (!(c === 1 && r === 1) && !(c === state.cols - 2 && r === state.rows - 2)) {
+          openCells.push({ c, r, pos });
+        }
+      }
+    }
+  }
+
+  // 放置玩家至起點 (1, 1)
+  const startPos = gridToWorld(1, 1);
+  playerGroup.position.set(startPos.x, 0, startPos.z);
+
+  // 放置終點發光神殿傳送門 (cols-2, rows-2)
+  goalPos = gridToWorld(state.cols - 2, state.rows - 2);
+  const goalBase = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.85, 0.95, 0.16, 16),
+    toonMat(0x2a9d8f, 0x2a9d8f, 0.4)
+  );
+  goalBase.position.set(goalPos.x, 0.08, goalPos.z);
+  mazeGroup.add(goalBase);
+
+  portalRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.65, 0.1, 8, 20),
+    toonMat(0x4cc9f0, 0x4cc9f0, 1.2)
+  );
+  portalRing.position.set(goalPos.x, 1.05, goalPos.z);
+  mazeGroup.add(portalRing);
+
+  // 隨機撒下聖甲蟲寶石（學習水晶）
+  const gemCount = Math.min(openCells.length, 4 + state.level * 2);
+  const shuffledCells = openCells.sort(() => Math.random() - 0.5).slice(0, gemCount);
+  shuffledCells.forEach(cell => {
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.32, 0),
+      toonMat(0x4cc9f0, 0x00b4d8, 0.8)
+    );
+    gem.position.set(cell.pos.x, 0.75, cell.pos.z);
+    gem.castShadow = true;
+    mazeGroup.add(gem);
+    gems.push({ mesh: gem, collected: false });
+  });
+
+  state.totalGems = gems.length;
+  document.getElementById('ui-level').textContent = state.level;
+  document.getElementById('ui-gems').textContent = 0;
+  document.getElementById('ui-total-gems').textContent = state.totalGems;
+}
+
+// 4. 圓形角色與矩形牆壁碰撞解決 (支援貼牆滑行)
+function resolveMazeCollisions(pos, radius) {
+  for (const box of wallBoxes) {
+    const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+    const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+
+    const dx = pos.x - closestX;
+    const dz = pos.z - closestZ;
+    const distSq = dx * dx + dz * dz;
+
+    if (distSq < radius * radius) {
+      const dist = Math.sqrt(distSq);
+      if (dist > 0.0001) {
+        const overlap = radius - dist;
+        pos.x += (dx / dist) * overlap;
+        pos.z += (dz / dist) * overlap;
+      } else {
+        pos.x += radius;
+      }
+    }
+  }
+}
+
+// 5. 學習水晶答題（題庫來自 shared/wordbank 的 document/grade*.json）
+const FALLBACK_WORDS = [
+  { word: 'apple', chinese: '蘋果', phonetic: '/ˈæp.əl/', pos: 'n.', sentence: 'I eat an apple every day.', week: 1 },
+  { word: 'school', chinese: '學校', phonetic: '/skuːl/', pos: 'n.', sentence: 'We go to school by bus.', week: 1 },
+  { word: 'water', chinese: '水', phonetic: '/ˈwɔː.t̬ɚ/', pos: 'n.', sentence: 'I drink water after sports.', week: 1 },
+  { word: 'friend', chinese: '朋友', phonetic: '/frend/', pos: 'n.', sentence: 'My friend helps me.', week: 1 },
+  { word: 'summer', chinese: '夏天', phonetic: '/ˈsʌm.ɚ/', pos: 'n.', sentence: 'Summer is hot.', week: 1 },
+];
+let wordBank = {};
+let quizGrade = 3, quizWeek = 'all';
+let quizCurrent = null, quizOpenAt = 0, lastQuizWord = '';
+
+const quizGradeSel = document.getElementById('quiz-grade-select');
+const quizWeekSel = document.getElementById('quiz-week-select');
+function populateQuizWeeks() {
+  const prev = quizWeekSel.value;
+  const list = wordBank[quizGrade] || [];
+  const weeks = [...new Set(list.map(w => w.week).filter(w => w !== undefined && w !== null && w !== ''))].sort((a, b) => Number(a) - Number(b));
+  quizWeekSel.innerHTML = '<option value="all">全部週次</option>' + weeks.map(w => `<option value="${w}">第${w}週</option>`).join('');
+  quizWeekSel.value = [...quizWeekSel.options].some(o => o.value === prev) ? prev : 'all';
+  quizWeek = quizWeekSel.value;
+}
+quizGradeSel.addEventListener('change', () => { quizGrade = parseInt(quizGradeSel.value, 10) || 3; populateQuizWeeks(); });
+quizWeekSel.addEventListener('change', () => { quizWeek = quizWeekSel.value; });
+loadDocumentBank().then(bank => { wordBank = bank; populateQuizWeeks(); }).catch(() => { wordBank = {}; populateQuizWeeks(); });
+
+function pickQuizWord() {
+  let pool = (wordBank[quizGrade] || []).filter(w => quizWeek === 'all' || String(w.week) === String(quizWeek));
+  if (!pool.length) pool = wordBank[quizGrade] || [];
+  if (!pool.length) pool = FALLBACK_WORDS;
+  let opts = pool.filter(w => w.word.toLowerCase() !== lastQuizWord);
+  if (!opts.length) opts = pool;
+  const pick = opts[Math.floor(Math.random() * opts.length)];
+  lastQuizWord = pick.word.toLowerCase();
+  return pick;
+}
+
+const quizOverlay = document.getElementById('quiz-overlay');
+const quizInput = document.getElementById('quiz-input');
+const quizFeedback = document.getElementById('quiz-feedback');
+function openQuiz(gem) {
+  quizCurrent = { entry: pickQuizWord(), gem };
+  state.paused = true;
+  quizOpenAt = performance.now();
+  const e = quizCurrent.entry;
+  document.getElementById('quiz-meaning').textContent = e.chinese;
+  document.getElementById('quiz-meta').textContent = `${e.gradeName || ''}${e.pos ? ' · ' + e.pos : ''}${e.phonetic ? ' · ' + e.phonetic : ''}`;
+  document.getElementById('quiz-sentence').textContent = e.sentence ? `「${e.sentence}」` : '';
+  quizInput.value = '';
+  quizFeedback.textContent = '';
+  quizOverlay.classList.add('active');
+  setTimeout(() => quizInput.focus(), 30);
+}
+function closeQuiz(correct) {
+  if (!quizCurrent) return;
+  state.startTime += performance.now() - quizOpenAt; // 答題時間不計入迷宮計時
+  state.paused = false;
+  quizOverlay.classList.remove('active');
+  if (correct) {
+    quizCurrent.gem.collected = true;
+    quizCurrent.gem.mesh.visible = false;
+    state.gemsCollected += 1;
+    document.getElementById('ui-gems').textContent = state.gemsCollected;
+    sfxCorrect();
+  }
+  quizCurrent = null;
+}
+function submitQuiz() {
+  if (!quizCurrent) return;
+  const ans = quizInput.value.trim().toLowerCase();
+  const word = quizCurrent.entry.word.toLowerCase();
+  if (ans === word) {
+    quizFeedback.textContent = '✅ 答對了！';
+    quizFeedback.style.color = '#4ade80';
+    setTimeout(() => closeQuiz(true), 260);
+  } else if (ans) {
+    quizFeedback.textContent = `❌ 正確答案是 ${quizCurrent.entry.word}，看看發音再往前走吧`;
+    quizFeedback.style.color = '#f87171';
+    sfxWrong();
+    setTimeout(() => closeQuiz(false), 650);
+  }
+}
+document.getElementById('quiz-submit-btn').addEventListener('click', submitQuiz);
+document.getElementById('quiz-skip-btn').addEventListener('click', () => closeQuiz(false));
+document.getElementById('quiz-speak-btn').addEventListener('click', () => { if (quizCurrent) speakEnglish(quizCurrent.entry.word, { rate: 0.85, interrupt: true }); });
+quizInput.addEventListener('keydown', (e) => { if (e.code === 'Enter') submitQuiz(); e.stopPropagation(); });
+
+// 6. 鍵盤、觸控搖桿與 UI 按鈕控制
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.code] = true; });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+const joyVec = { x: 0, y: 0 };
+const joyBase = document.getElementById('joy-base');
+const joyKnob = document.getElementById('joy-knob');
+let joyPointerId = null;
+function joyReset() { joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = 'translate(0px,0px)'; joyPointerId = null; }
+joyBase.addEventListener('pointerdown', e => { joyPointerId = e.pointerId; joyBase.setPointerCapture(e.pointerId); joyMove(e); });
+joyBase.addEventListener('pointermove', e => { if (e.pointerId === joyPointerId) joyMove(e); });
+joyBase.addEventListener('pointerup', joyReset);
+joyBase.addEventListener('pointercancel', joyReset);
+function joyMove(e) {
+  const r = joyBase.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2);
+  let dy = e.clientY - (r.top + r.height / 2);
+  const max = r.width / 2 - 6;
+  const len = Math.hypot(dx, dy);
+  if (len > max) { dx = dx / len * max; dy = dy / len * max; }
+  joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+  joyVec.x = dx / max; joyVec.y = dy / max;
+}
+
+document.getElementById('btn-new').addEventListener('click', () => {
+  document.getElementById('win-overlay').classList.remove('active');
+  buildLevel();
+});
+
+document.getElementById('btn-next').addEventListener('click', () => {
+  state.level += 1;
+  document.getElementById('win-overlay').classList.remove('active');
+  buildLevel();
+});
+
+document.getElementById('btn-cam').addEventListener('click', () => {
+  state.topDownView = !state.topDownView;
+});
+
+document.getElementById('btn-torch').addEventListener('click', () => {
+  state.torchMode = !state.torchMode;
+  if (state.torchMode) {
+    scene.background.setHex(0x140d07);
+    scene.fog.color.setHex(0x140d07);
+    ambientLight.intensity = 0.14;
+    sunLight.intensity = 0.18;
+    torchLight.intensity = 3.2;
+  } else {
+    scene.background.setHex(0xf4a261);
+    scene.fog.color.setHex(0xf4a261);
+    ambientLight.intensity = 0.68;
+    sunLight.intensity = 1.3;
+    torchLight.intensity = 0;
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// 7. 主動畫迴圈
+const clock = new THREE.Clock();
+const _dir = new THREE.Vector3();
+const _camTarget = new THREE.Vector3();
+const _topCam = new THREE.Vector3();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+
+  if (state.torchMode) torchLight.intensity = 3.1 + Math.sin(now * 0.03) * 0.35 + Math.sin(now * 0.11) * 0.2; // 火把閃爍
+  if (state.torchMode) torchFlame.scale.setScalar(1 + Math.sin(now * 0.02) * 0.18);
+
+  if (!state.won) {
+    if (!state.paused) {
+      state.elapsed = ((now - state.startTime) / 1000).toFixed(1);
+      document.getElementById('ui-time').textContent = state.elapsed;
+
+      let moveX = joyVec.x, moveZ = joyVec.y;
+      if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
+
+      _dir.set(moveX, 0, moveZ);
+      if (_dir.lengthSq() > 0.001) {
+        if (_dir.lengthSq() > 1) _dir.normalize();
+        const speed = 7.5 * dt; // 原檔 0.125/幀 ≈ 60fps 下 7.5/s，改 dt 制避免不同刷新率變速
+        playerGroup.position.addScaledVector(_dir, speed);
+        resolveMazeCollisions(playerGroup.position, 0.48);
+
+        // 角色平滑轉向移動方向與微幅上下彈跳
+        const targetAngle = Math.atan2(_dir.x, _dir.z);
+        playerGroup.rotation.y = targetAngle;
+        playerGroup.position.y = Math.abs(Math.sin(now * 0.014)) * 0.12;
+      } else {
+        playerGroup.position.y = 0;
+      }
+
+      // 檢查寶石收集（碰到 → 學習水晶答題）
+      for (const g of gems) {
+        if (g.collected) continue;
+        g.mesh.rotation.y += 0.04;
+        g.mesh.position.y = 0.75 + Math.sin(now * 0.005) * 0.12;
+
+        const dx = playerGroup.position.x - g.mesh.position.x;
+        const dz = playerGroup.position.z - g.mesh.position.z;
+        if (dx * dx + dz * dz < 0.85 * 0.85) {
+          openQuiz(g);
+          break;
+        }
+      }
+
+      // 檢查是否抵達終點傳送門
+      const gx = playerGroup.position.x - goalPos.x;
+      const gz = playerGroup.position.z - goalPos.z;
+      if (gx * gx + gz * gz < 0.95 * 0.95) {
+        state.won = true;
+        sfxWin();
+        document.getElementById('win-summary').textContent =
+          `通關時間：${state.elapsed} 秒 ｜ 答對寶石：${state.gemsCollected} / ${state.totalGems}`;
+        document.getElementById('win-overlay').classList.add('active');
+      }
+    }
+  }
+
+  if (portalRing) {
+    portalRing.rotation.y += 0.03;
+  }
+
+  // 攝影機視角切換 (第三人稱斜角跟隨 vs 全景俯瞰)
+  if (state.topDownView) {
+    const height = state.cols * 2.15;
+    _topCam.set(0, height, 4.5);
+    camera.position.lerp(_topCam, 0.08);
+    camera.lookAt(0, 0, 0);
+  } else {
+    _camTarget.set(
+      playerGroup.position.x,
+      11.5,
+      playerGroup.position.z + 9.5
+    );
+    camera.position.lerp(_camTarget, 0.1);
+    camera.lookAt(playerGroup.position.x, 0.6, playerGroup.position.z);
+  }
+
+  renderer.render(scene, camera);
+}
+
+buildLevel();
+requestAnimationFrame(animate);

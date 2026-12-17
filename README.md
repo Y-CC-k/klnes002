@@ -1,6 +1,6 @@
 # Three.js 英文遊戲學習網
 
-五款英文學習遊戲（`index.html` 為遊戲大廳），共用同一份題庫與 Firebase 專案。
+六款英文學習遊戲（`index.html` 為遊戲大廳），共用同一份題庫與 Firebase 專案。
 
 ## 快速開始
 
@@ -20,14 +20,15 @@ node server.js          # http://localhost:8765（題庫、排行榜 API 都需�
 | 拼字生存戰 | `spell-survival-3d.html` | 1–30 人搶字母磚 | Firebase `spellRooms` |
 | 單字防禦塔 | `word-defense-tower.html` | 打字打怪守塔 | Firebase `tdRooms` |
 | 天空浮島冒險 | `desert-3d-roguelike.html` | 浮島 Roguelike | 純單機 |
+| 沙漠神殿走迷宮 | `desert-3d-maze.html` | 3D 迷宮探險（原 Downloads 檔案移植，寶石改學習答題） | 純單機 |
 
 ## 目錄結構
 
 ```
-index.html                  遊戲大廳（五款遊戲入口）
-*.html                      五款遊戲的頁面骨架（HTML/CSS/UI，維持根目錄 = GitHub Pages 網址不變）
+index.html                  遊戲大廳（六款遊戲入口）
+*.html                      六款遊戲的頁面骨架（HTML/CSS/UI，維持根目錄 = GitHub Pages 網址不變）
 games/
-  <game>.js                 五款遊戲的玩法邏輯（由各頁面 inline module 抽出，邏輯未改）
+  <game>.js                 六款遊戲的玩法邏輯（由各頁面 inline module 抽出，邏輯未改；迷宮為移植自 Downloads 原檔）
   spell/                    拼字生存戰拆出的無狀態章節：audio.js（音效/BGM）、helpers.js（常數/工具）、worddata.js（備案單字）
 shared/
   firebase-config.js        唯一 Firebase 設定來源（apiKey 為公開識別碼，非機密）
@@ -45,7 +46,7 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 ## 技術版本（已統一）
 
-- Three.js `0.187.0`（jsDelivr）— 五款遊戲相同版本、相同 CDN
+- Three.js `0.187.0`（jsDelivr）— 六款遊戲相同版本、相同 CDN
 - Firebase `10.12.5`（gstatic）— 三款多人遊戲相同版本
 - Rapier `0.14.0`（僅海洋積木）、PeerJS `1.5.4`（僅跑酷賽）
 
@@ -61,5 +62,5 @@ _source/ENG_01|ENG_02/      本機原始題目來源（docx、database、Audio1 
 
 - 改 Firebase 設定只改 `shared/firebase-config.js`；改題庫載入邏輯只改 `shared/wordbank.js`；改各遊戲玩法改 `games/<遊戲>.js`。
 - 素材已去重（刪約 36MB）：`document/eng01|eng02` 是唯一執行時副本；`_source/` 只保留原版唯一檔（docx、考卷 database/questions、高音質 Audio1 原版、full 合輯、Type 音檔等）。考卷圖片引用已正規化到 `document/eng02/images/` 的 canonical 檔。
-- 五款遊戲頁面已拆分：HTML 只剩骨架（9–39KB），邏輯在 `games/*.js`（62–149KB）。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。拼字生存戰已進一步抽出 `games/spell/` 的無狀態章節（audio/helpers/worddata）；其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用全域 `G` 與 scene 單例，待狀態模組化後再逐章移出。
+- 六款遊戲頁面皆為骨架＋模組拆分：HTML 只剩骨架，邏輯在 `games/*.js`。JS 內資源路徑相對頁面根目錄，與檔案位置無關；`games/` 內的共用 import 用 `../shared/`。拼字生存戰已進一步抽出 `games/spell/` 的無狀態章節（audio/helpers/worddata）；其餘章節（scene/tiles/beans/round/input/hud/room/loop）共用全域 `G` 與 scene 單例，待狀態模組化後再逐章移出。
 - `archive/` 內的備份檔不會被 `server.js` 或 GitHub Pages 部署（gitignore），需要時手動搬回根目錄即可。
