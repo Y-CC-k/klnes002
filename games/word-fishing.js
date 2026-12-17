@@ -521,6 +521,14 @@ function renderCollection() {
 }
 $('btn-collection').addEventListener('click', () => { renderCollection(); $('collection-panel').classList.toggle('show'); });
 $('btn-coll-close').addEventListener('click', () => $('collection-panel').classList.remove('show'));
+// 面板收合：左面板收起後只剩單字目標卡；說明面板收起後只剩 ❓ 小按鈕
+$('btn-collapse-left').addEventListener('click', () => {
+  const p = $('left-panel');
+  p.classList.toggle('collapsed');
+  $('btn-collapse-left').textContent = p.classList.contains('collapsed') ? '+' : '－';
+});
+$('btn-collapse-hint').addEventListener('click', () => { $('hint-panel').style.display = 'none'; $('btn-show-hint').style.display = 'block'; });
+$('btn-show-hint').addEventListener('click', () => { $('hint-panel').style.display = ''; $('btn-show-hint').style.display = 'none'; });
 $('btn-coll-clear').addEventListener('click', () => {
   collection = {};
   saveCollection();
