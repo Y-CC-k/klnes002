@@ -517,9 +517,8 @@ renderer.domElement.addEventListener('pointerdown', e => {
   const hit = (e.button === 2 || dragOrbitOnly || spaceDown) ? null : pickPiece(e); // 右鍵/視角模式/按住空格：永遠旋轉（不用找空白處）
   if (hit) {
     const piece = hit.object.userData.piece;
-    const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld);
-    const nd = dominantAxis(n);
-    dragInfo = { kind: 'cube', id: e.pointerId, piece, normalAx: nd.ax, normalSign: nd.sign, sx: e.clientX, sy: e.clientY, turned: false, dead: false };
+    // 存抓取面的局部法線：每轉一層後用當前四元數重算世界法線，同筆劃可連續轉、可反向
+    dragInfo = { kind: 'cube', id: e.pointerId, piece, localNormal: hit.face.normal.clone(), segX: e.clientX, segY: e.clientY };
   } else {
     dragInfo = { kind: 'orbit', id: e.pointerId, x: e.clientX, y: e.clientY };
   }
@@ -544,25 +543,29 @@ renderer.domElement.addEventListener('pointermove', e => {
     dragInfo.x = e.clientX; dragInfo.y = e.clientY;
     return;
   }
-  if (dragInfo.turned || dragInfo.dead) return;
-  const dx = e.clientX - dragInfo.sx, dy = e.clientY - dragInfo.sy;
-  if (Math.hypot(dx, dy) < 26) return;
+  // 同筆劃可連續轉、可中途反向：每跨過門檻觸發一層轉動並以該點為新錨點，法線每段重算
+  if (busy || wonRound) return;
+  const dx = e.clientX - dragInfo.segX, dy = e.clientY - dragInfo.segY;
+  if (Math.hypot(dx, dy) < 34) return;
+  dragInfo.segX = e.clientX; dragInfo.segY = e.clientY; // 先重置錨點：合法就轉一層、不合法也不鎖死本筆劃，換向再試即可
   // 螢幕拖曳方向轉世界方向
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
   const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
   const dragWorld = right.multiplyScalar(dx).add(up.multiplyScalar(-dy));
+  const nw = dragInfo.localNormal.clone().applyQuaternion(dragInfo.piece.mesh.quaternion);
+  const nd = dominantAxis(nw);
   let move = null;
-  if (isFlat() && dragInfo.normalAx === 'z') {
+  if (isFlat() && nd.ax === 'z') {
     // 平面：水平拖曳=整列滑動、垂直=整欄滑動（方塊旋轉用下方按鈕）
     if (Math.abs(dx) >= Math.abs(dy)) move = mvH('row', dragInfo.piece.iy, dragWorld.x >= 0 ? 1 : -1);
     else move = mvH('col', dragInfo.piece.ix, dragWorld.y >= 0 ? -1 : 1);
   } else if (!isFlat()) {
     const N = new THREE.Vector3();
-    N[dragInfo.normalAx] = dragInfo.normalSign;
+    N[nd.ax] = nd.sign;
     // 候選切線：與法線垂直的兩軸 ±
     let best = null;
     for (const ax of ['x', 'y', 'z']) {
-      if (ax === dragInfo.normalAx) continue;
+      if (ax === nd.ax) continue;
       for (const s of [1, -1]) {
         const T = new THREE.Vector3(); T[ax] = s;
         const score = dragWorld.dot(T);
@@ -577,12 +580,7 @@ renderer.domElement.addEventListener('pointermove', e => {
       move = mvS(ad.ax, sl, ad.sign);
     }
   }
-  if (move && legalMoves().some(x => moveEq(x, move))) {
-    dragInfo.turned = true;
-    playerMove(move);
-  } else {
-    dragInfo.dead = true; // 此方向不合法（如長方體側面拖曳），忽略本次操作
-  }
+  if (move && legalMoves().some(x => moveEq(x, move))) playerMove(move);
 });
 const endDrag = e => {
   activePointers.delete(e.pointerId);
