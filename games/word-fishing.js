@@ -1,9 +1,12 @@
 // word-fishing.js — 海洋單字釣魚王（聽力辨識＋收集圖鑑）
 // 聽發音、看中文提示，移動浮標引「身上標著目標單字」的魚上鉤；釣起收入水族箱圖鑑（localStorage）。
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
 import { makeExplorerCharacter } from '../characters/explorer.js';
+import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -74,10 +77,59 @@ scene.add(boat);
   const flag = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55, 3), new THREE.MeshStandardMaterial({ color: 0xe63946, flatShading: true }));
   flag.position.set(-0.82, 2.85, 0); flag.rotation.z = -Math.PI / 2; boat.add(flag);
 }
-// 探險家站在船上（共用 characters/explorer.js）
-const fisher = makeExplorerCharacter();
+// 站在船上的釣手（可選擇人物：探險家／糖豆人／characters/ GLB 人物，與跑酷賽、神殿迷宮同一人物池）
+const fisher = new THREE.Group();
 fisher.position.set(0.25, 0.7, 0);
+fisher.rotation.y = -0.6;
 boat.add(fisher);
+fisher.add(makeExplorerCharacter());
+const FISHING_CHARACTERS = {
+  a: 'a.glb', b: 'b.glb', c: 'c.glb', d: 'd.glb',
+  santa: 'lazarosv-santa-3183.glb',
+  snowman: 'u_tt01jp30jo-snowman-4528.glb',
+  snowman2: 'pixellabs-snowman-3549.glb',
+  snowman3: 'pixellabs-snowman-3075.glb',
+  penguin: 'pixellabs-cute-penguin-5764.glb',
+  gingerbread: 'eiacreations-gingerbread-man-6985.glb',
+  bear: 'tiny_planet_friends_3d-bear-3100.glb',
+  bear2: 'wings_of_freedom-bear-3111.glb',
+  boy: 'tiny_planet_friends_3d-boy-3198.glb',
+};
+const fisherLoader = new GLTFLoader();
+fisherLoader.setMeshoptDecoder(MeshoptDecoder);
+let fisherToken = 0;
+function setFisherCharacter(id) {
+  const token = ++fisherToken;
+  while (fisher.children.length) fisher.remove(fisher.children[0]);
+  try { localStorage.setItem('wordFishingCharacter', id); } catch (e) {}
+  if (id === 'explorer') { fisher.add(makeExplorerCharacter()); return; }
+  if (id === 'bean') {
+    const m = makeBeanCharacter('#ff5da2', '01');
+    normalizeCharacterModel(m);
+    fisher.add(m);
+    return;
+  }
+  const file = FISHING_CHARACTERS[id];
+  if (!file) { fisher.add(makeExplorerCharacter()); return; }
+  fisherLoader.load('characters/' + file, gltf => {
+    if (token !== fisherToken) return; // 已切換到別的角色，忽略過期回呼
+    const model = gltf.scene;
+    normalizeCharacterModel(model);
+    model.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    fisher.add(model);
+  }, undefined, () => { if (token === fisherToken) fisher.add(makeExplorerCharacter()); }); // 載入失敗退回探險家
+}
+const charSelectEl = document.getElementById('char-select');
+if (charSelectEl) {
+  charSelectEl.addEventListener('change', () => setFisherCharacter(charSelectEl.value));
+  try {
+    const saved = localStorage.getItem('wordFishingCharacter');
+    if (saved && saved !== 'explorer' && (saved === 'bean' || FISHING_CHARACTERS[saved])) {
+      charSelectEl.value = saved;
+      setFisherCharacter(saved);
+    }
+  } catch (e) {}
+}
 // 釣竿＋釣線＋浮標
 const rodGroup = new THREE.Group();
 rodGroup.position.set(0.65, 2.05, 0.3);
