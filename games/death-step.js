@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import { speakEnglish } from '../shared/utils.js';
 import { loadDocumentBank, docWordsFor, weeksOf } from '../shared/wordbank.js';
 import { FIREBASE_CONFIG } from '../shared/firebase-config.js';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）
+foldCards('#word-card', '#hint-bar', '#multi-panel');
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -42,6 +46,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // 陰影節流：每 4 幀更新一次（見 animate）
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
 
@@ -949,10 +954,12 @@ setInterval(() => {
 
 // ---------- 主迴圈 ----------
 const clock = new THREE.Clock();
+let shadowTick = 0;
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = performance.now() / 1000;
+  if ((shadowTick++ & 3) === 0) renderer.shadowMap.needsUpdate = true; // 陰影每 4 幀更新
 
   // 跳躍補間
   if (hop) {

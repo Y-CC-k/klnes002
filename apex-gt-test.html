@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Three.js 寫實賽車對決 — Apex GT Championship</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #fff;
+    }
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .glass-panel {
+      background: rgba(12, 17, 26, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 14px 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #38bdf8;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .race-grid {
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 6px 20px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+    .race-grid span.val {
+      font-family: "SF Mono", Consolas, monospace;
+      font-weight: 700;
+      color: #f8fafc;
+      text-align: right;
+    }
+    .pos-highlight {
+      font-size: 26px;
+      font-weight: 900;
+      color: #facc15;
+      font-family: "SF Mono", Consolas, monospace;
+    }
+    .controls-panel {
+      text-align: right;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cbd5e1;
+      pointer-events: auto;
+      padding: 10px 14px;
+      max-width: 340px;
+    }
+    .controls-panel .btn-group {
+      margin-top: 7px;
+      gap: 5px;
+    }
+    .controls-panel button,
+    .controls-panel .track-select {
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+    .btn-group {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #38bdf8;
+      color: #0f172a;
+      border-color: #38bdf8;
+    }
+    button.active-btn {
+      background: #22c55e;
+      color: #052e16;
+      border-color: #22c55e;
+    }
+    .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+    .dashboard {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      padding: 16px 24px;
+    }
+    .speed-block {
+      text-align: center;
+      min-width: 95px;
+    }
+    .speed-num {
+      font-family: "SF Mono", Consolas, monospace;
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
+    }
+    .speed-unit {
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+    .gear-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.5);
+    }
+    .rpm-wrap {
+      width: 195px;
+    }
+    .rpm-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .rpm-track {
+      width: 100%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    #rpm-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #eab308, #ef4444);
+      transition: width 0.05s linear;
+    }
+    #nitro-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+    }
+    #minimap-box {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #minimap {
+      width: 150px;
+      height: 150px;
+      border-radius: 10px;
+      background: rgba(9, 13, 22, 0.65);
+    }
+    #toast {
+      position: absolute;
+      top: 24%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid #38bdf8;
+      padding: 10px 28px;
+      border-radius: 99px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #38bdf8;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    #load-error {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #090d16;
+      color: #f8fafc;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+    #touch-controls {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 14px;
+      z-index: 30;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 16px;
+      pointer-events: none;
+    }
+    @media (pointer: coarse) {
+      #touch-controls { display: flex; }
+      #hud { padding-bottom: 118px; }
+    }
+    .touch-cluster {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 800;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      background: rgba(30, 41, 59, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      backdrop-filter: blur(6px);
+    }
+    .touch-btn.big {
+      width: 76px;
+      height: 76px;
+      background: rgba(34, 197, 94, 0.72);
+    }
+    .touch-btn.pressed {
+      transform: scale(0.92);
+      background: #38bdf8;
+      color: #0f172a;
+    }
+    .track-select {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(30, 41, 59, 0.9);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .track-select option { background: #0f172a; }
+    #hud-dock {
+      position: fixed;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 92vw;
+      pointer-events: none;
+    }
+    .card-chip {
+      padding: 6px 14px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(12, 17, 26, 0.78);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    #card-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .glass-panel { position: relative; }
+    .card-close {
+      position: absolute;
+      top: -9px;
+      right: -9px;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 11px;
+      line-height: 1;
+      z-index: 3;
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #e2e8f0;
+    }
+    .card-close:hover {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #fff;
+    }
+    .card-hidden { display: none !important; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="top-bar">
+      <div class="glass-panel">
+        <div class="title">
+          <span>🏆 APEX GT CHAMPIONSHIP</span>
+          <span class="pos-highlight" id="ui-pos">1st / 4</span>
+        </div>
+        <div class="race-grid">
+          <span>賽道 (TRACK)</span><span class="val" id="ui-track">Apex Valley</span>
+          <span>圈數 (LAP)</span><span class="val" id="ui-lap">1 / 3</span>
+          <span>本圈時間</span><span class="val" id="ui-cur-time">00:00.00</span>
+          <span>最佳單圈</span><span class="val" id="ui-best-time">--:--.--</span>
+          <span>路面抓地力</span><span class="val" id="ui-surface" style="color:#4ade80;">柏油賽道 100%</span>
+        </div>
+      </div>
+
+      <div class="glass-panel controls-panel">
+        <div><strong>W / ↑</strong> 油門加速 ｜ <strong>S / ↓</strong> 煞車倒車</div>
+        <div><strong>A D / ← →</strong> 轉向 ｜ <strong>Space</strong> 手煞車甩尾</div>
+        <div><strong>Shift</strong> 氮氣加速 ｜ <strong>R</strong> 重置回賽道</div>
+        <div class="btn-group">
+          <select id="sel-track" class="track-select" title="選擇賽道"></select>
+          <button id="btn-color">🎨 車色</button>
+          <button id="btn-sound">🔊 開啟引擎聲浪</button>
+          <button id="btn-cam">🎥 視角 (追尾/車蓋)</button>
+          <button id="btn-time">🌅 黃昏 / 夜間大燈</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast">LAP COMPLETED!</div>
+
+    <div class="bottom-bar">
+      <div class="glass-panel dashboard">
+        <div class="gear-badge" id="ui-gear">1</div>
+        <div class="speed-block">
+          <div class="speed-num" id="ui-speed">0</div>
+          <div class="speed-unit">KM / H</div>
+        </div>
+        <div class="rpm-wrap">
+          <div class="rpm-label"><span>ENGINE RPM</span><span id="ui-rpm-num">1000</span></div>
+          <div class="rpm-track"><div id="rpm-fill"></div></div>
+          <div class="rpm-label" style="margin-top:8px;"><span>NITRO BOOST</span><span id="ui-nitro-num">100%</span></div>
+          <div class="rpm-track"><div id="nitro-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="glass-panel" id="minimap-box">
+        <canvas id="minimap" width="150" height="150"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud-dock">
+    <div id="card-chips"></div>
+  </div>
+
+  <div id="load-error">
+    <div>
+      <div style="font-size:34px;margin-bottom:12px;">🏁</div>
+      <div style="font-weight:800;font-size:20px;margin-bottom:8px;">無法載入 Three.js</div>
+      <div>請確認網路連線後重新整理頁面。<br>本遊戲需要從 unpkg CDN 載入 three@0.160.0。</div>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <div class="touch-cluster">
+      <button class="touch-btn" data-key="KeyA">◀</button>
+      <button class="touch-btn" data-key="KeyD">▶</button>
+    </div>
+    <div class="touch-cluster">
+      <button class="touch-btn" data-key="Space">手煞</button>
+      <button class="touch-btn" data-key="ShiftLeft">氮氣</button>
+      <button class="touch-btn" data-key="KeyS">煞車</button>
+      <button class="touch-btn big" data-key="KeyW">油門</button>
+    </div>
+  </div>
+
+  <script type="module">
+    let THREE, RoomEnvironment;
+    try {
+      THREE = await import('three');
+      ({ RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js'));
+    } catch (err) {
+      document.getElementById('load-error').style.display = 'flex';
+      throw err;
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xd97736);
+    scene.fog = new THREE.FogExp2(0xd97736, 0.0038);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmremGenerator.dispose();
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 550);
+
+    const hemiLight = new THREE.HemisphereLight(0xffedd5, 0x1e293b, 0.7);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffb703, 2.3);
+    sunLight.position.set(95, 75, -80);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    const sd = 145;
+    sunLight.shadow.camera.left = -sd;
+    sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd;
+    sunLight.shadow.camera.bottom = -sd;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 320;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    let audioCtx = null;
+    let engineOsc1 = null;
+    let engineOsc2 = null;
+    let engineGain = null;
+    let soundEnabled = false;
+
+    function toggleEngineSound() {
+      const btn = document.getElementById('btn-sound');
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        engineOsc1 = audioCtx.createOscillator();
+        engineOsc2 = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        engineGain = audioCtx.createGain();
+
+        engineOsc1.type = 'sawtooth';
+        engineOsc2.type = 'triangle';
+        engineOsc1.frequency.value = 55;
+        engineOsc2.frequency.value = 110;
+
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+
+        engineGain.gain.value = 0.0;
+
+        engineOsc1.connect(filter);
+        engineOsc2.connect(filter);
+        filter.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+
+        engineOsc1.start();
+        engineOsc2.start();
+      }
+
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        engineGain.gain.setTargetAtTime(0.08, audioCtx.currentTime, 0.1);
+        btn.textContent = '🔊 引擎聲浪：開啟';
+        btn.classList.add('active-btn');
+      } else {
+        engineGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.1);
+        btn.textContent = '🔇 開啟引擎聲浪';
+        btn.classList.remove('active-btn');
+      }
+    }
+    document.getElementById('btn-sound').addEventListener('click', toggleEngineSound);
+
+    function createAsphaltTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#23272e';
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 30000; i++) {
+        const v = 22 + Math.floor(Math.random() * 34);
+        ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      ctx.fillRect(16, 0, 10, 512);
+      ctx.fillRect(486, 0, 10, 512);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      for (let y = 0; y < 512; y += 64) {
+        ctx.fillRect(253, y + 10, 6, 32);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    function createGroundTexture(theme) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = theme.base;
+      ctx.fillRect(0, 0, 256, 256);
+      const [fr, fg, fb] = theme.fleck;
+      for (let i = 0; i < 9000; i++) {
+        const j = Math.floor(Math.random() * 34);
+        ctx.fillStyle = `rgb(${fr + j}, ${fg + j}, ${fb + j})`;
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+      }
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    // ── 賽道定義(可切換) ─────────────────────────────────
+    const trackDefs = [
+      {
+        name: '扁峽型 Canyon',
+        width: 13,
+        points: [[-150, 40], [-70, 80], [10, 66], [60, 90], [130, 60], [150, -10], [90, -70], [0, -60], [-80, -80], [-150, -30]],
+        sky: 0xd08a4e,
+        fogDensity: 0.0042,
+        ground: { base: '#5a4a3a', fleck: [140, 118, 92] },
+        leaf: 0x2c3a1e,
+        trunk: 0x4a3525,
+        treeCount: 70,
+        treeScale: 0.9,
+        terrain: { amp: 18, freq: 0.011 }
+      },
+      {
+        name: '多曲道型 Twisty',
+        width: 14.5,
+        points: [[-140, 0], [-100, 70], [-40, 30], [0, 90], [60, 40], [110, 90], [150, 20], [100, -50], [40, -30], [0, -80], [-60, -40], [-100, -90], [-150, -50]],
+        sky: 0xd97736,
+        fogDensity: 0.0036,
+        ground: { base: '#2a4429', fleck: [64, 96, 56] },
+        leaf: 0x1e3f20,
+        trunk: 0x4a3525,
+        treeCount: 140,
+        terrain: { amp: 8, freq: 0.012 }
+      },
+      {
+        name: '直線型 Speedway',
+        width: 20,
+        points: [[-130, 80], [0, 80], [120, 80], [150, 40], [120, -60], [0, -60], [-130, -60], [-160, 10]],
+        sky: 0xd8b56a,
+        fogDensity: 0.0026,
+        ground: { base: '#6e6a3e', fleck: [150, 146, 90] },
+        leaf: 0x5a6b2a,
+        trunk: 0x6b5433,
+        treeCount: 45,
+        treeScale: 0.7,
+        terrain: { amp: 5, freq: 0.008 }
+      },
+      {
+        name: '圓曲型 Circular',
+        width: 18,
+        points: [[-150, 0], [-120, 70], [-60, 105], [0, 92], [55, 108], [120, 65], [150, 0], [120, -70], [55, -105], [0, -92], [-60, -108], [-125, -65]],
+        sky: 0x9fb2c4,
+        fogDensity: 0.005,
+        ground: { base: '#35443a', fleck: [82, 96, 88] },
+        leaf: 0x16301f,
+        trunk: 0x3d2f22,
+        treeCount: 160,
+        terrain: { amp: 14, freq: 0.01 }
+      }
+    ];
+
+    let currentTrackIndex = 0;
+    let trackCurve;
+    let sampledPoints;
+    let TRACK_WIDTH = trackDefs[0].width;
+    let WALL_OFFSET = TRACK_WIDTH / 2 + 1.2;
+    let startPt = new THREE.Vector3();
+    let startAngle = 0;
+    let totalTrackLen = 1;
+    let daySkyColor = trackDefs[0].sky;
+    const SEGMENTS = 600;
+    const WALL_HEIGHT = 0.85;
+    const CAR_HALF_WIDTH = 1.15;
+
+    // 賽道相關物件都放在這個群組，切換賽道時整組銷毀重建
+    let worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    function clearWorld() {
+      scene.remove(worldGroup);
+      worldGroup.traverse(o => {
+        if (o.isMesh || o.isInstancedMesh) {
+          if (o.geometry) o.geometry.dispose();
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach(m => {
+            if (!m) return;
+            if (m.map) m.map.dispose();
+            m.dispose();
+          });
+        }
+      });
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+    }
+
+    // 地形高度：離賽道越遠起伏越大，賽道本身保持平坦
+    function terrainHeight(x, z, def) {
+      const t = def.terrain;
+      let h = Math.sin(x * t.freq) * Math.cos(z * t.freq * 0.87) * t.amp;
+      h += Math.sin((x + z) * t.freq * 2.3) * t.amp * 0.35;
+      h += Math.cos(x * t.freq * 3.7 + z * t.freq * 1.9) * t.amp * 0.15;
+
+      let minD2 = Infinity;
+      for (let i = 0; i < sampledPoints.length; i += 6) {
+        const dx = sampledPoints[i].x - x;
+        const dz = sampledPoints[i].z - z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD2) minD2 = d2;
+      }
+      const blend = THREE.MathUtils.smoothstep(Math.sqrt(minD2), TRACK_WIDTH * 0.9, TRACK_WIDTH + 60);
+      return h * blend;
+    }
+
+    function buildGround(def) {
+      const tex = createGroundTexture(def.ground);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(95, 95);
+
+      const geo = new THREE.PlaneGeometry(950, 950, 150, 150);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        pos.setY(i, terrainHeight(pos.getX(i), pos.getZ(i), def));
+      }
+      geo.computeVertexNormals();
+
+      const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 }));
+      ground.receiveShadow = true;
+      worldGroup.add(ground);
+    }
+
+    // 最近賽道點：預設只在上一幀索引附近搜尋，偏離太遠才做全域搜尋
+    let lastNearestIdx = 0;
+    function findNearestTrackIndex(pos, fullSearch = false) {
+      const n = sampledPoints.length;
+      let minDistSq = Infinity;
+      let nearestIdx = 0;
+      const check = i => {
+        const d2 = pos.distanceToSquared(sampledPoints[i]);
+        if (d2 < minDistSq) {
+          minDistSq = d2;
+          nearestIdx = i;
+        }
+      };
+      if (fullSearch) {
+        for (let i = 0; i < n; i++) check(i);
+      } else {
+        const windowSize = Math.round(SEGMENTS * 0.1);
+        for (let k = -windowSize; k <= windowSize; k++) check((lastNearestIdx + k + n) % n);
+        if (minDistSq > 40 * 40) {
+          minDistSq = Infinity;
+          for (let i = 0; i < n; i++) check(i);
+        }
+      }
+      // 封閉曲線的終點與起點重疊，統一把它視為起點，進度才不會是 1
+      if (nearestIdx === n - 1) nearestIdx = 0;
+      lastNearestIdx = nearestIdx;
+      return nearestIdx;
+    }
+
+    function buildTrackMesh() {
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      const curbPos = [];
+      const curbColors = [];
+      const curbIdx = [];
+      const up = new THREE.Vector3(0, 1, 0);
+
+      for (let i = 0; i <= SEGMENTS; i++) {
+        const t = i / SEGMENTS;
+        const pt = trackCurve.getPointAt(t % 1);
+        const tangent = trackCurve.getTangentAt(t % 1).normalize();
+        const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+
+        const leftEdge = pt.clone().addScaledVector(right, -TRACK_WIDTH / 2);
+        const rightEdge = pt.clone().addScaledVector(right, TRACK_WIDTH / 2);
+
+        positions.push(leftEdge.x, 0.03, leftEdge.z);
+        positions.push(rightEdge.x, 0.03, rightEdge.z);
+
+        uvs.push(0, t * 52);
+        uvs.push(1, t * 52);
+
+        if (i < SEGMENTS) {
+          const base = i * 2;
+          indices.push(base, base + 1, base + 2);
+          indices.push(base + 1, base + 3, base + 2);
+        }
+
+        const isRed = Math.floor(i / 2) % 2 === 0;
+        const c = isRed ? new THREE.Color(0xdc2626) : new THREE.Color(0xf8fafc);
+
+        const lOuter = pt.clone().addScaledVector(right, -TRACK_WIDTH / 2 - 0.9);
+        const rOuter = pt.clone().addScaledVector(right, TRACK_WIDTH / 2 + 0.9);
+
+        curbPos.push(
+          lOuter.x, 0.05, lOuter.z,
+          leftEdge.x, 0.05, leftEdge.z,
+          rightEdge.x, 0.05, rightEdge.z,
+          rOuter.x, 0.05, rOuter.z
+        );
+        for (let k = 0; k < 4; k++) curbColors.push(c.r, c.g, c.b);
+
+        if (i < SEGMENTS) {
+          const cb = i * 4;
+          curbIdx.push(cb, cb + 1, cb + 4, cb + 1, cb + 5, cb + 4);
+          curbIdx.push(cb + 2, cb + 3, cb + 6, cb + 3, cb + 7, cb + 6);
+        }
+      }
+
+      const roadGeo = new THREE.BufferGeometry();
+      roadGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      roadGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      roadGeo.setIndex(indices);
+      roadGeo.computeVertexNormals();
+
+      const roadMesh = new THREE.Mesh(
+        roadGeo,
+        new THREE.MeshStandardMaterial({ map: createAsphaltTexture(), roughness: 0.72, metalness: 0.08 })
+      );
+      roadMesh.receiveShadow = true;
+      worldGroup.add(roadMesh);
+
+      const curbGeo = new THREE.BufferGeometry();
+      curbGeo.setAttribute('position', new THREE.Float32BufferAttribute(curbPos, 3));
+      curbGeo.setAttribute('color', new THREE.Float32BufferAttribute(curbColors, 3));
+      curbGeo.setIndex(curbIdx);
+      curbGeo.computeVertexNormals();
+
+      const curbMesh = new THREE.Mesh(
+        curbGeo,
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 })
+      );
+      curbMesh.receiveShadow = true;
+      worldGroup.add(curbMesh);
+    }
+
+    function buildBarriers() {
+      const up = new THREE.Vector3(0, 1, 0);
+      const glassPositions = [];
+      const glassIndices = [];
+      const railPositions = [];
+      const railIndices = [];
+
+      for (const side of [-1, 1]) {
+        const base = glassPositions.length / 3;
+        for (let i = 0; i <= SEGMENTS; i++) {
+          const t = i / SEGMENTS;
+          const pt = trackCurve.getPointAt(t % 1);
+          const tangent = trackCurve.getTangentAt(t % 1).normalize();
+          const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+          const edge = pt.clone().addScaledVector(right, side * WALL_OFFSET);
+
+          glassPositions.push(edge.x, 0.05, edge.z);
+          glassPositions.push(edge.x, WALL_HEIGHT, edge.z);
+
+          if (i < SEGMENTS) {
+            const b = base + i * 2;
+            glassIndices.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+          }
+        }
+      }
+
+      const glassGeo = new THREE.BufferGeometry();
+      glassGeo.setAttribute('position', new THREE.Float32BufferAttribute(glassPositions, 3));
+      glassGeo.setIndex(glassIndices);
+      glassGeo.computeVertexNormals();
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbfe6ff,
+        metalness: 0,
+        roughness: 0.05,
+        transparent: true,
+        opacity: 0.22,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        envMapIntensity: 1.4
+      });
+      worldGroup.add(new THREE.Mesh(glassGeo, glassMat));
+
+      // 頂部金屬扶手
+      for (const side of [-1, 1]) {
+        const base = railPositions.length / 3;
+        for (let i = 0; i <= SEGMENTS; i++) {
+          const t = i / SEGMENTS;
+          const pt = trackCurve.getPointAt(t % 1);
+          const tangent = trackCurve.getTangentAt(t % 1).normalize();
+          const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+          const center = pt.clone().addScaledVector(right, side * WALL_OFFSET);
+          const a = center.clone().addScaledVector(right, -0.09);
+          const b = center.clone().addScaledVector(right, 0.09);
+          railPositions.push(a.x, WALL_HEIGHT, a.z, b.x, WALL_HEIGHT, b.z);
+          if (i < SEGMENTS) {
+            const q = base + i * 2;
+            railIndices.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
+          }
+        }
+      }
+
+      const railGeo = new THREE.BufferGeometry();
+      railGeo.setAttribute('position', new THREE.Float32BufferAttribute(railPositions, 3));
+      railGeo.setIndex(railIndices);
+      railGeo.computeVertexNormals();
+
+      const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25, side: THREE.DoubleSide });
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.castShadow = true;
+      worldGroup.add(rail);
+
+      // 立柱
+      const postGeo = new THREE.BoxGeometry(0.1, WALL_HEIGHT + 0.1, 0.1);
+      const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+      const postStep = 8;
+      const posts = new THREE.InstancedMesh(postGeo, postMat, Math.ceil(SEGMENTS / postStep) * 2);
+      const dummy = new THREE.Object3D();
+      let pi = 0;
+      for (let i = 0; i < SEGMENTS; i += postStep) {
+        const t = i / SEGMENTS;
+        const pt = trackCurve.getPointAt(t);
+        const tangent = trackCurve.getTangentAt(t).normalize();
+        const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
+        for (const side of [-1, 1]) {
+          const p = pt.clone().addScaledVector(right, side * WALL_OFFSET);
+          dummy.position.set(p.x, (WALL_HEIGHT + 0.1) / 2, p.z);
+          dummy.rotation.set(0, Math.atan2(tangent.x, tangent.z), 0);
+          dummy.updateMatrix();
+          posts.setMatrixAt(pi++, dummy.matrix);
+        }
+      }
+      posts.castShadow = true;
+      worldGroup.add(posts);
+    }
+
+    function buildGantry() {
+      const gantryGroup = new THREE.Group();
+      gantryGroup.position.copy(startPt);
+      gantryGroup.rotation.y = startAngle;
+
+      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.25 });
+      [-TRACK_WIDTH / 2 - 1.3, TRACK_WIDTH / 2 + 1.3].forEach(px => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.85, 6.8, 0.85), pillarMat);
+        pillar.position.set(px, 3.4, 0);
+        pillar.castShadow = true;
+        gantryGroup.add(pillar);
+      });
+
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(TRACK_WIDTH + 3.5, 1.35, 0.65),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.5, roughness: 0.35 })
+      );
+      banner.position.set(0, 6.4, 0);
+      banner.castShadow = true;
+      gantryGroup.add(banner);
+
+      const finishLine = new THREE.Mesh(
+        new THREE.PlaneGeometry(TRACK_WIDTH, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+      );
+      finishLine.rotation.x = -Math.PI / 2;
+      finishLine.position.y = 0.045;
+      gantryGroup.add(finishLine);
+      worldGroup.add(gantryGroup);
+    }
+
+    function populateScenery(def) {
+      const trunkMat = new THREE.MeshStandardMaterial({ color: def.trunk, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: def.leaf, roughness: 0.85 });
+
+      const placements = [];
+      for (let i = 0; i < def.treeCount; i++) {
+        const rx = (Math.random() - 0.5) * 380;
+        const rz = (Math.random() - 0.5) * 380;
+
+        let tooClose = false;
+        for (let s = 0; s < sampledPoints.length; s++) {
+          const dx = sampledPoints[s].x - rx;
+          const dz = sampledPoints[s].z - rz;
+          if (dx * dx + dz * dz < (TRACK_WIDTH + 8) ** 2) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) continue;
+        placements.push({
+          x: rx,
+          z: rz,
+          y: terrainHeight(rx, rz, def),
+          scale: (0.85 + Math.random() * 0.95) * (def.treeScale || 1)
+        });
+      }
+
+      const count = placements.length;
+      const trunkInst = new THREE.InstancedMesh(
+        new THREE.CylinderGeometry(0.25, 0.42, 2.2, 7),
+        trunkMat,
+        count
+      );
+      const leafInst = [];
+      for (let tier = 0; tier < 3; tier++) {
+        leafInst.push(new THREE.InstancedMesh(
+          new THREE.ConeGeometry(1.85 - tier * 0.42, 2.8, 8),
+          leafMat,
+          count
+        ));
+      }
+
+      const dummy = new THREE.Object3D();
+      placements.forEach((p, i) => {
+        dummy.scale.setScalar(p.scale);
+
+        dummy.position.set(p.x, p.y + 1.1 * p.scale, p.z);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(i, dummy.matrix);
+
+        for (let tier = 0; tier < 3; tier++) {
+          dummy.position.set(p.x, p.y + (2.6 + tier * 1.5) * p.scale, p.z);
+          dummy.updateMatrix();
+          leafInst[tier].setMatrixAt(i, dummy.matrix);
+        }
+      });
+
+      trunkInst.castShadow = true;
+      trunkInst.receiveShadow = true;
+      worldGroup.add(trunkInst);
+      leafInst.forEach(m => {
+        m.castShadow = true;
+        m.receiveShadow = true;
+        worldGroup.add(m);
+      });
+    }
+
+    // 圓角造型:用帶倒角的圓角長方體取代尖銳的盒子
+    function roundedBoxGeometry(w, h, d, r = 0.05) {
+      const shape = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      shape.moveTo(x + r, y);
+      shape.lineTo(x + w - r, y);
+      shape.quadraticCurveTo(x + w, y, x + w, y + r);
+      shape.lineTo(x + w, y + h - r);
+      shape.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      shape.lineTo(x + r, y + h);
+      shape.quadraticCurveTo(x, y + h, x, y + h - r);
+      shape.lineTo(x, y + r);
+      shape.quadraticCurveTo(x, y, x + r, y);
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: d,
+        bevelEnabled: true,
+        bevelThickness: r * 0.5,
+        bevelSize: r * 0.5,
+        bevelSegments: 2,
+        curveSegments: 4
+      });
+      geo.translate(0, 0, -d / 2);
+      return geo;
+    }
+
+    function createGTCar(bodyColorHex, isPlayer = false) {
+      const root = new THREE.Group();
+      const chassis = new THREE.Group();
+      root.add(chassis);
+
+      const paintMat = new THREE.MeshPhysicalMaterial({
+        color: bodyColorHex,
+        metalness: 0.68,
+        roughness: 0.16,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06
+      });
+      const carbonMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.45, roughness: 0.4 });
+      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.52, 4.45), paintMat);
+      lowerBody.position.y = 0.52;
+      lowerBody.castShadow = true;
+      chassis.add(lowerBody);
+
+      const frontHood = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.25, 1.5), paintMat);
+      frontHood.position.set(0, 0.76, 1.35);
+      frontHood.rotation.x = 0.12;
+      frontHood.castShadow = true;
+      chassis.add(frontHood);
+
+      // 圓弧車頂艙罩(橢圓、加長,顏色隨車色)
+      const canopyMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(bodyColorHex).lerp(new THREE.Color(0x0a0f18), 0.35),
+        metalness: 0.2,
+        roughness: 0.05,
+        transmission: 0.25,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false
+      });
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), canopyMat);
+      canopy.scale.set(0.6, 0.3, 1.35);
+      canopy.position.set(0, 0.72, -0.3);
+      canopy.castShadow = true;
+      chassis.add(canopy);
+
+      // 前下擾流(圓角)
+      const splitter = new THREE.Mesh(roundedBoxGeometry(2.12, 0.55, 0.1, 0.09), carbonMat);
+      splitter.rotation.x = -Math.PI / 2;
+      splitter.position.set(0, 0.28, 2.15);
+      chassis.add(splitter);
+
+      // 尾翼(圓角)
+      const wingBoard = new THREE.Mesh(roundedBoxGeometry(2.08, 0.45, 0.08, 0.06), carbonMat);
+      wingBoard.position.set(0, 1.22, -2.05);
+      wingBoard.rotation.x = -Math.PI / 2 - 0.1;
+      wingBoard.castShadow = true;
+      chassis.add(wingBoard);
+
+      [-0.65, 0.65].forEach(wx => {
+        const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.28), carbonMat);
+        strut.position.set(wx, 0.98, -2.02);
+        chassis.add(strut);
+      });
+
+      const headLightMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        emissive: 0xe0f2fe,
+        emissiveIntensity: 2.5
+      });
+      const tailLightMat = new THREE.MeshStandardMaterial({
+        color: 0xff0000,
+        emissive: 0xff1e1e,
+        emissiveIntensity: 1.5
+      });
+
+      [-0.74, 0.74].forEach(lx => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.1), headLightMat);
+        hl.position.set(lx, 0.62, 2.22);
+        chassis.add(hl);
+      });
+
+      const tailBar = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.12, 0.08), tailLightMat);
+      tailBar.position.set(0, 0.68, -2.23);
+      chassis.add(tailBar);
+
+      let spotL = null, spotR = null, flameMat = null, exhaustFlames = [];
+      if (isPlayer) {
+        spotL = new THREE.SpotLight(0xf8fafc, 0, 70, Math.PI / 5, 0.45, 1.2);
+        spotL.position.set(-0.7, 0.75, 2.1);
+        spotL.target.position.set(-0.7, 0.2, 18);
+        chassis.add(spotL);
+        chassis.add(spotL.target);
+
+        spotR = new THREE.SpotLight(0xf8fafc, 0, 70, Math.PI / 5, 0.45, 1.2);
+        spotR.position.set(0.7, 0.75, 2.1);
+        spotR.target.position.set(0.7, 0.2, 18);
+        chassis.add(spotR);
+        chassis.add(spotR.target);
+
+        flameMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 });
+        [-0.45, 0.45].forEach(ex => {
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.1, 8), flameMat);
+          flame.rotation.x = -Math.PI / 2;
+          flame.position.set(ex, 0.42, -2.7);
+          chassis.add(flame);
+          exhaustFlames.push(flame);
+        });
+      }
+
+      const wheels = [];
+      const frontSteerPivots = [];
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
+
+      [
+        { x: -1.02, z: 1.38, front: true },
+        { x: 1.02, z: 1.38, front: true },
+        { x: -1.04, z: -1.38, front: false },
+        { x: 1.04, z: -1.38, front: false }
+      ].forEach(wc => {
+        const pivot = new THREE.Group();
+        pivot.position.set(wc.x, 0.38, wc.z);
+
+        const wheelMesh = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.32, 20), tireMat);
+        tire.rotation.z = Math.PI / 2;
+        tire.castShadow = true;
+        wheelMesh.add(tire);
+
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 10), rimMat);
+        rim.rotation.z = Math.PI / 2;
+        wheelMesh.add(rim);
+
+        pivot.add(wheelMesh);
+        root.add(pivot);
+        wheels.push(wheelMesh);
+        if (wc.front) frontSteerPivots.push(pivot);
+      });
+
+      scene.add(root);
+      return { root, chassis, wheels, frontSteerPivots, tailLightMat, spotL, spotR, flameMat, exhaustFlames, paintMat, rimMat, canopyMat };
+    }
+
+    // 車輛動力學參數(簡化自行車模型,單位:公尺/秒/公斤)
+    const CAR = {
+      mass: 1200,
+      inertia: 1600,
+      frontAxle: 1.38,
+      rearAxle: 1.38,
+      frontStiffness: 55000,
+      rearStiffness: 65000,
+      maxTireForce: 5600,
+      engineForce: 7600,
+      boostForce: 12000,
+      brakeForce: 13500,
+      reverseForce: 3200,
+      handbrakeForce: 4200,
+      dragCoef: 0.52,
+      rollingResistance: 160
+    };
+
+    const playerColorSchemes = [
+      { name: '烈焰紅', body: 0xdc2626, rim: 0xcbd5e1 },
+      { name: '海灣藍', body: 0x0284c7, rim: 0xfacc15 },
+      { name: '賽車綠', body: 0x16a34a, rim: 0x0f172a },
+      { name: '木瓜橙', body: 0xf97316, rim: 0x111827 },
+      { name: '電光紫', body: 0x8b5cf6, rim: 0x22d3ee }
+    ];
+    let playerSchemeIndex = 0;
+
+    const playerCar = createGTCar(playerColorSchemes[0].body, true);
+
+    const aiConfigs = [
+      { color: 0x0284c7, t: 0.025, laneOffset: -3.2, baseSpeed: 49 },
+      { color: 0xeab308, t: 0.045, laneOffset: 3.2, baseSpeed: 52 },
+      { color: 0xe2e8f0, t: 0.065, laneOffset: -2.5, baseSpeed: 55 }
+    ];
+
+    const aiRacers = aiConfigs.map(cfg => {
+      const meshObj = createGTCar(cfg.color, false);
+      return {
+        ...cfg,
+        meshObj,
+        lap: 1,
+        pos: new THREE.Vector3(),
+        speed: cfg.baseSpeed
+      };
+    });
+
+    const carState = {
+      pos: new THREE.Vector3(),
+      heading: 0,
+      speed: 0,
+      vel: new THREE.Vector3(),
+      yawRate: 0,
+      latAccel: 0,
+      steerAngle: 0,
+      nitro: 100,
+      lap: 1,
+      lapCount: 0,
+      maxLaps: 3,
+      trackProgress: 0,
+      prevProgress: 0,
+      raceStarted: false,
+      lapStartTime: performance.now(),
+      bestLapMs: null,
+      passedHalfway: false,
+      hoodCam: false,
+      nightMode: false
+    };
+
+    function resetCarToTrack() {
+      const nearestIdx = findNearestTrackIndex(carState.pos, true);
+      const p = sampledPoints[nearestIdx];
+      const nextP = sampledPoints[(nearestIdx + 1) % sampledPoints.length];
+      carState.pos.set(p.x, 0, p.z);
+      carState.heading = Math.atan2(nextP.x - p.x, nextP.z - p.z);
+      carState.speed = 0;
+      carState.vel.set(0, 0, 0);
+      carState.steerAngle = 0;
+      carState.prevProgress = nearestIdx / SEGMENTS;
+      carState.passedHalfway = false;
+      carState.yawRate = 0;
+    }
+
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyR') resetCarToTrack();
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    window.addEventListener('blur', () => {
+      for (const k in keys) keys[k] = false;
+    });
+
+    // 觸控操作（手機 / 平板）
+    document.querySelectorAll('#touch-controls [data-key]').forEach(btn => {
+      const code = btn.dataset.key;
+      const press = e => {
+        e.preventDefault();
+        keys[code] = true;
+        btn.classList.add('pressed');
+      };
+      const release = e => {
+        e.preventDefault();
+        keys[code] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('pointerdown', press);
+      btn.addEventListener('pointerup', release);
+      btn.addEventListener('pointercancel', release);
+      btn.addEventListener('pointerleave', release);
+      btn.addEventListener('contextmenu', e => e.preventDefault());
+    });
+
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      carState.hoodCam = !carState.hoodCam;
+    });
+
+    document.getElementById('btn-color').addEventListener('click', () => {
+      playerSchemeIndex = (playerSchemeIndex + 1) % playerColorSchemes.length;
+      const s = playerColorSchemes[playerSchemeIndex];
+      playerCar.paintMat.color.setHex(s.body);
+      playerCar.rimMat.color.setHex(s.rim);
+      playerCar.canopyMat.color.setHex(s.body).lerp(new THREE.Color(0x0a0f18), 0.35);
+      showToast(`車色：${s.name}`);
+    });
+
+    // 各卡片獨立收合
+    const cardChips = document.getElementById('card-chips');
+    const cardDefs = [
+      { el: document.querySelector('#hud .top-bar > .glass-panel:first-child'), icon: '🏆', name: '資訊' },
+      { el: document.querySelector('.controls-panel'), icon: '🎮', name: '操作' },
+      { el: document.querySelector('.dashboard'), icon: '🏎', name: '儀表' },
+      { el: document.querySelector('#minimap-box'), icon: '🗺', name: '地圖' }
+    ];
+    cardDefs.forEach(card => {
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'card-close';
+      closeBtn.textContent = '✕';
+      closeBtn.title = `隱藏${card.name}卡片`;
+      closeBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        card.el.classList.add('card-hidden');
+        card.chip.style.display = '';
+      });
+      card.el.appendChild(closeBtn);
+
+      const chip = document.createElement('button');
+      chip.className = 'card-chip';
+      chip.textContent = `${card.icon} ${card.name}`;
+      chip.style.display = 'none';
+      chip.addEventListener('click', () => {
+        card.el.classList.remove('card-hidden');
+        chip.style.display = 'none';
+      });
+      cardChips.appendChild(chip);
+      card.chip = chip;
+    });
+
+    const trackSelect = document.getElementById('sel-track');
+    trackDefs.forEach((def, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = def.name;
+      trackSelect.appendChild(opt);
+    });
+    trackSelect.addEventListener('change', () => {
+      loadTrack(Number(trackSelect.value));
+      showToast(`賽道：${trackDefs[currentTrackIndex].name}`);
+    });
+
+    document.getElementById('btn-time').addEventListener('click', () => {
+      carState.nightMode = !carState.nightMode;
+      if (carState.nightMode) {
+        scene.background.setHex(0x090d16);
+        scene.fog.color.setHex(0x090d16);
+        hemiLight.intensity = 0.22;
+        sunLight.intensity = 0.25;
+        playerCar.spotL.intensity = 20;
+        playerCar.spotR.intensity = 20;
+      } else {
+        scene.background.setHex(daySkyColor);
+        scene.fog.color.setHex(daySkyColor);
+        hemiLight.intensity = 0.7;
+        sunLight.intensity = 2.3;
+        playerCar.spotL.intensity = 0;
+        playerCar.spotR.intensity = 0;
+      }
+    });
+
+    const ui = {
+      track: document.getElementById('ui-track'),
+      pos: document.getElementById('ui-pos'),
+      lap: document.getElementById('ui-lap'),
+      curTime: document.getElementById('ui-cur-time'),
+      bestTime: document.getElementById('ui-best-time'),
+      surface: document.getElementById('ui-surface'),
+      speed: document.getElementById('ui-speed'),
+      gear: document.getElementById('ui-gear'),
+      rpmFill: document.getElementById('rpm-fill'),
+      rpmNum: document.getElementById('ui-rpm-num'),
+      nitroFill: document.getElementById('nitro-fill'),
+      nitroNum: document.getElementById('ui-nitro-num'),
+      toast: document.getElementById('toast')
+    };
+
+    function showToast(msg) {
+      ui.toast.textContent = msg;
+      ui.toast.style.opacity = '1';
+      setTimeout(() => { ui.toast.style.opacity = '0'; }, 2200);
+    }
+
+    // 除錯/測試用狀態檢視(不影響遊戲)
+    window.apexDebug = {
+      get state() {
+        return {
+          raceStarted: carState.raceStarted,
+          speed: carState.speed,
+          velocity: carState.vel.toArray(),
+          yawRate: carState.yawRate,
+          latAccel: carState.latAccel,
+          position: carState.pos.toArray(),
+          progress: carState.trackProgress,
+          lapCount: carState.lapCount,
+          nitro: carState.nitro,
+          keysDown: Object.keys(keys).filter(k => keys[k])
+        };
+      }
+    };
+
+    function formatMs(ms) {
+      const totalSec = ms / 1000;
+      const mins = Math.floor(totalSec / 60);
+      const secs = (totalSec % 60).toFixed(2).padStart(5, '0');
+      return `${String(mins).padStart(2, '0')}:${secs}`;
+    }
+
+    const minimapCanvas = document.getElementById('minimap');
+    const mCtx = minimapCanvas.getContext('2d');
+    let MAP_SCALE = 0.52;
+    let MAP_CX = 75;
+    let MAP_CZ = 85;
+
+    // 賽道是靜態的：先畫到離屏畫布，每幀只貼上 + 畫車輛點
+    const minimapTrackLayer = document.createElement('canvas');
+    minimapTrackLayer.width = 150;
+    minimapTrackLayer.height = 150;
+    function prerenderMinimapTrack() {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      sampledPoints.forEach(p => {
+        minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+        minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
+      });
+      const spanX = Math.max(maxX - minX, 1);
+      const spanZ = Math.max(maxZ - minZ, 1);
+      MAP_SCALE = Math.min(122 / spanX, 122 / spanZ);
+      MAP_CX = 75 - ((minX + maxX) / 2) * MAP_SCALE;
+      MAP_CZ = 75 - ((minZ + maxZ) / 2) * MAP_SCALE;
+
+      const c = minimapTrackLayer.getContext('2d');
+      c.clearRect(0, 0, 150, 150);
+      c.strokeStyle = 'rgba(255,255,255,0.35)';
+      c.lineWidth = 6;
+      c.lineJoin = 'round';
+      c.beginPath();
+      sampledPoints.forEach((p, idx) => {
+        const mx = MAP_CX + p.x * MAP_SCALE;
+        const my = MAP_CZ + p.z * MAP_SCALE;
+        if (idx === 0) c.moveTo(mx, my);
+        else c.lineTo(mx, my);
+      });
+      c.closePath();
+      c.stroke();
+    }
+
+    function drawMinimap() {
+      mCtx.clearRect(0, 0, 150, 150);
+      mCtx.drawImage(minimapTrackLayer, 0, 0);
+
+      aiRacers.forEach(ai => {
+        mCtx.fillStyle = '#' + ai.color.toString(16).padStart(6, '0');
+        mCtx.beginPath();
+        mCtx.arc(MAP_CX + ai.pos.x * MAP_SCALE, MAP_CZ + ai.pos.z * MAP_SCALE, 3.5, 0, Math.PI * 2);
+        mCtx.fill();
+      });
+
+      mCtx.fillStyle = '#ef4444';
+      mCtx.strokeStyle = '#ffffff';
+      mCtx.lineWidth = 1.5;
+      mCtx.beginPath();
+      mCtx.arc(MAP_CX + carState.pos.x * MAP_SCALE, MAP_CZ + carState.pos.z * MAP_SCALE, 4.5, 0, Math.PI * 2);
+      mCtx.fill();
+      mCtx.stroke();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let lastTime = performance.now();
+    const upVec = new THREE.Vector3(0, 1, 0);
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const throttle = (keys['KeyW'] || keys['ArrowUp']) ? 1 : 0;
+      const brake = (keys['KeyS'] || keys['ArrowDown']) ? 1 : 0;
+      const steerInput = ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0) - ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0);
+      const handbrake = keys['Space'] ? true : false;
+      const boosting = (keys['ShiftLeft'] || keys['ShiftRight']) && carState.nitro > 1 && throttle > 0;
+
+      if (!carState.raceStarted && (throttle || brake || steerInput)) {
+        carState.raceStarted = true;
+        carState.lapStartTime = now;
+      }
+
+      const nearestIdx = findNearestTrackIndex(carState.pos);
+      carState.trackProgress = nearestIdx / SEGMENTS;
+      const minTrackDistSq = carState.pos.distanceToSquared(sampledPoints[nearestIdx]);
+
+      const onAsphalt = minTrackDistSq <= (TRACK_WIDTH / 2 + 1.2) ** 2;
+      if (onAsphalt) {
+        ui.surface.textContent = '柏油賽道 100%';
+        ui.surface.style.color = '#4ade80';
+      } else {
+        ui.surface.textContent = '草地緩衝區 (減速)';
+        ui.surface.style.color = '#facc15';
+      }
+
+      // 離賽道太遠時自動救援，避免玩家迷失在場景邊緣
+      if (!onAsphalt && minTrackDistSq > (TRACK_WIDTH / 2 + 32) ** 2) {
+        resetCarToTrack();
+        showToast('已回到賽道');
+      }
+
+      const maxForwardSpeed = boosting ? 78 : (onAsphalt ? 64 : 35);
+
+      // ── 車輛動力學(簡化自行車模型:滑移角 + 輪胎側向力飽和)
+      const speedAbs = carState.vel.length();
+      const steerLimit = 0.55 / (1 + speedAbs / 30); // 高速時轉向角自然變小
+      const targetSteer = steerInput * steerLimit;
+      carState.steerAngle = THREE.MathUtils.lerp(carState.steerAngle, targetSteer, 9 * dt);
+
+      const forwardVec = new THREE.Vector3(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+      const lateralVec = new THREE.Vector3(forwardVec.z, 0, -forwardVec.x);
+
+      let vx = carState.vel.dot(forwardVec);
+      let vy = carState.vel.dot(lateralVec);
+
+      // 縱向力:引擎、煞車、空氣阻力、滾動阻力
+      let fx = 0;
+      if (throttle) fx += boosting ? CAR.boostForce : CAR.engineForce;
+      if (brake) fx -= vx > 0.5 ? CAR.brakeForce : CAR.reverseForce;
+      if (handbrake) fx -= CAR.handbrakeForce;
+      fx -= CAR.dragCoef * vx * Math.abs(vx) + vx * 60;
+      if (Math.abs(vx) > 0.3) fx -= CAR.rollingResistance * Math.sign(vx);
+      vx += (fx / CAR.mass) * dt;
+      vx = THREE.MathUtils.clamp(vx, -18, maxForwardSpeed);
+
+      // 前後輪滑移角 → 側向力(飽和曲線,超過抓地力就會滑)
+      const speedU = Math.max(Math.abs(vx), 2);
+      const slipFront = Math.atan2(vy + CAR.frontAxle * carState.yawRate, speedU) - carState.steerAngle;
+      const slipRear = Math.atan2(vy - CAR.rearAxle * carState.yawRate, speedU);
+      const gripFactor = (onAsphalt ? 1 : 0.55) * Math.min(1, Math.abs(vx) / 3);
+      const fyFront = -CAR.maxTireForce * Math.tanh((CAR.frontStiffness * slipFront) / CAR.maxTireForce) * gripFactor;
+      let fyRear = -CAR.maxTireForce * Math.tanh((CAR.rearStiffness * slipRear) / CAR.maxTireForce) * gripFactor;
+      if (handbrake) fyRear *= 0.32;
+
+      const ay = (fyFront + fyRear) / CAR.mass;
+      carState.latAccel = ay;
+      const yawAccel = (CAR.frontAxle * fyFront - CAR.rearAxle * fyRear) / CAR.inertia;
+      carState.yawRate += yawAccel * dt;
+      carState.yawRate *= Math.exp(-2.2 * dt);
+      carState.heading += carState.yawRate * dt;
+      forwardVec.set(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+      lateralVec.set(forwardVec.z, 0, -forwardVec.x);
+
+      // 車體座標系的加速度(含向心項)
+      vx += vy * carState.yawRate * dt;
+      vy += (ay - vx * carState.yawRate) * dt;
+
+      // 低速時抑制殘餘側滑與自旋
+      if (Math.abs(vx) < 2) {
+        vy *= Math.exp(-8 * dt);
+        carState.yawRate *= Math.exp(-6 * dt);
+      }
+
+      if (boosting) {
+        carState.nitro = Math.max(0, carState.nitro - 30 * dt);
+        playerCar.flameMat.opacity = 0.88;
+        playerCar.exhaustFlames.forEach(f => f.scale.set(1, 0.8 + Math.random() * 0.65, 1));
+      } else {
+        carState.nitro = Math.min(100, carState.nitro + 12 * dt);
+        playerCar.flameMat.opacity = 0;
+      }
+
+      playerCar.tailLightMat.emissiveIntensity = (brake || handbrake) ? 4.5 : 1.3;
+
+      carState.vel.copy(forwardVec).multiplyScalar(vx).addScaledVector(lateralVec, vy);
+      carState.speed = vx;
+      carState.pos.addScaledVector(carState.vel, dt);
+
+      // 玻璃護欄碰撞：把車身限制在賽道內
+      {
+        const n = sampledPoints.length;
+        const p = sampledPoints[lastNearestIdx];
+        const nextP = sampledPoints[(lastNearestIdx + 1) % n];
+        const tangent = new THREE.Vector3().subVectors(nextP, p);
+        if (tangent.lengthSq() < 1e-6) {
+          tangent.subVectors(p, sampledPoints[(lastNearestIdx - 1 + n) % n]);
+        }
+        tangent.y = 0;
+        tangent.normalize();
+        const right = new THREE.Vector3().crossVectors(tangent, upVec).normalize();
+        const diff = new THREE.Vector3().subVectors(carState.pos, p);
+        const along = diff.dot(tangent);
+        const lateral = diff.dot(right);
+        const maxOffset = WALL_OFFSET - CAR_HALF_WIDTH;
+
+        if (Math.abs(lateral) > maxOffset) {
+          const side = Math.sign(lateral);
+          carState.pos.copy(p).addScaledVector(tangent, along).addScaledVector(right, side * maxOffset);
+          const outward = right.clone().multiplyScalar(side);
+          const vn = carState.vel.dot(outward);
+          if (vn > 0) {
+            carState.vel.addScaledVector(outward, -vn * 1.2); // 吸收撞擊並輕微反彈
+            carState.vel.multiplyScalar(0.96);
+          }
+        }
+      }
+
+      aiRacers.forEach(ai => {
+        if (carState.raceStarted) {
+          const curTan = trackCurve.getTangentAt(ai.t).normalize();
+          const nextTan = trackCurve.getTangentAt((ai.t + 0.02) % 1).normalize();
+          const turnSharpness = 1 - curTan.dot(nextTan);
+          const targetAiSpeed = ai.baseSpeed * (1 - Math.min(0.38, turnSharpness * 3.5));
+          ai.speed = THREE.MathUtils.lerp(ai.speed, targetAiSpeed, 3 * dt);
+
+          const prevT = ai.t;
+          ai.t = (ai.t + (ai.speed * dt) / totalTrackLen) % 1;
+          if (prevT > 0.85 && ai.t < 0.15) ai.lap += 1;
+
+          ai.meshObj.wheels.forEach(w => { w.rotation.x += (ai.speed * dt) / 0.38; });
+        }
+
+        const pt = trackCurve.getPointAt(ai.t);
+        const tan = trackCurve.getTangentAt(ai.t).normalize();
+        const right = new THREE.Vector3().crossVectors(tan, upVec).normalize();
+
+        ai.pos.copy(pt).addScaledVector(right, ai.laneOffset);
+        ai.meshObj.root.position.copy(ai.pos);
+        ai.meshObj.root.rotation.y = Math.atan2(tan.x, tan.z);
+
+        const diff = new THREE.Vector3().subVectors(carState.pos, ai.pos);
+        diff.y = 0;
+        const dist = diff.length();
+        if (dist < 2.6 && dist > 0.001) {
+          diff.normalize();
+          carState.pos.addScaledVector(diff, (2.6 - dist) * 0.65);
+          // 把朝向 AI 的速度分量消掉，避免持續擠壓抖動
+          const intoAi = carState.vel.dot(diff);
+          if (intoAi < 0) carState.vel.addScaledVector(diff, -intoAi * 0.85);
+        }
+      });
+      carState.speed = carState.vel.dot(forwardVec);
+
+      playerCar.root.position.copy(carState.pos);
+      playerCar.root.rotation.y = carState.heading;
+
+      const targetRoll = THREE.MathUtils.clamp(carState.latAccel * 0.014, -0.09, 0.09);
+      const targetPitch = throttle ? -0.025 : (brake ? 0.035 : 0);
+      playerCar.chassis.rotation.z = THREE.MathUtils.lerp(playerCar.chassis.rotation.z, targetRoll, 8 * dt);
+      playerCar.chassis.rotation.x = THREE.MathUtils.lerp(playerCar.chassis.rotation.x, targetPitch, 8 * dt);
+
+      playerCar.frontSteerPivots.forEach(p => { p.rotation.y = carState.steerAngle; });
+      playerCar.wheels.forEach(w => { w.rotation.x += (carState.speed * dt) / 0.38; });
+
+      const progress = carState.trackProgress;
+      if (progress > 0.42 && progress < 0.58) {
+        carState.passedHalfway = true;
+      }
+      // 必須先過半程，且「從起點線前方跨越到後方」才算完成一圈
+      const crossedFinishLine = carState.prevProgress > 0.8 && progress < 0.2;
+      if (carState.raceStarted && carState.passedHalfway && crossedFinishLine) {
+        carState.passedHalfway = false;
+        carState.lapCount += 1;
+        const lapDuration = now - carState.lapStartTime;
+        if (carState.bestLapMs === null || lapDuration < carState.bestLapMs) {
+          carState.bestLapMs = lapDuration;
+          ui.bestTime.textContent = formatMs(lapDuration);
+        }
+        showToast(`第 ${carState.lap} 圈完成！時間 ${formatMs(lapDuration)}`);
+        carState.lap = carState.lap < carState.maxLaps ? carState.lap + 1 : 1;
+        carState.lapStartTime = now;
+        ui.lap.textContent = `${carState.lap} / ${carState.maxLaps}`;
+      }
+      carState.prevProgress = progress;
+
+      // 用累計圈數計分：跑完賽事後名次不會突然跳回第一名
+      const playerScore = carState.lapCount + progress;
+      let rank = 1;
+      aiRacers.forEach(ai => {
+        if ((ai.lap - 1 + ai.t) > playerScore) rank += 1;
+      });
+      const suffix = ['st', 'nd', 'rd', 'th'][rank - 1];
+      ui.pos.textContent = `${rank}${suffix} / 4`;
+
+      const kmh = Math.round(carState.vel.length() * 3.8);
+      ui.speed.textContent = kmh;
+      ui.curTime.textContent = carState.raceStarted ? formatMs(now - carState.lapStartTime) : '00:00.00';
+
+      const gear = kmh < 5 ? 'N' : Math.min(6, Math.floor(kmh / 43) + 1);
+      ui.gear.textContent = carState.speed < -0.5 ? 'R' : gear;
+
+      const rpmRatio = ((kmh % 43) / 43) * 0.75 + (kmh > 0 ? 0.25 : 0.1);
+      ui.rpmFill.style.width = `${Math.min(100, rpmRatio * 100)}%`;
+      ui.rpmNum.textContent = Math.round(1000 + rpmRatio * 7500);
+
+      ui.nitroFill.style.width = `${Math.round(carState.nitro)}%`;
+      ui.nitroNum.textContent = `${Math.round(carState.nitro)}%`;
+
+      if (soundEnabled && audioCtx && engineOsc1) {
+        const baseFreq = 48 + rpmRatio * 135 + (boosting ? 35 : 0);
+        engineOsc1.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);
+        engineOsc2.frequency.setTargetAtTime(baseFreq * 2.02, audioCtx.currentTime, 0.05);
+      }
+
+      drawMinimap();
+
+      if (carState.hoodCam) {
+        const hoodPos = carState.pos.clone()
+          .add(new THREE.Vector3(0, 1.28, 0))
+          .addScaledVector(forwardVec, 0.35);
+        camera.position.copy(hoodPos);
+        camera.lookAt(hoodPos.clone().addScaledVector(forwardVec, 22));
+      } else {
+        const camDist = 6.8 + (kmh / 260) * 1.9;
+        const desiredCamPos = carState.pos.clone()
+          .addScaledVector(forwardVec, -camDist)
+          .add(new THREE.Vector3(0, 2.75, 0));
+        camera.position.lerp(desiredCamPos, 10 * dt);
+        const lookAhead = carState.pos.clone()
+          .addScaledVector(forwardVec, 6.5)
+          .add(new THREE.Vector3(0, 1.1, 0));
+        camera.lookAt(lookAhead);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    function loadTrack(index) {
+      currentTrackIndex = ((index % trackDefs.length) + trackDefs.length) % trackDefs.length;
+      const def = trackDefs[currentTrackIndex];
+
+      clearWorld();
+      TRACK_WIDTH = def.width;
+      WALL_OFFSET = TRACK_WIDTH / 2 + 1.2;
+
+      trackCurve = new THREE.CatmullRomCurve3(
+        def.points.map(p => new THREE.Vector3(p[0], 0, p[1])),
+        true,
+        'centripetal'
+      );
+      sampledPoints = trackCurve.getSpacedPoints(SEGMENTS);
+      totalTrackLen = trackCurve.getLength();
+      startPt = trackCurve.getPointAt(0);
+      const startTan = trackCurve.getTangentAt(0).normalize();
+      startAngle = Math.atan2(startTan.x, startTan.z);
+
+      lastNearestIdx = 0;
+      buildGround(def);
+      buildTrackMesh();
+      buildBarriers();
+      buildGantry();
+      populateScenery(def);
+      prerenderMinimapTrack();
+
+      // 場景主題
+      daySkyColor = def.sky;
+      scene.fog.density = def.fogDensity;
+      if (!carState.nightMode) {
+        scene.background.setHex(daySkyColor);
+        scene.fog.color.setHex(daySkyColor);
+      }
+
+      // 重置比賽狀態
+      carState.pos.copy(startPt);
+      carState.heading = startAngle;
+      carState.speed = 0;
+      carState.vel.set(0, 0, 0);
+      carState.yawRate = 0;
+      carState.steerAngle = 0;
+      carState.nitro = 100;
+      carState.lap = 1;
+      carState.lapCount = 0;
+      carState.prevProgress = 0;
+      carState.passedHalfway = false;
+      carState.raceStarted = false;
+      carState.lapStartTime = performance.now();
+      carState.bestLapMs = null;
+      carState.trackProgress = 0;
+      resetCarToTrack();
+
+      aiRacers.forEach((ai, i) => {
+        ai.t = aiConfigs[i].t;
+        ai.lap = 1;
+        ai.speed = aiConfigs[i].baseSpeed;
+      });
+
+      ui.track.textContent = def.name;
+      ui.lap.textContent = `1 / ${carState.maxLaps}`;
+      ui.bestTime.textContent = '--:--.--';
+      ui.curTime.textContent = '00:00.00';
+      ui.pos.textContent = '1st / 4';
+
+      // 鏡頭直接放到車後，避免切換賽道時橫跨整個場景
+      const fwd = new THREE.Vector3(Math.sin(carState.heading), 0, Math.cos(carState.heading));
+      camera.position.copy(carState.pos).addScaledVector(fwd, -8).add(new THREE.Vector3(0, 3, 0));
+      camera.lookAt(carState.pos);
+    }
+
+    loadTrack(0);
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

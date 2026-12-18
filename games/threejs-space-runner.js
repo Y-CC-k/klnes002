@@ -5,6 +5,24 @@
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.js';
 import { makeExplorerCharacter } from '../characters/explorer.js';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）
+foldCards('.info-card', '.leaderboard-card');
+
+// 釋放 Object3D 子樹的 GPU 資源（幾何／材質／貼圖）；資源被多個 mesh 共用時重複 dispose 也無害
+function disposeObject3D(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      });
+    }
+  });
+}
 
     // Web Audio API 合成音效引擎（無需外部音檔，移植自參考 v3）
     class SoundEngine {
@@ -253,6 +271,16 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
     const nicknameInputEl = document.getElementById('nickname-input');
     const nickname2InputEl = document.getElementById('nickname2-input');
     const leaderboardListEl = document.getElementById('leaderboard-list');
+
+    // 文字只在值改變時寫入 DOM，避免每幀無謂的重排／重繪
+    const _textCache = new WeakMap();
+    function setText(el, v) {
+      if (!el) return;
+      const s = String(v);
+      if (_textCache.get(el) === s) return;
+      _textCache.set(el, s);
+      el.textContent = s;
+    }
 
     highScoreEl.textContent = Math.floor(highScore);
 
@@ -1101,6 +1129,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       const token = ++playerLoadToken;
       if (playerModel) {
         playerGroup.remove(playerModel);
+        disposeObject3D(playerModel); // 釋放舊角色的幾何／材質／貼圖
         playerModel = null;
       }
       playerMixer = null;
@@ -1306,7 +1335,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
           opponentChar = data.state.char;
           ensurePlayer2();
         }
-        if (score2El) score2El.textContent = Math.floor(data.state.score || 0);
+        setText(score2El, Math.floor(data.state.score || 0));
         if (hp2DisplayEl) {
           const ohp = Math.max(0, Math.min(5, data.state.hp ?? 5));
           hp2DisplayEl.textContent = '❤️'.repeat(ohp) + '🖤'.repeat(5 - ohp);
@@ -1832,6 +1861,8 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
         o.mesh.visible = false;
       });
       obstacles = [];
+      // 舊主題模板（與池中克隆共用同一批幾何／材質）整批釋放
+      obstacleTemplates.forEach((tpl) => disposeObject3D(tpl));
       obstaclePool.clear();
       obstacleTemplates = [];
       obstacleTemplateTheme = theme;
@@ -2437,8 +2468,8 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       } else {
         score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
       }
-        scoreEl.textContent = Math.floor(score);
-        if (score2El) score2El.textContent = Math.floor(score2);
+        setText(scoreEl, Math.floor(score));
+        setText(score2El, Math.floor(score2));
         quizAudio.pause();
         hideQuiz(); // 送出後直接繼續探險，不再停留在卡片上等待
         showQuizToast(ok, expected);
@@ -2458,8 +2489,8 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       } else {
         score = ok ? score + QUIZ_CORRECT_SCORE : Math.max(0, score + QUIZ_WRONG_SCORE);
       }
-      scoreEl.textContent = Math.floor(score);
-      if (score2El) score2El.textContent = Math.floor(score2);
+      setText(scoreEl, Math.floor(score));
+      setText(score2El, Math.floor(score2));
       quizFeedbackEl.textContent = ok ? `✅ 答對了！+${QUIZ_CORRECT_SCORE} 分` : `❌ 答錯了 ${QUIZ_WRONG_SCORE} 分`;
       quizFeedbackEl.className = ok ? 'ok' : 'no';
       hideQuiz(); // 送出後直接繼續探險，結果以提示條顯示
@@ -2604,10 +2635,10 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       const gain = s.variant.points; // 無倒數計時：依顏色給分（綠10、紅20、紫30、金50）
       if (scorer === 'p2') {
         score2 += gain;
-        if (score2El) score2El.textContent = Math.floor(score2);
+        setText(score2El, Math.floor(score2));
       } else {
         score += gain;
-        scoreEl.textContent = Math.floor(score);
+        setText(scoreEl, Math.floor(score));
       }
       burstParticles(new THREE.Vector3(s.group.position.x, 0.9, s.group.position.z), s.variant.color);
       trackGroup.remove(s.group);
@@ -2786,7 +2817,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       shieldTimer = SHIELD_DURATION;
       shieldDome.visible = true;
       if (shieldBoxEl) shieldBoxEl.classList.add('active');
-      if (shieldStatusEl) shieldStatusEl.textContent = `${SHIELD_DURATION.toFixed(1)}s`;
+      setText(shieldStatusEl, `${SHIELD_DURATION.toFixed(1)}s`);
       sound.playShieldActivate();
       showFloatingMessage('獲得能量護盾！', '#34d399');
     }
@@ -3120,7 +3151,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       player2Group.scale.set(1, 1, 1);
       if (is2P) player2Group.visible = true;
       updateHp2HUD();
-      if (score2El) score2El.textContent = '0';
+      setText(score2El, '0');
       if (damageFlashEl) damageFlashEl.classList.remove('show');
       hideQuiz();
       quizToastEl.className = '';
@@ -3129,7 +3160,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
       playPlayerAnimation('sprint');
       startBtn.blur(); // 避免之後按 Space 又觸發「開始遊戲」按鈕
 
-      scoreEl.textContent = '0';
+      setText(scoreEl, '0');
       overlay.classList.add('hidden');
       isPlaying = true;
     }
@@ -3358,14 +3389,14 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
         score += gameSpeed * delta * 0.5;
         if (is2P) {
           score2 += gameSpeed * delta * 0.5;
-          if (score2El) score2El.textContent = Math.floor(score2);
+          setText(score2El, Math.floor(score2));
         }
         runSeconds += delta; // 存活秒數（答題暫停時不計）
 
         // 護盾倒數（歸零時失效並播放降頻提示）
         if (hasShield) {
           shieldTimer -= delta;
-          if (shieldStatusEl) shieldStatusEl.textContent = `${Math.max(0, shieldTimer).toFixed(1)}s`;
+          setText(shieldStatusEl, `${Math.max(0, shieldTimer).toFixed(1)}s`);
           shieldDome.rotation.y += 1.5 * delta;
           shieldDomeMat.opacity = 0.25 + Math.sin(clock.elapsedTime * 8) * 0.1;
           if (shieldTimer <= 0) {
@@ -3373,7 +3404,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
             showFloatingMessage('能量護盾已耗盡', '#94a3b8');
           }
         }
-        scoreEl.textContent = Math.floor(score);
+        setText(scoreEl, Math.floor(score));
 
         // 平滑移動飛船到目標車道並加入傾斜動畫
         const targetX = LANES[currentLane];
@@ -3454,7 +3485,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
               // 護盾撞碎障礙物：不失敗、+100 分，護盾隨之消耗
               deactivateShield(false);
               score += 100;
-              scoreEl.textContent = Math.floor(score);
+              setText(scoreEl, Math.floor(score));
               sound.playShieldSmash();
               triggerImpact(0.28); // 鏡頭震動 + 頓幀
               burstParticles(obs.mesh.position, obs.color || 0xf59e0b);
@@ -3476,7 +3507,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
               if (hasShield2) {
                 deactivateShield2(false);
                 score2 += 100;
-                if (score2El) score2El.textContent = Math.floor(score2);
+                setText(score2El, Math.floor(score2));
                 sound.playShieldSmash();
                 triggerImpact(0.28);
                 burstParticles(obs.mesh.position, obs.color || 0xf59e0b);
@@ -3496,12 +3527,12 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
               if (obs.type === 'low' && playerGroup.position.y > 0.95) {
                 obs.styleBonusAwarded = true;
                 score += 40;
-                scoreEl.textContent = Math.floor(score);
+                setText(scoreEl, Math.floor(score));
                 showFloatingMessage('飛越柵欄 +40！', '#fb923c');
               } else if (obs.type === 'high' && diveTimer > 0) {
                 obs.styleBonusAwarded = true;
                 score += 40;
-                scoreEl.textContent = Math.floor(score);
+                setText(scoreEl, Math.floor(score));
                 showFloatingMessage('俯衝閃避 +40！', '#c084fc');
               }
             }
@@ -3513,12 +3544,12 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
               if (obs.type === 'low' && player2Group.position.y > 0.95) {
                 obs.styleBonusAwarded = true;
                 score2 += 40;
-                if (score2El) score2El.textContent = Math.floor(score2);
+                setText(score2El, Math.floor(score2));
                 showFloatingMessage('二號飛越柵欄 +40！', '#fb923c');
               } else if (obs.type === 'high' && diveTimer2 > 0) {
                 obs.styleBonusAwarded = true;
                 score2 += 40;
-                if (score2El) score2El.textContent = Math.floor(score2);
+                setText(score2El, Math.floor(score2));
                 showFloatingMessage('二號俯衝閃避 +40！', '#c084fc');
               }
             }
@@ -3612,7 +3643,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
         obstacleBox.expandByScalar(0.15);
         if (playerBox.intersectsBox(obstacleBox)) {
           score += 80;
-          scoreEl.textContent = Math.floor(score);
+          setText(scoreEl, Math.floor(score));
           activateShield();
           burstParticles(item.mesh.position, 0x34d399);
           trackGroup.remove(item.mesh);
@@ -3635,7 +3666,7 @@ import { makeExplorerCharacter } from '../characters/explorer.js';
           obstacleBox.expandByScalar(0.15);
           if (player2Box.intersectsBox(obstacleBox)) {
             score2 += 80;
-            if (score2El) score2El.textContent = Math.floor(score2);
+            setText(score2El, Math.floor(score2));
             activateShield2();
             burstParticles(item.mesh.position, 0x34d399);
             trackGroup.remove(item.mesh);

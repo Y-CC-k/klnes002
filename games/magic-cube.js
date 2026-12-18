@@ -1,6 +1,10 @@
 // magic-cube.js — 魔方遊戲教室（2×2×2 / 3×3×3）
 // 通用轉動引擎：切片轉動（橫截面為正方形才合法）＋平面方塊旋轉/整列滑動；含跟做教學與自由計時練習。
 import * as THREE from 'three';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）
+foldCards('#left-panel', '#hint-panel', '#move-panel');
 
 // ---------- 關卡定義 ----------
 const mvS = (ax, sl, dir) => ({ t: 's', ax, sl, dir });
@@ -26,6 +30,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // 陰影只在重建或轉動時更新（見 buildStage / animate）
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 scene.add(new THREE.AmbientLight(0xffffff, 0.55));
@@ -175,6 +180,7 @@ function buildStage(st) {
   $('stage-desc').textContent = st.desc;
   $('ui-best').textContent = progress[st.id]?.bestSec != null ? progress[st.id].bestSec.toFixed(1) + 's' : '--';
   renderTabs(); renderMoveButtons();
+  renderer.shadowMap.needsUpdate = true; // 重建後重畫一次陰影
 }
 
 // ---------- 轉動執行 ----------
@@ -616,6 +622,7 @@ let lastTimeText = '';
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  const hadTweens = tweens.length > 0;
   for (let i = tweens.length - 1; i >= 0; i--) {
     const tw = tweens[i];
     tw.t += dt;
@@ -623,6 +630,7 @@ function animate() {
     tw.onUpdate(k);
     if (k >= 1) { tweens.splice(i, 1); tw.onDone && tw.onDone(); }
   }
+  if (hadTweens) renderer.shadowMap.needsUpdate = true; // 只有轉動的那幀才重畫陰影
   if (hlPieces.length) hlMat.opacity = 0.62 + 0.3 * Math.sin(performance.now() * 0.008);
   // 相機環繞
   const cp = Math.cos(orbit.pitch), sp = Math.sin(orbit.pitch);

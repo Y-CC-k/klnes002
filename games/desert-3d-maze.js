@@ -7,6 +7,10 @@ import { makeBeanCharacter, normalizeCharacterModel } from '../characters/bean.j
 import { makeExplorerCharacter } from '../characters/explorer.js';
 import { loadDocumentBank } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）
+foldCards('#hud .panel');
 
 // 1. 初始化場景、攝影機與渲染器
 const scene = new THREE.Scene();
@@ -21,6 +25,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // 陰影節流：每 4 幀更新一次（見 animate）
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.appendChild(renderer.domElement);
 
@@ -214,14 +219,28 @@ const LEVEL_THEMES = [
 ];
 function themeForLevel(level) { return LEVEL_THEMES[(Math.max(1, level) - 1) % LEVEL_THEMES.length]; }
 
+// 釋放子樹的 GPU 資源（幾何／材質／貼圖）；重複 dispose 無害
+function disposeObject3D(root) {
+  root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+        if (m.map) m.map.dispose();
+        m.dispose();
+      });
+    }
+  });
+}
+
 function buildLevel() {
-  while (mazeGroup.children.length > 0) mazeGroup.remove(mazeGroup.children[0]);
+  disposeObject3D(mazeGroup); // 換關前釋放上一關的牆壁／寶石／史萊姆資源
+  mazeGroup.clear();
   wallBoxes = [];
   gems = [];
   slimes = [];
-  for (const p of projectiles) scene.remove(p.mesh);
+  for (const p of projectiles) scene.remove(p.mesh); // shotGeo/shotMat 為共用資源，只移除
   projectiles = [];
-  for (const b of bursts) scene.remove(b.mesh);
+  for (const b of bursts) { scene.remove(b.mesh); b.mesh.material.dispose(); } // 爆開材質每批獨立
   bursts = [];
   state.kills = 0;
   state.won = false;
@@ -648,6 +667,9 @@ window.addEventListener('resize', () => {
 
 // 7. 主動畫迴圈
 const clock = new THREE.Clock();
+let shadowTick = 0;
+const timeEl = document.getElementById('ui-time');
+let lastTimeText = '';
 const _dir = new THREE.Vector3();
 const _camTarget = new THREE.Vector3();
 const _qYawM = new THREE.Quaternion(), _qTiltM = new THREE.Quaternion();
@@ -656,6 +678,7 @@ const _topCam = new THREE.Vector3();
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  if ((shadowTick++ & 3) === 0) renderer.shadowMap.needsUpdate = true; // 陰影每 4 幀更新
 
   if (state.torchMode) torchLight.intensity = 3.1 + Math.sin(now * 0.03) * 0.35 + Math.sin(now * 0.11) * 0.2; // 火把閃爍
   if (state.torchMode) torchFlame.scale.setScalar(1 + Math.sin(now * 0.02) * 0.18);
@@ -663,7 +686,7 @@ function animate(now) {
   if (!state.won) {
     if (!state.paused) {
       state.elapsed = ((now - state.startTime) / 1000).toFixed(1);
-      document.getElementById('ui-time').textContent = state.elapsed;
+      if (state.elapsed !== lastTimeText) { lastTimeText = state.elapsed; timeEl.textContent = state.elapsed; }
 
       let moveX = joyVec.x, moveZ = joyVec.y;
       if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
@@ -747,7 +770,6 @@ function animate(now) {
             state.slowUntil = now + 850;
             state.startTime -= 3000; // 計時懲罰 +3 秒
             beep(140, 0.22, 'sawtooth', 0.16, 70);
-            const timeEl = document.getElementById('ui-time');
             timeEl.style.color = '#f87171';
             setTimeout(() => { timeEl.style.color = ''; }, 700);
           }

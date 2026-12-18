@@ -7,6 +7,10 @@ import { getDatabase, ref, set, update, get, onValue, serverTimestamp, onDisconn
 import { FIREBASE_CONFIG } from '../shared/firebase-config.js';
 import { loadDocumentBank as loadBankShared } from '../shared/wordbank.js';
 import { speakEnglish } from '../shared/utils.js';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）；既有 COLLAPSIBLE_PANELS 的小卡不受影響
+foldCards('#controls-hint');
 
 // 設定集中於 shared/firebase-config.js（原內嵌 apiKey 已失效，Google 回「API key not valid」，已修正）
 let db=null;
@@ -133,6 +137,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate=false; // 陰影節流：每 4 幀更新一次（見 animate）
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 container.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -1237,9 +1242,11 @@ makeDemoSlimes();
 
 /* 主迴圈 */
 const clock=new THREE.Clock();
+let shadowTick=0;
 function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),0.05);
+  if((shadowTick++&3)===0) renderer.shadowMap.needsUpdate=true; // 陰影每 4 幀更新
   const nowMs=Date.now();
   const nowP=performance.now();
   if(G.joined&&G.wave) updateMonsters(nowMs);

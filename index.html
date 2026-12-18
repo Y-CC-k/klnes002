@@ -22,9 +22,10 @@
   h1 .a { color:#38bdf8; } h1 .b { color:#ff7ab0; }
   .sub { color:#a9bbd2; font-size:14.5px; margin-top:10px; line-height:1.7; }
 
-  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
-  @media (max-width:760px){ .grid{ grid-template-columns:1fr; } }
-  .card { display:block; position:relative; text-decoration:none; color:inherit; border-radius:24px; padding:26px 24px 76px;
+  /* 卡片自動換行並置中：寬螢幕 3 張一列、中螢幕 2 張、手機 1 張；不滿一列時自動置中 */
+  .grid { display:flex; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:18px; }
+  @media (max-width:760px){ .grid .card{ flex-basis:100%; max-width:none; } }
+  .card { display:block; position:relative; flex:1 1 280px; max-width:324px; text-decoration:none; color:inherit; border-radius:22px; padding:22px 20px 66px;
     border:2px solid rgba(255,255,255,.16); background:rgba(255,255,255,.055);
     box-shadow:0 18px 44px rgba(0,0,0,.42); transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease, opacity .2s; }
   .card:hover { transform:translateY(-5px); }
@@ -36,13 +37,13 @@
   .blue .num { background:#082f49; color:#7dd3fc; border:2px solid #38bdf8; }
   .pink .num { background:#500724; color:#ff9ec4; border:2px solid #ec4899; }
   .purple .num { background:#2e1065; color:#c4b5fd; border:2px solid #8b5cf6; }
-  .card h2 { font-size:24px; font-weight:900; margin-bottom:4px; }
-  .card .en { font-size:12px; letter-spacing:1.5px; color:#8fa3bd; margin-bottom:12px; font-weight:700; }
-  .card p { font-size:14px; line-height:1.75; color:#c3d2e6; min-height:74px; }
+  .card h2 { font-size:21px; font-weight:900; margin-bottom:4px; }
+  .card .en { font-size:11.5px; letter-spacing:1.2px; color:#8fa3bd; margin-bottom:10px; font-weight:700; }
+  .card p { font-size:13.5px; line-height:1.7; color:#c3d2e6; min-height:64px; }
   .tags { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 16px; }
   .tag { font-size:11.5px; font-weight:800; border-radius:999px; padding:3px 10px; background:rgba(255,255,255,.09);
     border:1px solid rgba(255,255,255,.18); color:#dbe7f5; }
-  .go { position:absolute; right:24px; bottom:22px; display:inline-block; font-weight:900; font-size:15px; border-radius:999px; padding:11px 24px; color:#0f1724; }
+  .go { position:absolute; right:20px; bottom:18px; display:inline-block; font-weight:900; font-size:14px; border-radius:999px; padding:10px 20px; color:#0f1724; }
   .blue .go { background:linear-gradient(135deg,#38bdf8,#818cf8); }
   .pink .go { background:linear-gradient(135deg,#ffd93d,#ff5da2); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
   .purple .go { background:linear-gradient(135deg,#a78bfa,#38bdf8); color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.25); }
@@ -68,7 +69,7 @@
   <header>
     <div class="badge">THREE.JS 遊戲大廳</div>
     <h1><span class="a">英文1200字</span><span class="b">遊戲學習網</span></h1>
-    <p class="sub">點下方卡片即可進入遊戲：<br>海洋積木、英文單字跑酷、1–30 人字母磚搶佔、打字防禦塔、天空浮島冒險、神殿迷宮、魔方遊戲教室、海洋單字釣魚王，都在同一頁任君挑選！</p>
+    <p class="sub">點下方卡片即可進入遊戲：<br>海洋積木、英文單字跑酷、1–30 人字母磚搶佔、打字防禦塔、天空浮島冒險、神殿迷宮、魔方遊戲教室、海洋單字釣魚王、死神階梯、Apex GT 賽車對決，都在同一頁任君挑選！</p>
   </header>
 
   <div class="grid" id="game-grid">
@@ -153,9 +154,18 @@
       <span class="go">▶ 進入遊戲九</span>
     </a>
 
+    <a class="card amber" href="./apex-gt-test.html">
+      <span class="num">10</span>
+      <h2>🏎️ Apex GT 賽車對決</h2>
+      <div class="en">APEX GT CHAMPIONSHIP · THREE.JS RACING</div>
+      <p>在寫實賽道上與 AI 對手競速！油門、煞車、手煞甩尾、氮氣加速一次上手，可選賽道與車色、切換追尾／車蓋視角、黃昏與夜間大燈，手機也有觸控按鈕。</p>
+      <div class="tags"><span class="tag">🏁 賽車競速</span><span class="tag">🤖 AI 對手</span><span class="tag">🛣️ 多賽道</span><span class="tag">📱 觸控操作</span></div>
+      <span class="go">▶ 進入遊戲十</span>
+    </a>
+
   </div>
 
-  <footer>nine games · one folder · Three.js</footer>
+  <footer>ten games · one folder · Three.js</footer>
 </div>
 </body>
 </html>

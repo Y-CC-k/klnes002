@@ -3,6 +3,10 @@
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; // christmas GLB 使用 Meshopt 壓縮
+    import { foldCards } from '../shared/cardfold.js';
+
+    // 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）
+    foldCards('#hud .panel', '#minimap-wrap');
 
     // 1. 場景與渲染器初始化
     const scene = new THREE.Scene();
@@ -289,9 +293,26 @@
     }
 
     function generateLevel() {
-      while (worldGroup.children.length > 0) worldGroup.remove(worldGroup.children[0]);
-      projectiles.forEach(p => scene.remove(p.mesh));
-      enemyBullets.forEach(b => scene.remove(b.mesh));
+      // 釋放上一層的 GPU 資源（幾何/材質/貼圖），避免每層累積；水晶資源跨層共用不釋放
+      const keepRes = new Set([crystalGeo, crystalMat, crystalBaseGeo, crystalBaseMat]);
+      worldGroup.traverse((o) => {
+        if (o.geometry && !keepRes.has(o.geometry)) o.geometry.dispose();
+        if (o.material) {
+          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+            if (keepRes.has(m)) return;
+            if (m.map) m.map.dispose();
+            m.dispose();
+          });
+        }
+      });
+      worldGroup.clear();
+      const disposeShot = (mesh) => {
+        if (!mesh) return;
+        if (mesh.geometry) mesh.geometry.dispose();
+        if (mesh.material) { if (mesh.material.map) mesh.material.map.dispose(); mesh.material.dispose(); }
+      };
+      projectiles.forEach(p => { scene.remove(p.mesh); disposeShot(p.mesh); });
+      enemyBullets.forEach(b => { scene.remove(b.mesh); disposeShot(b.mesh); });
       obstacles = [];
       enemies = [];
       projectiles = [];

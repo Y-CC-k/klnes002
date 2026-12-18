@@ -601,6 +601,11 @@ function addTankFish(colorHex) {
   while (tankFishes.length > 12) {
     const old = tankFishes.shift();
     tankGroup.remove(old.group);
+    // 釋放被淘汰迷你魚的 GPU 資源（幾何與材質皆為該魚專屬）
+    old.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
   }
 }
 

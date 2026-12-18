@@ -12,6 +12,10 @@ import { speakEnglish } from '../shared/utils.js';
 import { PALETTE, MAX_PLAYERS, BOT_NAMES, $, clamp, lerp, hashStr, sanitizeRoom, escapeHtml } from './spell/helpers.js';
 import { PRESET_BANK } from './spell/worddata.js';
 import { ensureAudio, sfx, startBGM, stopBGM, updateBgmBtn, toggleMute, toggleBGM } from './spell/audio.js';
+import { foldCards } from '../shared/cardfold.js';
+
+// 說明／資訊卡片：各卡獨立的收合鈕（狀態會記住）；既有 COLLAPSIBLE_PANELS 的小卡不受影響
+foldCards('#controls-hint', '#minimap-wrap');
 
 /* ================= Firebase（沿用既有專案，設定集中於 shared/firebase-config.js） ================= */
 let db = null;
