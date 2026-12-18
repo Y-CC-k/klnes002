@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>冥界競技場 · 3D 斜俯視動作 Roguelike</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; background: #0d0f17; font-family: 'Segoe UI', Tahoma, sans-serif; color: #f8fafc; }
+    #hud {
+      position: fixed; top: 18px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; pointer-events: none; z-index: 10;
+    }
+    .panel {
+      background: rgba(15, 19, 30, 0.85); border: 1px solid rgba(251, 191, 36, 0.25);
+      padding: 14px 20px; border-radius: 12px; backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .bar-wrap { width: 240px; height: 14px; background: #1e2436; border-radius: 7px; overflow: hidden; margin-top: 8px; }
+    #hp-bar { height: 100%; background: linear-gradient(90deg, #dc2626, #f87171); width: 100%; transition: width 0.12s; }
+    #dash-pips { display: flex; gap: 6px; margin-top: 8px; }
+    .pip { width: 28px; height: 6px; border-radius: 3px; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; transition: opacity 0.15s; }
+    .pip.empty { background: #334155; box-shadow: none; opacity: 0.4; }
+    #boon-list { font-size: 12px; color: #fcd34d; margin-top: 8px; max-width: 260px; line-height: 1.4; }
+    #controls-hint {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 19, 30, 0.8); padding: 9px 20px; border-radius: 24px;
+      font-size: 13px; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12); pointer-events: none;
+    }
+    #modal {
+      position: fixed; inset: 0; background: rgba(8, 10, 18, 0.86);
+      display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20;
+    }
+    #cards { display: flex; gap: 22px; margin-top: 26px; flex-wrap: wrap; justify-content: center; }
+    .card {
+      width: 240px; background: linear-gradient(160deg, #1e2538, #121624);
+      border: 2px solid #475569; border-radius: 16px; padding: 22px; text-align: center;
+      cursor: pointer; transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+    }
+    .card:hover { transform: translateY(-10px); border-color: #fbbf24; box-shadow: 0 12px 30px rgba(251, 191, 36, 0.3); }
+    .card .god-tag { font-size: 12px; font-weight: bold; letter-spacing: 1px; margin-bottom: 6px; text-transform: uppercase; }
+    .card h3 { color: #f8fafc; margin-bottom: 10px; font-size: 19px; }
+    .card p { font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+    #banner {
+      position: fixed; top: 95px; left: 50%; transform: translateX(-50%);
+      font-size: 18px; font-weight: bold; color: #fbbf24; text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      opacity: 0; transition: opacity 0.25s; pointer-events: none; z-index: 15;
+    }
+    button.restart {
+      margin-top: 24px; padding: 12px 32px; font-size: 16px; font-weight: bold;
+      background: #fbbf24; color: #0f172a; border: none; border-radius: 10px; cursor: pointer;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div class="panel">
+      <div><strong style="color:#fbbf24;">房間：<span id="room-num">1</span></strong> &nbsp;|&nbsp; 剩餘敵人：<span id="enemy-count">0</span></div>
+      <div class="bar-wrap"><div id="hp-bar"></div></div>
+      <div id="dash-pips"></div>
+      <div id="boon-list">眾神祝福：無</div>
+    </div>
+    <div class="panel" style="text-align:right;">
+      <div style="color:#38bdf8;font-weight:bold;">技巧：將敵人擊飛撞牆觸發高額爆破！</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">衝刺期間揮砍可發動「衝刺強化橫掃」</div>
+    </div>
+  </div>
+
+  <div id="banner">撞牆重擊！</div>
+
+  <div id="modal">
+    <h2 id="modal-title" style="font-size:28px;color:#fbbf24;">眾神賜福 · 選擇一項力量</h2>
+    <div id="cards"></div>
+  </div>
+
+  <div id="controls-hint">
+    [W A S D] 移動 &nbsp;|&nbsp; [滑鼠] 360° 瞄準 &nbsp;|&nbsp; [左鍵] 扇形揮砍 &nbsp;|&nbsp; [空白鍵 / Shift] 無敵衝刺 &nbsp;|&nbsp; [1-4] 切換角色
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <script type="module">
+    // ============================================================
+    // 冥界競技場 —— 單檔 2.5D 等角斜俯視動作 Roguelike
+    // 內建純 Canvas 2D 投影渲染引擎：無外部資源也能玩。
+    // 角色模型（characters/*.glb）以 three.js 預先算繪成 2D 精靈圖，
+    // 載入失敗時自動退回方塊造型。
+    // ============================================================
+
+    // ------------------------------------------------------------
+    // 角色模型：GLB → 2D 精靈圖
+    // ------------------------------------------------------------
+    const CHAR_FILES = { a: 'a.glb', b: 'b.glb', c: 'c.glb', d: 'd.glb' };
+    const charSprites = { a: null, b: null, c: null, d: null };
+    let playerChar = 'a'; // 玩家造型，可用 1–4 鍵切換
+
+    /** 去除畫布四周的透明留白，讓精靈圖貼緊模型。 */
+    function trimCanvas(cv) {
+      const data = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      let minX = cv.width, minY = cv.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < cv.height; y++) {
+        for (let x = 0; x < cv.width; x++) {
+          if (data[(y * cv.width + x) * 4 + 3] > 8) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < 0) return cv;
+      const out = document.createElement('canvas');
+      out.width = maxX - minX + 1;
+      out.height = maxY - minY + 1;
+      out.getContext('2d').drawImage(cv, -minX, -minY);
+      return out;
+    }
+
+    /** 載入 a–d.glb，以離屏 WebGL 從 3/4 角算繪成正視精靈圖。 */
+    async function bakeCharacterSprites() {
+      const THREE = await import('three');
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+
+      const SIZE = 320;
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(SIZE, SIZE);
+      renderer.setClearColor(0x000000, 0);
+
+      const scene = new THREE.Scene();
+      scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+      keyLight.position.set(3, 6, 4);
+      scene.add(keyLight);
+
+      // 與遊戲相同的斜俯視角度
+      const camera = new THREE.OrthographicCamera(-1.35, 1.35, 1.35, -1.35, 0.1, 30);
+      camera.position.set(0, 3.1, 3.4);
+      camera.lookAt(0, 0.95, 0);
+
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder); // b.glb 等模型使用 Meshopt 壓縮
+      for (const [key, file] of Object.entries(CHAR_FILES)) {
+        try {
+          const gltf = await loader.loadAsync('characters/' + file);
+          const model = gltf.scene;
+
+          // 置中、貼地、統一高度 2
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          if (size.y > 0) model.scale.setScalar(2 / size.y);
+          const box2 = new THREE.Box3().setFromObject(model);
+          const center = box2.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -box2.min.y, -center.z);
+
+          // 有待機動畫就擺出待機姿勢再算繪
+          const idle = gltf.animations.find(clip => /idle/i.test(clip.name));
+          if (idle) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(idle).play();
+            mixer.update(0.4);
+          }
+
+          scene.add(model);
+          renderer.render(scene, camera);
+
+          const cv = document.createElement('canvas');
+          cv.width = cv.height = SIZE;
+          cv.getContext('2d').drawImage(renderer.domElement, 0, 0);
+          charSprites[key] = trimCanvas(cv);
+
+          scene.remove(model);
+        } catch (err) {
+          console.warn(`角色 ${file} 載入失敗，將以方塊代替`, err);
+        }
+      }
+      renderer.dispose();
+    }
+
+    // 背景載入角色；離線等失敗情況不影響遊戲進行
+    bakeCharacterSprites().catch(err => console.warn('角色精靈圖產生失敗，使用方塊代替', err));
+
+    // ------------------------------------------------------------
+    // 畫布與視窗尺寸
+    // ------------------------------------------------------------
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    });
+
+    // ------------------------------------------------------------
+    // 世界常數與座標轉換
+    // ------------------------------------------------------------
+    const ARENA_HALF = 50;   // 競技場半寬（世界單位）：100×100 大競技場
+    const SCALE = 34;       // 每世界單位對應的像素數
+    const TILT = 0.72;       // 2.5D 斜俯視的 Z 軸壓縮比例
+    const HEX_R = 1;         // 六角地磚的外接圓半徑（世界單位）
+    const HEX_W = Math.sqrt(3) * HEX_R; // 六角磚欄間距（x）
+    const HEX_H = 1.5 * HEX_R;          // 六角磚列間距（z）
+    const PILLAR_H = 2;                 // 石柱高度
+    const PILLAR_R = HEX_R * 2;          // 石柱外接圓半徑（佔 2×2 格）
+    const PILLAR_LIFT = 3.0;            // 石柱升降振幅
+    const PILLAR_PERIOD = 4.2;          // 石柱升降週期（秒）
+    const PILLAR_CLEAR = 1.8;           // 石柱底部高於此高度即可從下方通過
+    const SLIME_SPAWN_INTERVAL = 20;    // 每 20 秒增援一隻史萊姆
+    const AGGRO_RADIUS = 20;           // 角色靠近 20 單位內才會吸引敵人
+    const PILLAR_MOVE_INTERVAL = 3.5;   // 每 3.5 秒有一根石柱開始移動
+    const PILLAR_MOVE_TIME = 0.9;       // 石柱滑動一格所需時間（秒）
+    const PILLAR_MIN_GAP = HEX_W * 2;   // 石柱之間的最小間距（保持不相鄰）
+    // 史萊姆變體（造型取自 desert-3d-maze.html 的綠史萊姆；其餘為同款換色）
+    const SLIME_VARIANTS = [
+      { body: '#57cc4a', belly: '#b8f7a8', shade: '#1e6b12' }, // 樣本：神殿迷宮綠史萊姆
+      { body: '#e04545', belly: '#ffb3b3', shade: '#7f1d1d' },
+      { body: '#a855f7', belly: '#e2c7ff', shade: '#581c87' },
+      { body: '#facc15', belly: '#fff3b0', shade: '#854d0e' }
+    ];
+
+    const cam = { x: 0, z: 0 };
+
+    /** 世界座標 → 螢幕座標（wy 為離地高度）。 */
+    function worldToScreen(wx, wy, wz) {
+      const sx = W / 2 + (wx - cam.x) * SCALE;
+      const sy = H / 2 + (wz - cam.z) * SCALE * TILT - wy * SCALE;
+      return { x: sx, y: sy };
+    }
+
+    /** 螢幕座標 → 地面世界座標。 */
+    function screenToWorld(sx, sy) {
+      const wx = (sx - W / 2) / SCALE + cam.x;
+      const wz = (sy - H / 2) / (SCALE * TILT) + cam.z;
+      return { x: wx, z: wz };
+    }
+
+    // ------------------------------------------------------------
+    // 遊戲狀態
+    // ------------------------------------------------------------
+    const state = {
+      paused: false,
+      room: 1,
+      hitstop: 0,      // 命中時的短暫定格時間
+      shake: 0,        // 畫面震動強度
+      roomCleared: false
+    };
+
+    const player = {
+      x: 0, z: 8,
+      aimYaw: 0,
+      hp: 100, maxHp: 100,
+      speed: 13,
+      atk: 32,
+      knockback: 22,
+      slashScale: 1.0,
+      maxDashes: 2,
+      dashes: 2,
+      dashRecharge: 0,
+      dashRechargeTime: 1.1,
+      dashActive: false,
+      dashTimer: 0,
+      dashDirX: 0, dashDirZ: 0,
+      ghostTimer: 0,
+      atkCooldown: 0,
+      invincible: 0,
+      underPillar: null, // 上一幀是否位於某根石柱下方（壓傷判定用）
+      boons: {
+        zeusAttack: false,
+        poseidonKnock: false,
+        athenaDash: false,
+        aresDash: false,
+        hermesSpeed: false
+      },
+      acquiredNames: []
+    };
+
+    let enemies = [];
+    let slimeSpawnTimer = 0; // 史萊姆增援計時器
+    let portal = null;      // 過關洞口（房間肅清後出現）
+    let pillarMoveTimer = 0; // 石柱移動計時器
+    let activeSlashes = [];
+    let activeGhosts = [];
+    let activeVfx = [];
+    let particles = [];
+
+    // 場景中的六角石柱（圓形碰撞體）：三圈同心環繞，位置吸附到六角格中心
+    const pillars = [];
+    const usedHexCells = new Set();
+    [
+      { radius: 14, count: 6 },
+      { radius: 28, count: 10 },
+      { radius: 42, count: 14 }
+    ].forEach(ring => {
+      for (let i = 0; i < ring.count; i++) {
+        const a = (i / ring.count) * Math.PI * 2;
+        // 將極座標位置吸附到最近的六角格中心（與地板同一套排列）
+        const row = Math.round((Math.sin(a) * ring.radius) / HEX_H);
+        const offset = (row % 2 === 0) ? 0 : HEX_W / 2;
+        const col = Math.round((Math.cos(a) * ring.radius - offset) / HEX_W);
+        const cellKey = `${col},${row}`;
+        if (usedHexCells.has(cellKey)) continue; // 同一格只放一根
+        usedHexCells.add(cellKey);
+        pillars.push({ x: col * HEX_W + offset, z: row * HEX_H, r: PILLAR_R, phase: Math.random() * Math.PI * 2, lift: 0 });
+      }
+    });
+
+    // ------------------------------------------------------------
+    // 常用 DOM 節點
+    // ------------------------------------------------------------
+    const ui = {
+      roomNum: document.getElementById('room-num'),
+      enemyCount: document.getElementById('enemy-count'),
+      hpBar: document.getElementById('hp-bar'),
+      dashPips: document.getElementById('dash-pips'),
+      boonList: document.getElementById('boon-list'),
+      banner: document.getElementById('banner'),
+      modal: document.getElementById('modal'),
+      modalTitle: document.getElementById('modal-title'),
+      cards: document.getElementById('cards')
+    };
+
+    // ------------------------------------------------------------
+    // 輸入
+    // ------------------------------------------------------------
+    const keys = {};
+    let mouseX = W / 2;
+    let mouseY = H / 2;
+
+    window.addEventListener('mousemove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    });
+
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if ((e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !state.paused) {
+        triggerDash();
+      }
+      // 1–4 切換玩家造型（a–d）
+      const charKey = { Digit1: 'a', Digit2: 'b', Digit3: 'c', Digit4: 'd' }[e.code];
+      if (charKey) playerChar = charKey;
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    window.addEventListener('mousedown', e => {
+      if (e.button === 0 && !state.paused) triggerSlash();
+    });
+
+    /** 讀取 WASD／方向鍵輸入，回傳正規化後的移動向量。 */
+    function getMoveInput() {
+      let vx = 0, vz = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) vz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) vz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) vx -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) vx += 1;
+      const len = Math.hypot(vx, vz);
+      if (len > 0) { vx /= len; vz /= len; }
+      return { vx, vz };
+    }
+
+    // ------------------------------------------------------------
+    // 眾神祝福（每間房結束後三選一）
+    // ------------------------------------------------------------
+    const boonPool = [
+      {
+        god: '雷神 · 宙斯', color: '#fde047', name: '雷霆連斬',
+        desc: '扇形揮砍命中時，釋放連鎖閃電彈射周圍 2 名敵人！',
+        apply: () => { player.boons.zeusAttack = true; }
+      },
+      {
+        god: '海神 · 波塞頓', color: '#38bdf8', name: '怒濤衝擊',
+        desc: '攻擊擊退力大幅提升 +65%，且撞牆爆破傷害翻倍！',
+        apply: () => {
+          player.boons.poseidonKnock = true;
+          player.knockback *= 1.65;
+        }
+      },
+      {
+        god: '智慧女神 · 雅典娜', color: '#facc15', name: '神聖閃避',
+        desc: '衝刺無敵時間延長，且衝刺結束時震開身邊敵人！',
+        apply: () => { player.boons.athenaDash = true; }
+      },
+      {
+        god: '戰神 · 阿瑞斯', color: '#f87171', name: '刀刃漩渦',
+        desc: '衝刺時在起點留下持續切割敵人的旋轉刀陣！',
+        apply: () => { player.boons.aresDash = true; }
+      },
+      {
+        god: '疾風之神 · 荷米斯', color: '#34d399', name: '神速連衝',
+        desc: '最大衝刺次數 +1，且移動速度提升 20%！',
+        apply: () => {
+          player.boons.hermesSpeed = true;
+          player.maxDashes += 1;
+          player.dashes = player.maxDashes;
+          player.speed *= 1.2;
+        }
+      },
+      {
+        god: '戰神 · 阿瑞斯', color: '#fb923c', name: '巨刃擴張',
+        desc: '扇形刀光範圍擴大 30%，基礎攻擊力 +14！',
+        apply: () => {
+          player.slashScale *= 1.3;
+          player.atk += 14;
+        }
+      }
+    ];
+
+    // ------------------------------------------------------------
+    // HUD 與彈窗
+    // ------------------------------------------------------------
+    let bannerTimer = null;
+
+    /** 在畫面上方短暫顯示提示文字。 */
+    function showBanner(text, color = '#fbbf24') {
+      ui.banner.textContent = text;
+      ui.banner.style.color = color;
+      ui.banner.style.opacity = 1;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => { ui.banner.style.opacity = 0; }, 1200);
+    }
+
+    /** 房間肅清後暫停遊戲，顯示三張祝福卡供玩家選擇。 */
+    function openBoonModal() {
+      state.paused = true;
+      ui.modalTitle.textContent = `第 ${state.room} 室肅清！選擇眾神賜福`;
+      ui.cards.innerHTML = '';
+
+      // 洗牌後取前三張
+      const picks = [...boonPool].sort(() => Math.random() - 0.5).slice(0, 3);
+      picks.forEach(boon => {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `<div class="god-tag" style="color:${boon.color}">${boon.god}</div><h3>${boon.name}</h3><p>${boon.desc}</p>`;
+        el.onclick = () => {
+          boon.apply();
+          if (!player.acquiredNames.includes(boon.name)) player.acquiredNames.push(boon.name);
+          player.hp = Math.min(player.maxHp, player.hp + 20); // 選祝福順便回血
+          ui.modal.style.display = 'none';
+          state.paused = false;
+          state.room += 1;
+          spawnRoom(state.room);
+        };
+        ui.cards.appendChild(el);
+      });
+      ui.modal.style.display = 'flex';
+    }
+
+    /** 同步房間、敵人數量、血量、衝刺次數與已獲得祝福到 HUD。 */
+    function updateHUD() {
+      ui.roomNum.textContent = state.room;
+      ui.enemyCount.textContent = enemies.filter(e => e.hp > 0).length;
+      ui.hpBar.style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+
+      ui.dashPips.innerHTML = '';
+      for (let i = 0; i < player.maxDashes; i++) {
+        const pip = document.createElement('div');
+        pip.className = 'pip' + (i >= player.dashes ? ' empty' : '');
+        ui.dashPips.appendChild(pip);
+      }
+
+      ui.boonList.textContent =
+        '眾神祝福：' + (player.acquiredNames.length ? player.acquiredNames.join('、') : '無');
+    }
+
+    // ------------------------------------------------------------
+    // 房間與敵人
+    // ------------------------------------------------------------
+    /** 重置場面並生成指定房間的敵人（每 3 房為 Boss 房）。 */
+    function spawnRoom(roomNum) {
+      enemies = [];
+      activeSlashes = [];
+      activeGhosts = [];
+      activeVfx = [];
+      particles = [];
+      state.roomCleared = false;
+      slimeSpawnTimer = 0;
+      portal = null;
+      player.x = 0;
+      player.z = 8;
+
+      if (roomNum % 3 === 0) {
+        createEnemy(0, -6, true);
+        showBanner('⚠️ 冥界守衛者降臨！', '#f43f5e');
+      } else {
+        const count = 6 + Math.min(12, roomNum * 2);
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2;
+          const dist = 12 + Math.random() * 10;
+          createEnemy(Math.cos(angle) * dist, Math.sin(angle) * dist - 2, false);
+        }
+      }
+      updateHUD();
+    }
+
+    /** 建立一名敵人；isBoss 決定體型、血量與速度。 */
+    function createEnemy(x, z, isBoss) {
+      const scale = isBoss ? 2.1 : 1.0;
+      const hp = isBoss ? (280 + state.room * 65) : (55 + state.room * 16);
+      enemies.push({
+        x, z,
+        vx: 0, vz: 0,
+        hp, maxHp: hp, isBoss, scale,
+        speed: isBoss ? 5.2 : 6.0,
+        windup: 0,
+        windupMax: isBoss ? 0.55 : 0.45,
+        cooldown: 1.0 + Math.random(),
+        flash: 0,
+        rot: 0,
+        // 史萊姆外觀：每隻不同顏色變體，相位錯開讓彈跳不同步
+        slime: SLIME_VARIANTS[enemies.length % SLIME_VARIANTS.length],
+        phase: Math.random() * Math.PI * 2,
+        bornAt: gameTime,
+        aggro: isBoss // 是否已被玩家吸引（Boss 永遠鎖定）
+      });
+    }
+
+    /** 每 20 秒在玩家附近增援一隻史萊姆。 */
+    function spawnExtraSlime() {
+      const a = Math.random() * Math.PI * 2;
+      const dist = 12 + Math.random() * 8;
+      const x = Math.max(-ARENA_HALF + 2, Math.min(ARENA_HALF - 2, player.x + Math.cos(a) * dist));
+      const z = Math.max(-ARENA_HALF + 2, Math.min(ARENA_HALF - 2, player.z + Math.sin(a) * dist));
+      createEnemy(x, z, false);
+      showBanner('🌀 史萊姆增援！', '#a78bfa');
+      updateHUD();
+    }
+
+    /** 在玩家附近隨機挑一個空曠處作為過關洞口（避開石柱以免無法進入）。 */
+    function placePortal() {
+      for (let tries = 0; tries < 20; tries++) {
+        const a = Math.random() * Math.PI * 2;
+        const dist = 10 + Math.random() * 8;
+        const x = Math.max(-ARENA_HALF + 3, Math.min(ARENA_HALF - 3, player.x + Math.cos(a) * dist));
+        const z = Math.max(-ARENA_HALF + 3, Math.min(ARENA_HALF - 3, player.z + Math.sin(a) * dist));
+        if (!pillars.some(pl => Math.hypot(x - pl.x, z - pl.z) < pl.r + 1.5)) return { x, z };
+      }
+      return { x: player.x, z: player.z }; // 保底：直接開在腳下
+    }
+
+    /** 石柱在六角格間緩慢滑動：一次一根，不與其他石柱相鄰、不壓向玩家或洞口。 */
+    function updatePillars(dt) {
+      // 滑動動畫
+      pillars.forEach(pl => {
+        if (!pl.slide) return;
+        pl.slide.t += dt / PILLAR_MOVE_TIME;
+        const k = Math.min(1, pl.slide.t);
+        pl.x = pl.slide.fromX + (pl.slide.toX - pl.slide.fromX) * k;
+        pl.z = pl.slide.fromZ + (pl.slide.toZ - pl.slide.fromZ) * k;
+        if (k >= 1) pl.slide = null;
+      });
+
+      // 定時挑一根靜止的石柱滑向相鄰空格
+      pillarMoveTimer += dt;
+      if (pillarMoveTimer < PILLAR_MOVE_INTERVAL) return;
+      pillarMoveTimer = 0;
+
+      const idle = pillars.filter(pl => !pl.slide);
+      if (!idle.length) return;
+      const pl = idle[(Math.random() * idle.length) | 0];
+      const row = Math.round(pl.z / HEX_H);
+      const offset = (row % 2 === 0) ? 0 : HEX_W / 2;
+      const col = Math.round((pl.x - offset) / HEX_W);
+
+      // 尖頂六角的六個相鄰格（奇偶列錯位）
+      const deltas = (row % 2 === 0)
+        ? [[-1, -1], [0, -1], [-1, 0], [1, 0], [-1, 1], [0, 1]]
+        : [[0, -1], [1, -1], [-1, 0], [1, 0], [0, 1], [1, 1]];
+
+      const options = [];
+      deltas.forEach(([dc, dr]) => {
+        const nRow = row + dr;
+        const nOffset = (nRow % 2 === 0) ? 0 : HEX_W / 2;
+        const nx = (col + dc) * HEX_W + nOffset;
+        const nz = nRow * HEX_H;
+        if (Math.abs(nx) > ARENA_HALF - 3 || Math.abs(nz) > ARENA_HALF - 3) return;                  // 留在場內
+        if (pillars.some(o => o !== pl && Math.hypot(nx - o.x, nz - o.z) < PILLAR_MIN_GAP)) return;  // 維持間距
+        if (Math.hypot(nx - player.x, nz - player.z) < 3) return;                                   // 不滑向玩家
+        if (portal && Math.hypot(nx - portal.x, nz - portal.z) < 4) return;                         // 不擋住洞口
+        options.push({ x: nx, z: nz });
+      });
+      if (!options.length) return;
+
+      const target = options[(Math.random() * options.length) | 0];
+      pl.slide = { fromX: pl.x, fromZ: pl.z, toX: target.x, toZ: target.z, t: 0 };
+    }
+
+    // ------------------------------------------------------------
+    // 玩家動作
+    // ------------------------------------------------------------
+    /** 觸發衝刺：短暫無敵＋高速位移，消耗一次衝刺次數。 */
+    function triggerDash() {
+      if (player.dashes <= 0 || player.dashActive) return;
+      player.dashes -= 1;
+      player.dashActive = true;
+      player.dashTimer = 0.16;
+      player.invincible = player.boons.athenaDash ? 0.35 : 0.22;
+      player.ghostTimer = 0;
+
+      // 有移動輸入時朝移動方向衝刺，否則朝滑鼠瞄準方向
+      const mv = getMoveInput();
+      if (mv.vx !== 0 || mv.vz !== 0) {
+        player.dashDirX = mv.vx;
+        player.dashDirZ = mv.vz;
+      } else {
+        player.dashDirX = Math.cos(player.aimYaw);
+        player.dashDirZ = Math.sin(player.aimYaw);
+      }
+
+      // 阿瑞斯祝福：在衝刺起點留下旋轉刀陣
+      if (player.boons.aresDash) {
+        activeVfx.push({ type: 'vortex', x: player.x, z: player.z, life: 1.6, tick: 0, rot: 0 });
+      }
+      updateHUD();
+    }
+
+    /** 觸發扇形揮砍；衝刺中揮砍會升級為範圍更廣的強化橫掃。 */
+    function triggerSlash() {
+      if (player.atkCooldown > 0) return;
+      const isDashStrike = player.dashActive;
+      player.atkCooldown = 0.26;
+
+      const radius = (isDashStrike ? 4.5 : 3.5) * player.slashScale;
+      const arc = isDashStrike ? Math.PI * 1.15 : Math.PI * 0.8;
+      const color = isDashStrike ? '#38bdf8' : '#fbbf24';
+
+      // 刀光視覺
+      activeSlashes.push({
+        x: player.x, z: player.z,
+        yaw: player.aimYaw,
+        radius, arc, color,
+        life: 0.14, maxLife: 0.14
+      });
+
+      const fx = Math.cos(player.aimYaw);
+      const fz = Math.sin(player.aimYaw);
+      const cosLimit = Math.cos(arc / 2);
+      let hitAny = false;
+
+      enemies.forEach(en => {
+        if (en.hp <= 0) return;
+        const dx = en.x - player.x;
+        const dz = en.z - player.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= radius + 0.6 * en.scale && dist > 0.001) {
+          const nx = dx / dist;
+          const nz = dz / dist;
+          // 命中判定：目標須落在扇形張角內（衝刺橫掃為全方位）
+          if (fx * nx + fz * nz >= cosLimit || isDashStrike) {
+            hitAny = true;
+            const dmg = isDashStrike ? Math.floor(player.atk * 1.35) : player.atk;
+            damageEnemy(en, dmg, fx * player.knockback, fz * player.knockback);
+
+            // 宙斯祝福：命中時連鎖閃電彈射額外 2 名敵人
+            if (player.boons.zeusAttack) {
+              enemies.filter(o => o !== en && o.hp > 0 && Math.hypot(o.x - en.x, o.z - en.z) < 6.5)
+                .slice(0, 2)
+                .forEach(target => {
+                  activeVfx.push({ type: 'bolt', x1: en.x, z1: en.z, x2: target.x, z2: target.z, life: 0.15 });
+                  damageEnemy(target, Math.floor(player.atk * 0.5), 0, 0);
+                });
+            }
+          }
+        }
+      });
+
+      // 命中回饋：短暫定格＋畫面震動
+      if (hitAny) {
+        state.hitstop = isDashStrike ? 0.055 : 0.035;
+        state.shake = isDashStrike ? 0.35 : 0.2;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // 傷害、碰撞與粒子
+    // ------------------------------------------------------------
+    /** 在指定位置噴出彩色粒子。 */
+    function spawnParticles(x, z, color, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 3 + Math.random() * 6;
+        particles.push({
+          x, y: 0.8, z,
+          vx: Math.cos(a) * spd, vy: 4 + Math.random() * 4, vz: Math.sin(a) * spd,
+          color, life: 0.35 + Math.random() * 0.2
+        });
+      }
+    }
+
+    function damageEnemy(en, dmg, kvx, kvz) {
+      en.hp -= dmg;
+      const mult = en.isBoss ? 0.35 : 1.0; // Boss 較難被擊退
+      en.vx += kvx * mult;
+      en.vz += kvz * mult;
+      en.flash = 0.09;
+      spawnParticles(en.x, en.z, en.isBoss ? '#fb7185' : '#c084fc', 5);
+      updateHUD();
+    }
+
+    function damagePlayer(dmg) {
+      if (player.invincible > 0) return;
+      player.invincible = 0.75;
+      player.hp -= dmg;
+      state.shake = 0.4;
+      spawnParticles(player.x, player.z, '#ef4444', 8);
+      updateHUD();
+      if (player.hp <= 0) {
+        state.paused = true;
+        ui.modalTitle.textContent = `戰死於第 ${state.room} 室！`;
+        ui.cards.innerHTML = '<button class="restart" onclick="location.reload()">再次挑戰</button>';
+        ui.modal.style.display = 'flex';
+      }
+    }
+
+    /** 將物件限制在競技場內並推離石柱；height 以下的石柱才擋路。被夾住時回傳 true（代表撞牆）。 */
+    function clampToArena(obj, margin = 0.8, height = Infinity) {
+      let slammed = false;
+      if (obj.x < -ARENA_HALF + margin) { obj.x = -ARENA_HALF + margin; slammed = true; }
+      if (obj.x > ARENA_HALF - margin) { obj.x = ARENA_HALF - margin; slammed = true; }
+      if (obj.z < -ARENA_HALF + margin) { obj.z = -ARENA_HALF + margin; slammed = true; }
+      if (obj.z > ARENA_HALF - margin) { obj.z = ARENA_HALF - margin; slammed = true; }
+
+      pillars.forEach(p => {
+        if (p.lift >= height) return; // 石柱已升起 → 可從下方穿過
+        const dx = obj.x - p.x;
+        const dz = obj.z - p.z;
+        const dist = Math.hypot(dx, dz);
+        const minDist = p.r + margin;
+        if (dist < minDist && dist > 0.001) {
+          obj.x = p.x + (dx / dist) * minDist;
+          obj.z = p.z + (dz / dist) * minDist;
+          slammed = true;
+        }
+      });
+      return slammed;
+    }
+
+    // ------------------------------------------------------------
+    // 2.5D 方塊繪製
+    // ------------------------------------------------------------
+    /** 以多邊形畫出 Low-Poly 立方體（頂面、正面、側面），alpha 控制透明度。 */
+    function drawIsoBox(wx, wy, wz, w, h, d, topColor, frontColor, sideColor, alpha = 1) {
+      const p = worldToScreen(wx, wy, wz);
+      const sw = w * SCALE;
+      const sh = h * SCALE;
+      const sd = d * SCALE * TILT;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+
+      // 地面陰影
+      if (wy === 0) {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, sw * 0.55, sd * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 前立面
+      ctx.fillStyle = frontColor;
+      ctx.fillRect(-sw / 2, -sh, sw, sh);
+
+      // 頂面（帶斜切感）
+      ctx.fillStyle = topColor;
+      ctx.beginPath();
+      ctx.moveTo(-sw / 2, -sh);
+      ctx.lineTo(-sw / 2 + 4, -sh - sd * 0.5);
+      ctx.lineTo(sw / 2 + 4, -sh - sd * 0.5);
+      ctx.lineTo(sw / 2, -sh);
+      ctx.closePath();
+      ctx.fill();
+
+      // 側立面
+      ctx.fillStyle = sideColor;
+      ctx.beginPath();
+      ctx.moveTo(sw / 2, -sh);
+      ctx.lineTo(sw / 2 + 4, -sh - sd * 0.5);
+      ctx.lineTo(sw / 2 + 4, -sd * 0.5);
+      ctx.lineTo(sw / 2, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /** 繪製對齊六角格中心的六角柱石柱（側面＋頂面），lift 為離地升降高度。 */
+    function drawHexPillar(cx, cz, r, h, lift, topColor, sideColor, sideDark) {
+      const top = [];
+      const bottom = [];
+      const ground = [];
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + (k * Math.PI) / 3;
+        const wx = cx + Math.cos(a) * r;
+        const wz = cz + Math.sin(a) * r;
+        top.push(worldToScreen(wx, lift + h, wz));
+        bottom.push(worldToScreen(wx, lift, wz));
+        ground.push(worldToScreen(wx, 0, wz));
+      }
+
+      // 地面陰影：與格子完全相同的六角形剪影
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ground.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.closePath();
+      ctx.fill();
+
+      // 只畫面向觀察者（+z）的側面，由遠而近
+      const faces = [];
+      for (let k = 0; k < 6; k++) {
+        const k2 = (k + 1) % 6;
+        const midZ = (Math.sin(Math.PI / 6 + (k * Math.PI) / 3) + Math.sin(Math.PI / 6 + (k2 * Math.PI) / 3)) / 2;
+        if (midZ > 0) faces.push({ k, k2, midZ });
+      }
+      faces.sort((a, b) => a.midZ - b.midZ);
+      faces.forEach(({ k, k2 }) => {
+        ctx.fillStyle = (k % 2 === 0) ? sideColor : sideDark;
+        ctx.beginPath();
+        ctx.moveTo(bottom[k].x, bottom[k].y);
+        ctx.lineTo(bottom[k2].x, bottom[k2].y);
+        ctx.lineTo(top[k2].x, top[k2].y);
+        ctx.lineTo(top[k].x, top[k].y);
+        ctx.closePath();
+        ctx.fill();
+      });
+
+      // 頂面
+      ctx.fillStyle = topColor;
+      ctx.beginPath();
+      top.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    /** 在世界座標 (x, z) 畫出角色精靈圖（底部貼地）；尚未載入時回傳 false。 */
+    function drawCharacterSprite(sprite, x, z, worldHeight, alpha = 1, flash = false, shadow = true) {
+      if (!sprite) return false;
+      const p = worldToScreen(x, 0, z);
+      const hpx = worldHeight * SCALE;
+      const wpx = hpx * (sprite.width / sprite.height);
+
+      ctx.save();
+      if (shadow) {
+        ctx.fillStyle = 'rgba(0,0,0,0.32)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y + 1, wpx * 0.32, wpx * 0.32 * TILT, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = alpha;
+      if (flash) ctx.filter = 'brightness(2.6)';
+      ctx.drawImage(sprite, p.x - wpx / 2, p.y - hpx, wpx, hpx);
+      ctx.restore();
+      return true;
+    }
+
+    /** 繪製小怪史萊姆：造型取自 desert-3d-maze.html（圓潤軀體＋淺色肚皮＋微笑＋小黑眼）。 */
+    function drawSlime(en) {
+      const p = worldToScreen(en.x, 0, en.z);
+      const r = 0.6 * en.scale * SCALE;
+
+      // 出生時從地面冒出（0.35 秒）
+      const emerge = Math.min(1, (gameTime - en.bornAt) / 0.35);
+      // 彈跳：離地高度與著地壓扁
+      const hopT = Math.abs(Math.sin(gameTime * 5 + en.phase));
+      const hopY = hopT * r * 0.5;
+      const bh = r * 0.85 * (1 + (1 - hopT) * 0.1);
+
+      const v = en.flash > 0
+        ? { body: '#ffffff', belly: '#ffffff', shade: '#d4d4d4' }
+        : en.slime;
+
+      // 影子（離地越高越小、越淡）
+      const shadow = 0.95 - hopT * 0.25;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = `rgba(0,0,0,${(0.3 - hopT * 0.12).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, r * shadow, r * shadow * TILT, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      // 只在地面線以上繪製：出生時看起來是從地底浮出
+      ctx.beginPath();
+      ctx.rect(p.x - r * 2, p.y - r * 8, r * 4, r * 8);
+      ctx.clip();
+      ctx.translate(p.x, p.y - hopY + (1 - emerge) * bh * 2);
+      ctx.scale(1, TILT);
+
+      const cy = -bh; // 球心（底部貼地）
+
+      // 軀體：完整立體圓球
+      ctx.fillStyle = v.body;
+      ctx.beginPath();
+      ctx.ellipse(0, cy, r, bh, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 球體底部陰影（裁切在球內，營造立體感）
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(0, cy, r, bh, 0, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = v.shade;
+      ctx.beginPath();
+      ctx.ellipse(0, cy + bh * 0.8, r * 1.15, bh * 0.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 肚皮
+      ctx.fillStyle = v.belly;
+      ctx.beginPath();
+      ctx.ellipse(0, cy + bh * 0.42, r * 0.55, bh * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 高光
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.38, cy - bh * 0.45, r * 0.16, bh * 0.12, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 眼睛＋瞳孔
+      [-r * 0.28, r * 0.28].forEach(ex => {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex, cy - bh * 0.22, r * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#181828';
+        ctx.beginPath();
+        ctx.arc(ex, cy - bh * 0.16, r * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 微笑
+      ctx.strokeStyle = '#181828';
+      ctx.lineWidth = r * 0.06;
+      ctx.beginPath();
+      ctx.arc(0, cy + bh * 0.12, r * 0.22, Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /** 在競技場地板內鋪滿六角金磚；只繪製畫面可見的範圍以維持效能。 */
+    function drawHexFloor(tl, br) {
+      // 螢幕可見區域與地板矩形的交集 → 反投影出要繪製的世界範圍
+      const x0 = Math.max(0, tl.x);
+      const y0 = Math.max(0, tl.y);
+      const x1 = Math.min(W, br.x);
+      const y1 = Math.min(H, br.y);
+      if (x1 <= x0 || y1 <= y0) return; // 競技場不在畫面內
+
+      const topLeft = screenToWorld(x0, y0);
+      const bottomRight = screenToWorld(x1, y1);
+      const xMin = topLeft.x - HEX_W;
+      const xMax = bottomRight.x + HEX_W;
+      const zMin = topLeft.z - HEX_H;
+      const zMax = bottomRight.z + HEX_H;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, y0, x1 - x0, y1 - y0);
+      ctx.clip();
+
+      // 所有六角磚併成一條路徑，一次填滿＋描邊
+      ctx.beginPath();
+      for (let row = Math.floor(zMin / HEX_H); row <= Math.ceil(zMax / HEX_H); row++) {
+        const z = row * HEX_H;
+        const offset = (row % 2 === 0) ? 0 : HEX_W / 2;
+        for (let col = Math.floor((xMin - offset) / HEX_W); col <= Math.ceil((xMax - offset) / HEX_W); col++) {
+          const x = col * HEX_W + offset;
+          for (let k = 0; k < 6; k++) {
+            const a = Math.PI / 6 + (k * Math.PI) / 3;
+            const p = worldToScreen(x + Math.cos(a) * HEX_R, 0, z + Math.sin(a) * HEX_R);
+            if (k === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath();
+        }
+      }
+      ctx.fillStyle = 'rgba(212, 175, 55, 0.05)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.32)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /** 繪製過關洞口：地面上的發光黑洞＋旋轉金環。 */
+    function drawPortal() {
+      if (!portal) return;
+      const p = worldToScreen(portal.x, 0, portal.z);
+      const pulse = 1 + Math.sin(gameTime * 3) * 0.08;
+      const R = 2.2 * SCALE * pulse;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(1, TILT);
+
+      // 外圈光暈
+      const glow = ctx.createRadialGradient(0, 0, R * 0.2, 0, 0, R * 1.3);
+      glow.addColorStop(0, 'rgba(251,191,36,0)');
+      glow.addColorStop(0.72, 'rgba(251,191,36,0.25)');
+      glow.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 洞口
+      ctx.fillStyle = '#050308';
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.78, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 旋轉的虛線金環
+      ctx.rotate(gameTime * 0.8);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([R * 0.3, R * 0.16]);
+      ctx.beginPath();
+      ctx.arc(0, 0, R * 0.92, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+
+    // ------------------------------------------------------------
+    // 主迴圈
+    // ------------------------------------------------------------
+    // 主迴圈
+    // ------------------------------------------------------------
+    let lastTime = performance.now();
+    let gameTime = 0; // 累計遊戲時間（暫停時不推進，驅動石柱升降）
+    spawnRoom(1);
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastTime) / 1000); // 幀時間，上限避免切頁後跳幀
+      lastTime = now;
+
+      if (!state.paused) {
+        // 命中定格：畫面照常繪製，但遊戲時間暫停
+        if (state.hitstop > 0) {
+          state.hitstop -= dt;
+          render();
+          return;
+        }
+
+        gameTime += dt;
+
+        // 石柱升降：相位錯開，會影響碰撞與壓傷
+        pillars.forEach(pl => {
+          pl.lift = (Math.sin((gameTime * Math.PI * 2) / PILLAR_PERIOD + pl.phase) * 0.5 + 0.5) * PILLAR_LIFT;
+        });
+        updatePillars(dt);
+
+        // 被降下的石柱壓到 → 立即死亡（無視無敵時間）
+        if (player.underPillar && player.underPillar.lift < PILLAR_CLEAR) {
+          player.invincible = 0;
+          damagePlayer(999);
+        }
+
+        // 計時器與衝刺充能
+        if (player.atkCooldown > 0) player.atkCooldown -= dt;
+        if (player.invincible > 0) player.invincible -= dt;
+        if (player.dashes < player.maxDashes) {
+          player.dashRecharge += dt;
+          if (player.dashRecharge >= player.dashRechargeTime) {
+            player.dashRecharge = 0;
+            player.dashes += 1;
+            updateHUD();
+          }
+        }
+
+        // 滑鼠瞄準
+        const aimW = screenToWorld(mouseX, mouseY);
+        player.aimYaw = Math.atan2(aimW.z - player.z, aimW.x - player.x);
+
+        // 移動：衝刺中高速位移並留下殘影，否則一般移動
+        if (player.dashActive) {
+          player.dashTimer -= dt;
+          player.ghostTimer -= dt;
+          player.x += player.dashDirX * 42 * dt;
+          player.z += player.dashDirZ * 42 * dt;
+          if (player.ghostTimer <= 0) {
+            player.ghostTimer = 0.025;
+            activeGhosts.push({
+              x: player.x, z: player.z,
+              color: player.boons.athenaDash ? '#fef08a' : '#38bdf8',
+              life: 0.24, maxLife: 0.24
+            });
+          }
+          // 衝刺結束：雅典娜祝福震開周圍敵人
+          if (player.dashTimer <= 0) {
+            player.dashActive = false;
+            if (player.boons.athenaDash) {
+              enemies.forEach(en => {
+                if (en.hp > 0) {
+                  const dx = en.x - player.x;
+                  const dz = en.z - player.z;
+                  const dist = Math.hypot(dx, dz);
+                  if (dist < 3.6 && dist > 0.01) {
+                    damageEnemy(en, 15, (dx / dist) * 18, (dz / dist) * 18);
+                  }
+                }
+              });
+            }
+          }
+        } else {
+          const mv = getMoveInput();
+          player.x += mv.vx * player.speed * dt;
+          player.z += mv.vz * player.speed * dt;
+        }
+        clampToArena(player, 0.7, PILLAR_CLEAR);
+        // 記錄本幀是否位於某根石柱下方（供下一幀的壓傷判定）
+        player.underPillar = pillars.find(p =>
+          Math.hypot(player.x - p.x, player.z - p.z) < p.r + 0.35) || null;
+
+        // 殘影、刀光、特效、粒子的壽命更新
+        activeGhosts.forEach(g => g.life -= dt);
+        activeGhosts = activeGhosts.filter(g => g.life > 0);
+
+        activeSlashes.forEach(s => s.life -= dt);
+        activeSlashes = activeSlashes.filter(s => s.life > 0);
+
+        activeVfx.forEach(v => {
+          v.life -= dt;
+          if (v.type === 'vortex') {
+            v.rot += dt * 12;
+            v.tick += dt;
+            if (v.tick >= 0.25) {
+              v.tick = 0;
+              enemies.forEach(en => {
+                if (en.hp > 0 && Math.hypot(en.x - v.x, en.z - v.z) < 2.4) damageEnemy(en, 14, 0, 0);
+              });
+            }
+          }
+        });
+        activeVfx = activeVfx.filter(v => v.life > 0);
+
+        particles.forEach(pt => {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.z += pt.vz * dt;
+          pt.vy -= 18 * dt; // 重力
+          pt.life -= dt;
+        });
+        particles = particles.filter(pt => pt.life > 0 && pt.y >= 0);
+
+        // 敵人 AI
+        enemies = enemies.filter(e => e.hp > 0);
+        enemies.forEach(en => {
+          if (en.flash > 0) en.flash -= dt;
+
+          // 被擊退的滑行：撞牆且速度夠快時觸發爆破傷害
+          const spd = Math.hypot(en.vx, en.vz);
+          if (spd > 0.5) {
+            en.x += en.vx * dt;
+            en.z += en.vz * dt;
+            const hitWall = clampToArena(en, 0.8 * en.scale, 1.5 * en.scale);
+            if (hitWall && spd > 7) {
+              const wallDmg = player.boons.poseidonKnock ? 55 : 28;
+              en.vx = 0;
+              en.vz = 0;
+              state.hitstop = 0.05;
+              state.shake = 0.35;
+              showBanner(`撞牆重擊！-${wallDmg}`, '#38bdf8');
+              damageEnemy(en, wallDmg, 0, 0);
+            }
+            const damp = Math.pow(0.08, dt);
+            en.vx *= damp;
+            en.vz *= damp;
+          }
+
+          const dx = player.x - en.x;
+          const dz = player.z - en.z;
+          const dist = Math.hypot(dx, dz);
+
+          // 吸引範圍：角色接近 20 單位內才會鎖定並追擊
+          if (dist <= AGGRO_RADIUS) en.aggro = true;
+          if (!en.aggro) return;
+
+          if (en.windup > 0) {
+            // 攻擊前搖：結束時若玩家仍在範圍內則造成傷害
+            en.windup -= dt;
+            if (en.windup <= 0) {
+              en.cooldown = 1.4;
+              if (dist < 2.5 * en.scale) damagePlayer(en.isBoss ? 24 : 14);
+            }
+          } else {
+            if (en.cooldown > 0) en.cooldown -= dt;
+            if (dist > 2.0 * en.scale && dist > 0.01) {
+              en.x += (dx / dist) * en.speed * dt;
+              en.z += (dz / dist) * en.speed * dt;
+              clampToArena(en, 0.8 * en.scale, 1.5 * en.scale);
+            } else if (en.cooldown <= 0) {
+              en.windup = en.windupMax;
+            }
+          }
+          en.rot += dt * 2.5;
+        });
+
+        // 每 20 秒增援一隻史萊姆（房間肅清後停止）
+        if (!state.roomCleared) {
+          slimeSpawnTimer += dt;
+          if (slimeSpawnTimer >= SLIME_SPAWN_INTERVAL) {
+            slimeSpawnTimer -= SLIME_SPAWN_INTERVAL;
+            spawnExtraSlime();
+          }
+        }
+
+        // 全滅 → 隨機開啟過關洞口；走進洞口才進入祝福選擇
+        if (enemies.length === 0 && !state.roomCleared) {
+          state.roomCleared = true;
+          portal = placePortal();
+          showBanner('🌀 傳送門已開啟！', '#fbbf24');
+        }
+        if (portal && Math.hypot(player.x - portal.x, player.z - portal.z) < 2.0) {
+          portal = null;
+          openBoonModal();
+        }
+      }
+
+      // 鏡頭平滑跟隨玩家（大競技場需完整跟隨，否則玩家會跑出畫面）
+      cam.x += (player.x - cam.x) * 0.12;
+      cam.z += (player.z - cam.z) * 0.12;
+      render();
+    }
+
+    // ------------------------------------------------------------
+    // 渲染
+    // ------------------------------------------------------------
+    function render() {
+      ctx.fillStyle = '#12100a';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      if (state.shake > 0) {
+        ctx.translate((Math.random() - 0.5) * state.shake * 28, (Math.random() - 0.5) * state.shake * 28);
+        state.shake = Math.max(0, state.shake - 0.035);
+      }
+
+      // 競技場地板：暗底鋪滿六角金磚
+      const tl = worldToScreen(-ARENA_HALF, 0, -ARENA_HALF);
+      const br = worldToScreen(ARENA_HALF, 0, ARENA_HALF);
+      ctx.fillStyle = '#191308';
+      ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      drawHexFloor(tl, br);
+
+      // 競技場外牆
+      ctx.strokeStyle = '#8a6d1f';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+
+      // 過關洞口
+      drawPortal();
+
+      // 阿瑞斯刀陣（地面漩渦）
+      activeVfx.forEach(v => {
+        if (v.type === 'vortex') {
+          const p = worldToScreen(v.x, 0, v.z);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(1, TILT);
+          ctx.rotate(v.rot);
+          ctx.strokeStyle = '#f87171';
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(0, 0, 2.2 * SCALE, 0, Math.PI * 1.5); ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // 敵人攻擊紅圈預警
+      enemies.forEach(en => {
+        if (en.windup > 0) {
+          const p = worldToScreen(en.x, 0, en.z);
+          const ratio = 1 - (en.windup / en.windupMax);
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.scale(1, TILT);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+          ctx.beginPath(); ctx.arc(0, 0, 2.4 * en.scale * SCALE, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#f43f5e';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, 2.4 * en.scale * SCALE * ratio, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // 依 Z 軸深度排序所有立體物件（石柱、敵人、玩家），後方先畫
+      const renderList = [];
+      pillars.forEach(pl => renderList.push({ type: 'pillar', z: pl.z, data: pl }));
+      enemies.forEach(en => renderList.push({ type: 'enemy', z: en.z, data: en }));
+      renderList.push({ type: 'player', z: player.z, data: player });
+      renderList.sort((a, b) => a.z - b.z);
+
+      // 衝刺殘影
+      activeGhosts.forEach(g => {
+        const ghostAlpha = (g.life / g.maxLife) * 0.35;
+        if (!drawCharacterSprite(charSprites[playerChar], g.x, g.z, 1.9, ghostAlpha, false, false)) {
+          drawIsoBox(g.x, 0, g.z, 0.85, 1.35, 0.65, g.color, g.color, g.color, (g.life / g.maxLife) * 0.45);
+        }
+      });
+
+      renderList.forEach(item => {
+        if (item.type === 'pillar') {
+          const pl = item.data;
+          drawHexPillar(pl.x, pl.z, pl.r, PILLAR_H, pl.lift, '#64748b', '#475569', '#334155');
+        } else if (item.type === 'enemy') {
+          const en = item.data;
+          const s = en.scale;
+          if (en.isBoss) {
+            // Boss：騎士角色模型（b.glb），未載入時退回方塊
+            if (!drawCharacterSprite(charSprites.b, en.x, en.z, 3.2, 1, en.flash > 0)) {
+              const cTop = en.flash > 0 ? '#ffffff' : '#fb7185';
+              const cFront = en.flash > 0 ? '#ffffff' : '#e11d48';
+              const cSide = en.flash > 0 ? '#ffffff' : '#9f1239';
+              drawIsoBox(en.x, 0, en.z, 1.1 * s, 1.5 * s, 1.1 * s, cTop, cFront, cSide);
+            }
+          } else {
+            // 小怪：不同顏色的史萊姆
+            drawSlime(en);
+          }
+
+          // 敵人血條
+          const ep = worldToScreen(en.x, 1.8 * s, en.z);
+          const bw = 42 * s;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(ep.x - bw / 2, ep.y, bw, 5);
+          ctx.fillStyle = en.isBoss ? '#f43f5e' : '#a855f7';
+          ctx.fillRect(ep.x - bw / 2, ep.y, bw * Math.max(0, en.hp / en.maxHp), 5);
+        } else if (item.type === 'player') {
+          const alpha = player.invincible > 0 ? 0.55 : 1;
+          if (!drawCharacterSprite(charSprites[playerChar], player.x, player.z, 1.9, alpha)) {
+            drawIsoBox(player.x, 0, player.z, 0.85, 1.25, 0.65, '#f87171', '#ef4444', '#b91c1c', alpha);
+            drawIsoBox(player.x, 1.25, player.z, 0.65, 0.55, 0.65, '#fef9c3', '#fde047', '#eab308', alpha);
+          }
+
+          // 瞄準方向指示器
+          const pp = worldToScreen(player.x, 0.7, player.z);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(pp.x, pp.y);
+          ctx.lineTo(pp.x + Math.cos(player.aimYaw) * 32, pp.y + Math.sin(player.aimYaw) * 32 * TILT);
+          ctx.stroke();
+        }
+      });
+
+      // 扇形新月刀光
+      activeSlashes.forEach(s => {
+        const p = worldToScreen(s.x, 0.7, s.z);
+        const ratio = s.life / s.maxLife;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(1, TILT);
+        ctx.globalAlpha = ratio;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.radius * SCALE, s.yaw - s.arc / 2, s.yaw + s.arc / 2);
+        ctx.arc(0, 0, 1.1 * SCALE, s.yaw + s.arc / 2, s.yaw - s.arc / 2, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 閃電鏈
+      activeVfx.forEach(v => {
+        if (v.type === 'bolt') {
+          const p1 = worldToScreen(v.x1, 0.9, v.z1);
+          const p2 = worldToScreen(v.x2, 0.9, v.z2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo((p1.x + p2.x) / 2 + (Math.random() - 0.5) * 20, (p1.y + p2.y) / 2);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.stroke();
+        }
+      });
+
+      // 粒子
+      particles.forEach(pt => {
+        const p = worldToScreen(pt.x, pt.y, pt.z);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+      });
+
+      ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
