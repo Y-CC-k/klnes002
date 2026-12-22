@@ -301,30 +301,33 @@
     snapRing();
   }
 
-  // 拖曳旋轉
+  // 拖曳旋轉（不用 pointer capture，避免 click 被改派給舞台）
+  function onPointerMove(e) {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 5) dragMoved = true;
+    rot = startRot + dx * 0.22;
+    applyRotation();
+  }
+  function onPointerUp() {
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove('dragging');
+    window.removeEventListener('pointermove', onPointerMove);
+    window.removeEventListener('pointerup', onPointerUp);
+    window.removeEventListener('pointercancel', onPointerUp);
+    snapRing();
+  }
   stage.addEventListener('pointerdown', e => {
     if (e.target.closest('.ring-nav')) return;
     dragging = true; dragMoved = false;
     startX = e.clientX; startRot = rot;
     ring.style.transition = '';
     stage.classList.add('dragging');
-    stage.setPointerCapture(e.pointerId);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
   });
-  stage.addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const dx = e.clientX - startX;
-    if (Math.abs(dx) > 5) dragMoved = true;
-    rot = startRot + dx * 0.22;
-    applyRotation();
-  });
-  const endDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    stage.classList.remove('dragging');
-    snapRing();
-  };
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
 
   // 滾輪切換
   stage.addEventListener('wheel', e => {
