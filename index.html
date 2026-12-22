@@ -62,6 +62,68 @@
   .teal .num { background:#04302b; color:#7ef0e0; border:2px solid #2ec4b6; }
   .teal .go { background:linear-gradient(135deg,#2ec4b6,#38bdf8); color:#06202b; }
   footer { text-align:center; margin-top:20px; font-size:12px; color:#6f86a5; }
+
+  /* ── 環形大廳 ─────────────────────────────── */
+  .ring-stage {
+    position: relative; height: 560px; margin: 8px auto 0; max-width: 1080px;
+    perspective: 2200px; perspective-origin: 50% 42%;
+    overflow: hidden; touch-action: pan-y; cursor: grab;
+  }
+  .ring-stage.dragging { cursor: grabbing; }
+  .ring-stage.dragging .ring .card { transition: none; }
+  .ring { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; }
+  .ring .card {
+    position: absolute; left: -140px; top: -195px; width: 280px; max-width: none;
+    flex: none; backface-visibility: hidden; user-select: none;
+    background: linear-gradient(160deg, rgba(24, 31, 52, .96), rgba(12, 16, 32, .96));
+  }
+  .ring .card.front { border-color: rgba(251, 191, 36, .7); }
+  .ring-nav {
+    position: absolute; top: 50%; transform: translateY(-50%); z-index: 5;
+    width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(10, 14, 28, .72); color: #e6edf6; font-size: 28px; line-height: 1;
+    cursor: pointer; backdrop-filter: blur(6px); transition: background .15s, border-color .15s;
+  }
+  .ring-nav:hover { background: rgba(30, 41, 74, .9); border-color: #38bdf8; }
+  .ring-nav.prev { left: 6px; }
+  .ring-nav.next { right: 6px; }
+  .ring-hint {
+    position: absolute; bottom: 2px; width: 100%; text-align: center;
+    font-size: 12.5px; color: #8fa3bd; letter-spacing: 1px; pointer-events: none;
+  }
+  @media (max-width: 680px) {
+    .ring-stage { height: 470px; perspective: 1400px; }
+    .ring .card { left: -120px; top: -170px; width: 240px; }
+    .ring-nav { width: 44px; height: 44px; font-size: 22px; }
+  }
+
+  /* ── 放大卡片 ─────────────────────────────── */
+  .zoom-overlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(4, 6, 14, .8); backdrop-filter: blur(6px);
+  }
+  .zoom-overlay.open { display: flex; }
+  .zoom-card {
+    position: relative; width: min(560px, 94vw); border-radius: 26px; padding: 32px 34px 96px;
+    border: 2px solid rgba(255,255,255,.2);
+    background: linear-gradient(160deg, #182238, #0c1122);
+    box-shadow: 0 30px 90px rgba(0,0,0,.65);
+    animation: zoomIn .22s ease;
+  }
+  @keyframes zoomIn { from { transform: scale(.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .zoom-card h2 { font-size: 32px; }
+  .zoom-card .en { font-size: 12.5px; letter-spacing: 1.5px; color: #8fa3bd; font-weight: 700; margin: 4px 0 14px; }
+  .zoom-card p { font-size: 15px; line-height: 1.9; color: #c3d2e6; }
+  .zoom-card .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
+  .zoom-card .go { position: absolute; right: 32px; bottom: 28px; display: inline-block; font-weight: 900; font-size: 15px; border-radius: 999px; padding: 12px 26px; color: #0f1724; }
+  .zoom-card .num { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; font-weight: 900; font-size: 18px; margin-right: 10px; vertical-align: middle; }
+  .zoom-close {
+    position: absolute; top: 16px; right: 18px; width: 38px; height: 38px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: #e6edf6;
+    font-size: 17px; cursor: pointer;
+  }
+  .zoom-close:hover { background: rgba(255,255,255,.18); }
 </style>
 </head>
 <body>
@@ -70,6 +132,17 @@
     <div class="badge">THREE.JS 遊戲大廳</div>
     <h1><span class="a">英文1200字</span><span class="b">遊戲學習網</span></h1>
   </header>
+
+  <div class="ring-stage" id="ring-stage">
+    <div class="ring" id="ring"></div>
+    <button class="ring-nav prev" id="ring-prev" aria-label="上一個">‹</button>
+    <button class="ring-nav next" id="ring-next" aria-label="下一個">›</button>
+    <div class="ring-hint">拖曳旋轉 · 點選卡片放大 · ← → 鍵切換</div>
+  </div>
+
+  <div class="zoom-overlay" id="zoom">
+    <div class="zoom-card" id="zoom-card"></div>
+  </div>
 
   <div class="grid" id="game-grid">
     <a class="card green" href="./hex-ocean-sandbox.html">
@@ -175,5 +248,140 @@
 
   <footer>eleven games · one folder · Three.js</footer>
 </div>
+
+<script>
+  // ── 環形大廳：把卡片排成可旋轉的 3D 圓環，點選放大 ──
+  const ring = document.getElementById('ring');
+  const stage = document.getElementById('ring-stage');
+  const grid = document.getElementById('game-grid');
+  const zoom = document.getElementById('zoom');
+  const zoomCard = document.getElementById('zoom-card');
+  const cards = [...grid.querySelectorAll('.card')];
+  const N = cards.length;
+  const STEP = 360 / N;
+  let radius = 520;
+  let rot = 0; // 圓環目前旋轉角度（度）
+  let dragging = false, dragMoved = false, startX = 0, startRot = 0, snapTimer = 0;
+
+  function layoutRing() {
+    // 收攏的圓環：卡片彼此靠近、略為交疊
+    radius = Math.max(280, Math.min(520, stage.clientWidth * 0.46));
+    cards.forEach(card => {
+      if (card.parentElement !== ring) ring.appendChild(card);
+    });
+    applyRotation();
+  }
+
+  const normAngle = deg => ((deg % 360) + 360) % 360;
+
+  function applyRotation() {
+    ring.style.transform = `rotateY(${rot}deg)`;
+    cards.forEach((card, i) => {
+      const a = normAngle(i * STEP + rot);
+      const facing = Math.cos(a * Math.PI / 180); // 1 = 正對鏡頭
+      // 越靠近前方越大，兩側明顯縮小
+      const size = 0.6 + 0.52 * Math.pow(Math.max(0, facing), 1.6);
+      card.style.transform = `rotateY(${i * STEP}deg) translateZ(${radius}px) scale(${size.toFixed(3)})`;
+      card.style.opacity = (0.1 + 0.9 * Math.pow(Math.max(0, facing), 1.5)).toFixed(2);
+      card.style.pointerEvents = facing > 0.2 ? 'auto' : 'none';
+      card.classList.toggle('front', Math.min(a, 360 - a) < STEP / 2);
+    });
+  }
+
+  function snapRing() {
+    ring.style.transition = 'transform .5s cubic-bezier(.22,.9,.3,1.06)';
+    rot = Math.round(rot / STEP) * STEP;
+    applyRotation();
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(() => { ring.style.transition = ''; }, 520);
+  }
+
+  function stepBy(dir) {
+    rot += dir * STEP;
+    snapRing();
+  }
+
+  // 拖曳旋轉
+  stage.addEventListener('pointerdown', e => {
+    if (e.target.closest('.ring-nav')) return;
+    dragging = true; dragMoved = false;
+    startX = e.clientX; startRot = rot;
+    ring.style.transition = '';
+    stage.classList.add('dragging');
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 5) dragMoved = true;
+    rot = startRot + dx * 0.22;
+    applyRotation();
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    dragging = false;
+    stage.classList.remove('dragging');
+    snapRing();
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  // 滾輪切換
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    stepBy(e.deltaY > 0 ? -1 : 1);
+  }, { passive: false });
+
+  // 點卡片：先轉到正前方，已在前方則放大
+  cards.forEach((card, i) => {
+    card.addEventListener('click', e => {
+      e.preventDefault();
+      if (dragMoved) return;
+      const a = normAngle(i * STEP + rot);
+      if (Math.min(a, 360 - a) > STEP / 2) {
+        rot = -i * STEP;
+        snapRing();
+      } else {
+        openZoom(card);
+      }
+    });
+  });
+
+  // 放大卡片
+  function openZoom(card) {
+    const cls = [...card.classList].filter(c => c !== 'card').join(' ');
+    const num = card.querySelector('.num');
+    zoomCard.className = 'zoom-card ' + cls;
+    zoomCard.innerHTML =
+      '<button class="zoom-close" aria-label="關閉">✕</button>' +
+      `<h2>${num ? `<span class="num">${num.textContent}</span>` : ''}${card.querySelector('h2').innerHTML}</h2>` +
+      `<div class="en">${card.querySelector('.en').innerHTML}</div>` +
+      `<p>${card.querySelector('p').innerHTML}</p>` +
+      `<div class="tags">${card.querySelector('.tags').innerHTML}</div>` +
+      `<a class="go" href="${card.getAttribute('href')}">${card.querySelector('.go').textContent}</a>`;
+    zoom.classList.add('open');
+    zoomCard.querySelector('.zoom-close').addEventListener('click', closeZoom);
+  }
+
+  function closeZoom() { zoom.classList.remove('open'); }
+
+  zoom.addEventListener('click', e => { if (e.target === zoom) closeZoom(); });
+
+  document.getElementById('ring-prev').addEventListener('click', () => stepBy(1));
+  document.getElementById('ring-next').addEventListener('click', () => stepBy(-1));
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeZoom();
+    else if (e.key === 'ArrowLeft') stepBy(1);
+    else if (e.key === 'ArrowRight') stepBy(-1);
+    else if (e.key === 'Enter' && !zoom.classList.contains('open')) {
+      const front = cards.find(c => c.classList.contains('front'));
+      if (front) openZoom(front);
+    }
+  });
+
+  window.addEventListener('resize', layoutRing);
+  layoutRing();
+</script>
 </body>
 </html>
