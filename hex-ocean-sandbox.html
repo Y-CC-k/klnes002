@@ -8,7 +8,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #87ceeb; }
     #status {
-      position: fixed; top: 62px; right: 16px; z-index: 10;
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%); right: auto; z-index: 10;
       background: rgba(15, 23, 42, 0.8); color: #e2e8f0;
       padding: 10px 14px; border-radius: 10px; backdrop-filter: blur(6px);
       font-size: 13px;
@@ -27,8 +27,9 @@
     .swatch.active { border-color: #ffffff; transform: scale(1.18); }
     #settingsBtn {
       position: fixed; top: 16px; right: 16px; z-index: 30;
+      width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
       background: #334155; color: #fff; border: 1px solid #64748b;
-      border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer;
+      border-radius: 50%; padding: 0; font-size: 18px; cursor: pointer;
       box-shadow: 0 4px 16px rgba(0,0,0,.25);
     }
     #settingsBtn:hover { background: #475569; }
@@ -43,6 +44,38 @@
       backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.25);
     }
     #modeBar .mini-btn { margin-top: 0; width: auto; }
+    #propBar {
+      position: fixed; top: 16px; left: 16px; right: auto; bottom: auto; transform: none; z-index: 10;
+      display: none; flex-direction: column; align-items: stretch; gap: 8px;
+      max-width: 210px; max-height: calc(100vh - 120px); overflow-y: auto; padding: 10px;
+      background: rgba(15, 23, 42, 0.82); border-radius: 14px;
+      backdrop-filter: blur(6px); box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    }
+    #propBar.on { display: flex; }
+    .prop-title {
+      font-size: 13px; font-weight: 900; letter-spacing: .5px; color: #6ee7b7;
+      text-align: left; padding: 0 2px 2px;
+    }
+    .prop-section { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+    .prop-cat {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      background: rgba(51, 65, 85, 0.55); border: 1px solid rgba(148, 163, 184, 0.35);
+      border-radius: 9px; padding: 6px 8px; font-size: 11px; font-weight: 800;
+      letter-spacing: .5px; color: #cbd5e1; cursor: pointer;
+    }
+    .prop-cat:hover { background: #334155; }
+    .prop-cat::after { content: '▸'; font-size: 10px; }
+    .prop-section.open .prop-cat { background: #0ea5e9; border-color: #38bdf8; color: #fff; }
+    .prop-section.open .prop-cat::after { content: '▾'; }
+    .prop-items { display: none; flex-direction: column; gap: 5px; }
+    .prop-section.open .prop-items { display: flex; }
+    .prop-btn {
+      width: 100%; text-align: left;
+      background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 9px;
+      padding: 6px 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .prop-btn:hover { background: #475569; }
+    .prop-btn.active { background: #0ea5e9; border-color: #38bdf8; }
     #netStatus { color: #7dd3fc; font-weight: 900; }
     #dbHost { word-break: break-all; }
     .mini-btn { pointer-events: auto; background: #334155; color: #fff; border: 1px solid #64748b; border-radius: 10px; padding: 6px 10px; font-size: 12.5px; font-weight: 800; margin-top: 8px; width: 100%; }
@@ -128,15 +161,15 @@
   </script>
 </head>
 <body>
-  <button id="settingsBtn">⚙️ 設定 / 操作說明</button>
+  <button id="settingsBtn" title="設定 / 操作說明" aria-label="設定 / 操作說明">⚙️</button>
   <div id="status">載入物理引擎中...</div>
+  <div id="propBar"><div class="prop-title">🌿 造景</div></div>
   <div id="bottomBar">
     <div id="palette"></div>
     <div id="modeBar">
       <button class="mini-btn mode-btn active" data-mode="land">蓋地</button>
-      <button class="mini-btn mode-btn" data-mode="tower">蓋塔</button>
-      <button class="mini-btn mode-btn" data-mode="repair">修牆</button>
       <button class="mini-btn mode-btn" data-mode="remove">打掉</button>
+      <button class="mini-btn mode-btn" data-mode="prop">造景</button>
     </div>
   </div>
   <div id="quizOverlay">
@@ -157,7 +190,7 @@
   <div id="settingsOverlay">
     <div id="settingsPanel">
       <h2><span>⚙️ 設定</span><button id="settingsClose" title="關閉（Esc）">×</button></h2>
-      <div class="row"><b>👤 暱稱</b>：<input id="nickInput" type="text" maxlength="12" placeholder="輸入暱稱" /></div>
+      <div class="row"><b>👤 暱稱</b>：<input id="nickInput" type="text" maxlength="12" placeholder="輸入暱稱（未填時自動給代號）" /></div>
       <div class="row"><b>🏠 房號</b>：<input id="roomInput" type="text" maxlength="32" placeholder="輸入房號（例：room2）" /></div>
       <button id="settingsApplyBtn" class="mini-btn">設定 / 輸入套用</button>
       <div class="row"><b>📚 年級</b>：<select id="gradeSelect">
@@ -174,14 +207,14 @@
       <div class="row"><b>⬆️ 跳躍</b>：<span class="key">空白鍵</span></div>
       <div class="row"><b>🧱 鋪磚</b>：滑鼠左鍵（須與已有土地相連，可按住拖曳連續鋪設）</div>
       <div class="row"><b>🧹 移除</b>：滑鼠右鍵（可按住拖曳）</div>
-      <div class="row"><b>🎥 鏡頭</b>：<span class="key">Q</span> / <span class="key">E</span> 旋轉視角、滑鼠按住拖曳旋轉、滾輪縮放</div>
-      <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去；新增/蓋塔/修牆/打掉皆需能量（答對 +1 能量，建築點擊須在人物 2 格內），無人土地 10 秒後消失</div>
-      <div class="row"><b>⚔️ 攻擊</b>：點選史萊姆直接造成傷害（不用答題），建築才需要答題</div>
+      <div class="row"><b>🌿 造景</b>：選「造景」模式後挑選造型，點土地放置（免費）；造型分為自然植物、地貌水景、校園建築（房屋為 2 格規模），皆不會伸出土地到海面，右鍵可移除（須在人物 1 格內）</div>
+      <div class="row"><b>🎥 鏡頭</b>：<span class="key">Q</span> / <span class="key">E</span> 旋轉、左鍵拖曳旋轉（上下調俯仰角）、右鍵拖曳平移地圖、滾輪縮放、<span class="key">C</span> 回到角色</div>
+      <div class="row"><b>🏝️ 規則</b>：須接著現有土地才能鋪磚，無磚的海面走不進去；新增/打掉皆需能量（答對 +1 能量，點擊須在人物 1 格內）</div>
+      <div class="row"><b>💾 記憶</b>：每位玩家（含自動代號）的土地與造型會保留；離線超過 1 天才會清除</div>
       <div class="row"><b>🌐 連線</b>：<span id="netStatus">🌐 本機單人模式</span></div>
       <button id="authBtn" class="mini-btn" style="display:none">登出</button>
       <div class="row"><b>❤️ 血量</b>：<span id="hpText">30</span> / 30</div>
       <div class="row"><b>⚡ 能量</b>：<span id="energyText">3</span></div>
-      <div class="row"><b>🌊 波次</b>：<span id="waveText">等待史萊姆進攻…</span></div>
       <div class="row"><b>🎯 任務</b>：<span id="missionText">…</span></div>
       <div class="row"><b>🗄️ 主機</b>：<span id="dbHost">—</span></div>
       <div class="row"><b>📶 延遲</b>：<span id="pingText">尚未測試</span></div>
