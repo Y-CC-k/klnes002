@@ -11,3 +11,6 @@ node_modules/
 
 # 歷史備份（不部署）
 /archive/
+
+# 已分類移入、待確認是否刪除的無用資料（保留原相對路徑，見 MANIFEST.txt）
+/_unused_to_confirm/
